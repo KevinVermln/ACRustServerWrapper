@@ -1656,7 +1656,8 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
             });
             ui.add_space(8.0);
 
-            // --- AI extend (experimenteel)
+            // --- AI extend (experimenteel): verborgen in releases, tenzij WRAPPER_DEV=1 of hij al aan staat.
+            if crate::app::dev_mode() || s.ai_extend {
             theme::card(ui, t!("rb.extend.title"), |ui| {
                 ui.horizontal(|ui| {
                     ui.checkbox(&mut s.ai_extend, t!("rb.extend.enable"));
@@ -1750,6 +1751,7 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
                 });
             });
             ui.add_space(8.0);
+            }
 
             // --- smarter AI
             theme::card(ui, t!("rb.smart.title"), |ui| {

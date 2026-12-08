@@ -424,3 +424,12 @@ impl WrapperApp {
         }
     }
 }
+
+/// Ontwikkelmodus: debug-build of `WRAPPER_DEV=1`. Toont experimentele onderdelen (AI extend)
+/// die in releases verborgen zijn.
+pub(crate) fn dev_mode() -> bool {
+    static DEV: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *DEV.get_or_init(|| {
+        cfg!(debug_assertions) || std::env::var("WRAPPER_DEV").map(|v| v.trim() == "1").unwrap_or(false)
+    })
+}

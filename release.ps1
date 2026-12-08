@@ -59,7 +59,14 @@ $end = $lines.Count
 for ($i = $start + 1; $i -lt $lines.Count; $i++) {
     if ($lines[$i] -match '^## ') { $end = $i; break }
 }
-$notes = ($lines[($start + 1)..($end - 1)] -join "`n").Trim()
+# Secties met 'alleen lokaal' in de kop (bv. AI extend) horen niet in de releasetekst.
+$kept = @()
+$skip = $false
+foreach ($l in $lines[($start + 1)..($end - 1)]) {
+    if ($l -match '^### ') { $skip = $l -match 'alleen lokaal' }
+    if (-not $skip) { $kept += $l }
+}
+$notes = ($kept -join "`n").Trim()
 $notes += "`n`n---`nDownload ``ACServerWrapper-$version.zip``, pak uit en start ``ACServerWrapper.exe``. " +
     "Bij de eerste start haalt de wrapper AssettoServer 0.0.54 zelf op.`n" +
     "Download ``ACServerWrapper-$version.zip``, extract it and start ``ACServerWrapper.exe``. " +

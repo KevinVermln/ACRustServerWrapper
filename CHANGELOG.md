@@ -23,7 +23,7 @@ Wrapper en RubberbandPlugin delen één versienummer (uit Cargo.toml). De wrappe
 - Taalkeuze Nederlands of English in Instellingen, direct actief zonder herstart. Eerste start volgt de taal van Windows. Alle schermen zijn vertaald: zijbalk, wizard, Server, Entry list, AI-verkeer, Geavanceerd, Plugins, Content delen, Rubberband AI, controles met herstelknoppen, meldingen en consoleregels van de wrapper. Configbestanden, de demovideo en de testset-commentaarregels blijven ongewijzigd.
 - Broncode openbaar op GitHub (KevinVermln/ACRustServerWrapper) onder de AGPL-3.0, dezelfde licentie als AssettoServer, met een Engelse README. Alle README's (hoofdmap, plugin, demo) zijn er in het Engels (`README.md`) en Nederlands (`README.nl.md`), met bovenaan een link naar de andere taal.
 - Welkomstscherm bij de eerste start als AssettoServer ontbreekt: de wrapper downloadt AssettoServer 0.0.54 zelf van de officiële GitHub-release (47 MB, met voortgangsbalk), controleert de SHA256 en pakt hem uit naast de exe. Of kies een map waar hij al staat, of volg de stappen voor handmatig installeren. Later terug te vinden via Instellingen (knop "Downloaden…" bij de sjabloonmap).
-- Releases op GitHub: `release.ps1` draait de tests, bouwt de zip en publiceert na bevestiging tag en release, met het stuk uit deze changelog als releasetekst (`-DryRun`, `-Prerelease`). `build-dist.ps1` zet nu alleen eigen werk in de zip (wrapper, RubberbandPlugin, licentie, changelog, tweetalige README.txt); AssettoServer, zijn plugins en FastLaneUtils komen via het welkomstscherm.
+- Releases op GitHub: `release.ps1` draait de tests, bouwt de zip en publiceert na bevestiging tag en release, met het stuk uit deze changelog als releasetekst (`-DryRun`, `-Prerelease`). Secties met "alleen lokaal" in de kop blijven uit de releasetekst. `build-dist.ps1` zet nu alleen eigen werk in de zip (wrapper, RubberbandPlugin, licentie, changelog, tweetalige README.txt); AssettoServer, zijn plugins en FastLaneUtils komen via het welkomstscherm.
 - Versienummers voor wrapper en plugin. De plugin meldt zijn versie in het serverlog. `build-dist.ps1` stopt als de versie niet in de changelog staat.
 - Productvideo: verborgen demomodus (`WRAPPER_DEMO=1`, standaard uit) die zelf door de schermen loopt met muis, klikken en bijschriften en elk frame naar ffmpeg stuurt. `demo\make-video.ps1` maakt `demo\ac-server-wrapper-demo.mp4` met een losse kopie van de exe en eigen demoservers.
 
@@ -50,8 +50,8 @@ Wrapper en RubberbandPlugin delen één versienummer (uit Cargo.toml). De wrappe
 - Tab Rubberband AI opende soms halverwege: hij deelde zijn scrollpositie met de andere tabs. Hij heeft nu een eigen scrollpositie.
 - Tab Rubberband AI: waarden worden ook bij het inlezen begrensd. Gewicht met een duizendtalscheiding ("1.210kg") wordt goed gelezen.
 
-### Experimenteel: AI extend (alleen lokaal, niet in de dist)
-- Eén schakelaar "AI extend" op de tab Rubberband AI, standaard uit. Uit is precies het oude gedrag.
+### Experimenteel: AI extend (alleen lokaal, verborgen in releases)
+- Eén schakelaar "AI extend" op de tab Rubberband AI, standaard uit. Uit is precies het oude gedrag. In de release-exe is de kaart verborgen; zichtbaar met `WRAPPER_DEV=1`, in een debug-build of als AI extend in de config al aan staat.
 - Veilig rijden:
   - regel tegen achterop rijden: meer dan 15 km/h sneller binnen 20 m betekent direct remmen;
   - volgafstand in seconden, korter bij agressieve coureurs;
