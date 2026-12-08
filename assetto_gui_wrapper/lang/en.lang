@@ -1,0 +1,84 @@
+# Screen texts, English.
+# Format: key = text. {name} is filled in by the code, \n is a new line.
+# Every key must also exist in nl.lang (test same_keys_in_all_languages).
+
+# General
+common.browse = Browse…
+common.cancel = Cancel
+
+# Sidebar and status bar
+sidebar.subtitle = AssettoServer manager
+sidebar.new_server = ➕  New server
+sidebar.servers = SERVERS
+sidebar.config_not_loaded = config not loaded
+sidebar.copy_invite = Copy invite link
+sidebar.no_servers = No servers yet.
+sidebar.invite_copied = Invite link copied
+sidebar.changelog = v{version}  ·  What's new (changelog)
+sidebar.changelog_hover = Read all changes to the wrapper and the RubberbandPlugin
+sidebar.settings = ⚙  Settings
+sidebar.add_existing = 📂  Add existing folder
+sidebar.start_all = ▶ Start all
+sidebar.stop_all = ⏹ Stop all
+sidebar.n_running_servers = {n} servers running
+sidebar.all_stopped = All servers stopped
+status.n_running = {n} running
+
+# Settings
+settings.title = Settings
+settings.language = Language:
+settings.ac_folder = Assetto Corsa folder:
+settings.ac_found = ✔ {cars} cars, {tracks} tracks found
+settings.ac_not_found = ✖ No content/cars found in this folder
+settings.rescan = Scan again
+settings.template_folder = AssettoServer source folder:
+settings.template_ok = ✔ AssettoServer.exe found. This folder is copied to every new server.
+settings.template_missing = ✖ No AssettoServer.exe in this folder
+settings.servers_root = Default folder for servers:
+settings.copy_kn5 = Also copy track kn5 files (bigger folder, but anti-cheat checksums on the track)
+settings.theme = Theme:
+settings.theme_dark = 🌙 Dark
+settings.theme_light = ☀ Light
+settings.tip_ac_folder = Tip: don't put servers in the AC main folder; AC and AssettoServer use a different steam_api64.dll.
+
+# Settings: hardlinks
+links.target_servers_root = Default servers folder
+links.target_server = Server '{name}'
+links.title = Disk space: share content via hardlinks
+links.explain = Tracks and cars are then not copied but shared with the AC install, so they are stored on disk only once. The wrapper never writes into a shared file: before a change, it is first replaced by a file of its own. Only works when the server folder is on the same NTFS drive as AC. If a link fails, the file is simply copied.
+links.precheck = Pre-check
+links.enable = Share content via hardlinks (no duplicate files)
+links.disabled_hover = The pre-check fails for every folder; put the servers on the same drive as AC.
+links.convert = Convert existing copies
+links.convert_hover = Replaces copies in all servers that are identical to the original in AC with a hardlink. Your own files (generated driving lines etc.) are kept.
+links.converted = {files} files ({mb} MB) shared with the AC install.
+links.failed = {n} files failed (in use?).
+links.skipped = {n} running server(s) skipped.
+
+# Settings: content sharing
+share.title = Content sharing
+share.explain = Players who miss a car or track can download it via Content Manager. 'Directly via the wrapper' (set per server) is free and needs no account: the wrapper serves the zips itself.
+share.port = Download port (TCP):
+share.port_hint = forward it in your router, like the server ports
+share.public_host = Public address:
+share.public_host_hint = empty = automatic (public IP)
+share.public_host_ddns = or a fixed DDNS name
+share.provider = Upload service for download links:
+share.provider_none = None (direct or your own link only)
+share.provider_catbox = catbox.moe (free, no account, max 200 MB)
+share.provider_dropbox = Dropbox (account, 2 GB free)
+share.catbox_explain = Uploads without an account stay online, but you can no longer delete them. With a (free) catbox account and your userhash you can.
+share.catbox_userhash = Userhash (optional):
+share.dropbox_explain = One-time: create an app on dropbox.com/developers/apps (Scoped access, App folder) with the permissions files.content.write and sharing.write, and enter its App key here.
+share.dropbox_app_key = App key:
+share.dropbox_create_app = Create app ↗
+share.dropbox_linked = ✔ Linked
+share.dropbox_unlink = Unlink
+share.dropbox_not_linked = Not linked yet
+share.dropbox_relink = Link again…
+share.dropbox_link = Link with Dropbox…
+share.dropbox_step1 = Open Dropbox and grant access ↗
+share.dropbox_step2 = 2. Paste the code:
+share.dropbox_connect = Link
+share.dropbox_done = Dropbox linked
+share.other_services = Google Drive, MEGA or OneDrive: upload yourself and paste the share link per item; CM can download those links itself.

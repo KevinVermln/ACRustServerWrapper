@@ -299,9 +299,9 @@ pub enum Provider {
 impl Provider {
     pub fn label(self) -> &'static str {
         match self {
-            Provider::None => "Geen (alleen direct of eigen link)",
-            Provider::Catbox => "catbox.moe (gratis, geen account, max 200 MB)",
-            Provider::Dropbox => "Dropbox (account, 2 GB gratis)",
+            Provider::None => t!("share.provider_none"),
+            Provider::Catbox => t!("share.provider_catbox"),
+            Provider::Dropbox => t!("share.provider_dropbox"),
         }
     }
     pub fn short(self) -> &'static str {

@@ -252,6 +252,7 @@ impl WrapperApp {
         theme::install_fonts(&cc.egui_ctx);
         let (settings, settings_warning) = AppSettings::load(&settings_path);
         theme::apply(&cc.egui_ctx, settings.dark_mode);
+        crate::i18n::set(settings.language);
         let servers: Vec<ServerSlot> = settings.servers.iter().map(ServerSlot::open).collect();
         let selected = if servers.is_empty() { None } else { Some(0) };
         let mut app = Self {

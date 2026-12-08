@@ -5,6 +5,7 @@
 !/.gitignore
 !/.gitattributes
 !/README.md
+!/README.nl.md
 !/LICENSE
 !/CHANGELOG.md
 !/build-dist.ps1
@@ -26,6 +27,7 @@
 !/demo/make-video.ps1
 !/demo/setup-demo.ps1
 !/demo/README.md
+!/demo/README.nl.md
 
 # Testset: alleen het servercfg-sjabloon
 !/testset/

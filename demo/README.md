@@ -1,51 +1,55 @@
-# Productvideo AC Server Wrapper
+# Product video AC Server Wrapper
 
-`ac-server-wrapper-demo.mp4`: 1920×1080, 30 fps, ongeveer 2 minuten 49. Laat zien:
-laadscherm, serverlijst, nieuwe server, Server-tab met subtabs, trackkiezer met wereldbol,
-content delen, entry list als tegels, autokiezer met filters en meerkeuze, slots toevoegen,
-bulkacties, controle met snelle oplossing, overige tabs, hardlinks-instelling en het
-changelog-venster. Als finale een uitgebreid hoofdstuk Rubberband AI (ruim een minuut):
-free roam of race, profielen, moeilijkheid, het elastiek, scherpte, druk zetten na inhalen,
-coureurs, spawnen, letten op de speler en blauwe vlag, rijden als een coureur en leren van spelers.
+**English** · [Nederlands](README.nl.md)
 
-## Opnieuw maken
+`ac-server-wrapper-demo.mp4`: 1920×1080, 30 fps, about 2 minutes 49. It shows:
+the loading screen, server list, new server, Server tab with sub-tabs, track picker with world globe,
+content sharing, entry list as tiles, car picker with filters and multi-select, adding slots,
+bulk actions, validation with quick fixes, the other tabs, the hardlinks setting and the
+changelog window. As the finale, an extended Rubberband AI chapter (over a minute):
+free roam or race, profiles, difficulty, the rubber band, sharpness, pressure after overtaking,
+drivers, spawning, player awareness and blue flag, driving like a racer and learning from players.
+
+The video itself is not in the repository; make it with the script below.
+
+## Making it
 
 ```powershell
 .\demo\make-video.ps1
 ```
 
-Wat er gebeurt:
-1. `cargo build --release` (overslaan met `-NoBuild`);
-2. `setup-demo.ps1` zet `demo\env\` vers klaar: een kopie van de exe in `env\run\` met een eigen
-   `wrapper_settings.json`, en drie demoservers in `env\servers\` op basis van `Mettet server AI`.
-   cfg, plugins en tekstbestanden worden gekopieerd, exe en content als hardlink gedeeld;
-3. de exe start in demomodus, speelt het script af en sluit zelf. Duur: ongeveer een minuut.
-   Laat het venster met rust; echte muis en toetsenbord worden in de demomodus genegeerd.
+What happens:
+1. `cargo build --release` (skip with `-NoBuild`);
+2. `setup-demo.ps1` prepares a fresh `demo\env\`: a copy of the exe in `env\run\` with its own
+   `wrapper_settings.json`, and three demo servers in `env\servers\` based on `Mettet server AI`.
+   cfg, plugins and text files are copied, the exe and content are shared as hardlinks;
+3. the exe starts in demo mode, plays the script and closes itself. Takes about a minute.
+   Leave the window alone; the real mouse and keyboard are ignored in demo mode.
 
-Je echte `wrapper_settings.json` en servers worden niet gebruikt of aangepast.
+Your real `wrapper_settings.json` and servers are not used or changed.
 
-Opties: `-Out <pad.mp4>`, `-Fps 60`, `-Root <map>` (andere plek voor de demo-omgeving, bijvoorbeeld
-een pad zonder je gebruikersnaam, want de servermappen staan in beeld), `-Shots <map>` (elke seconde
-een PNG, handig om het script te controleren).
+Options: `-Out <path.mp4>`, `-Fps 60`, `-Root <folder>` (another place for the demo environment, for example
+a path without your user name, because the server folders are visible), `-Shots <folder>` (a PNG every
+second, useful to check the script).
 
-## Hoe het werkt
+## How it works
 
-- `assetto_gui_wrapper\src\app\demo.rs`: de demomodus. Staat alleen aan met `WRAPPER_DEMO=1`.
-  Het script (`fn script()`) is een lijst stappen: bijschrift, muis naar een element, klikken,
-  typen, scrollen, slepen. Schermen melden met `demo::mark` waar hun knoppen staan; buiten de
-  demomodus doet dat niets.
-- Klikken zijn echte egui-invoer (via `raw_input_hook`), dus de app reageert zoals bij een gebruiker.
-- Bij opnemen loopt de klok virtueel (vaste stap per frame). De video is daardoor vloeiend,
-  ook al duurt het opnemen van een frame langer.
-- Omgevingsvariabelen: `WRAPPER_DEMO`, `WRAPPER_DEMO_FFMPEG`, `WRAPPER_DEMO_OUT`,
+- `assetto_gui_wrapper\src\app\demo.rs`: the demo mode. Only active with `WRAPPER_DEMO=1`.
+  The script (`fn script()`) is a list of steps: caption, mouse to an element, click,
+  type, scroll, drag. Screens report where their buttons are with `demo::mark`; outside
+  demo mode that does nothing.
+- Clicks are real egui input (via `raw_input_hook`), so the app reacts as it does for a user.
+- While recording, the clock runs virtually (fixed step per frame). That keeps the video smooth,
+  even though recording a frame takes longer.
+- Environment variables: `WRAPPER_DEMO`, `WRAPPER_DEMO_FFMPEG`, `WRAPPER_DEMO_OUT`,
   `WRAPPER_DEMO_FPS`, `WRAPPER_DEMO_SHOTS`.
 
-Script aanpassen: bewerk `fn script()` in `demo.rs` en draai `make-video.ps1` opnieuw.
-Gaat een stap mis (element niet gevonden), dan staat dat in `demo\env\run\demo.log`.
+To change the script: edit `fn script()` in `demo.rs` and run `make-video.ps1` again.
+If a step fails (element not found), it is logged in `demo\env\run\demo.log`.
 
-## Bestanden
+## Files
 
-- `tools\ffmpeg\`: ffmpeg 9.1 essentials build van gyan.dev (de Windows-build die ffmpeg.org
-  aanraadt), SHA-256 gecontroleerd. Licentie in `tools\ffmpeg\LICENSE`.
-- `env\`: wegwerp-omgeving; mag weg, `make-video.ps1` maakt hem opnieuw.
-- Niet in beeld: een draaiende server met deellink (de demo start geen echte server).
+- `tools\ffmpeg\`: ffmpeg essentials build from gyan.dev (the Windows build that ffmpeg.org
+  recommends). Not in the repository; place it there yourself. Licence in `tools\ffmpeg\LICENSE`.
+- `env\`: disposable environment; can be deleted, `make-video.ps1` recreates it.
+- Not shown: a running server with an invite link (the demo does not start a real server).

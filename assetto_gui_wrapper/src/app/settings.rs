@@ -23,6 +23,8 @@ pub struct AppSettings {
     pub share: crate::content::content_share::ShareSettings,
     /// Karakter van de Rubberband-AI (persoonlijkheid, per soort auto en per model), voor alle servers.
     pub ai_character: crate::ai::character::AiCharacter,
+    /// Taal van de schermteksten; bij een nieuw bestand de taal van Windows.
+    pub language: crate::i18n::Lang,
 }
 
 /// Eén server in de lijst. Ontbrekende velden worden leeg, zodat één kapotte regel niet het hele bestand onbruikbaar maakt.
@@ -52,6 +54,7 @@ impl Default for AppSettings {
             dark_mode: true,
             share: Default::default(),
             ai_character: Default::default(),
+            language: Default::default(),
         }
     }
 }
@@ -144,6 +147,7 @@ mod tests {
             dark_mode: false,
             share: Default::default(),
             ai_character: Default::default(),
+            language: Default::default(),
         };
         s.ai_character.set_model("bmw_m3_e30_dtm", Some(crate::ai::character::Character::new(0.3, -0.1, 2.0)));
         s.share.provider = crate::content::content_share::Provider::Dropbox;

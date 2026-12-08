@@ -1,0 +1,84 @@
+# Schermteksten, Nederlands (standaard en terugval).
+# Formaat: sleutel = tekst. {naam} wordt ingevuld door de code, \n is een nieuwe regel.
+# Elke sleutel moet ook in en.lang staan (test same_keys_in_all_languages).
+
+# Algemeen
+common.browse = Bladeren…
+common.cancel = Annuleren
+
+# Zijbalk en statusbalk
+sidebar.subtitle = AssettoServer beheer
+sidebar.new_server = ➕  Nieuwe server
+sidebar.servers = SERVERS
+sidebar.config_not_loaded = config niet geladen
+sidebar.copy_invite = Deellink kopiëren
+sidebar.no_servers = Nog geen servers.
+sidebar.invite_copied = Deellink gekopieerd
+sidebar.changelog = v{version}  ·  Wat is er nieuw (changelog)
+sidebar.changelog_hover = Lees alle wijzigingen van de wrapper en de RubberbandPlugin
+sidebar.settings = ⚙  Instellingen
+sidebar.add_existing = 📂  Bestaande map toevoegen
+sidebar.start_all = ▶ Start alle
+sidebar.stop_all = ⏹ Stop alle
+sidebar.n_running_servers = {n} servers actief
+sidebar.all_stopped = Alle servers gestopt
+status.n_running = {n} actief
+
+# Instellingen
+settings.title = Instellingen
+settings.language = Taal:
+settings.ac_folder = Assetto Corsa-map:
+settings.ac_found = ✔ {cars} auto's, {tracks} tracks gevonden
+settings.ac_not_found = ✖ Geen content/cars gevonden in deze map
+settings.rescan = Opnieuw scannen
+settings.template_folder = Bronmap AssettoServer:
+settings.template_ok = ✔ AssettoServer.exe gevonden. Deze map wordt naar elke nieuwe server gekopieerd.
+settings.template_missing = ✖ Geen AssettoServer.exe in deze map
+settings.servers_root = Standaardmap voor servers:
+settings.copy_kn5 = Track-kn5 meekopiëren (grotere map, wel anti-cheat checksums op de track)
+settings.theme = Thema:
+settings.theme_dark = 🌙 Donker
+settings.theme_light = ☀ Licht
+settings.tip_ac_folder = Tip: zet servers niet in de AC-hoofdmap; AC en AssettoServer gebruiken een andere steam_api64.dll.
+
+# Instellingen: hardlinks
+links.target_servers_root = Standaardmap servers
+links.target_server = Server '{name}'
+links.title = Schijfruimte: content delen via hardlinks
+links.explain = Banen en auto's worden dan niet gekopieerd, maar gedeeld met de AC-installatie. Ze staan maar één keer op schijf. De wrapper schrijft nooit in een gedeeld bestand: bij een wijziging komt er eerst een eigen bestand voor in de plaats. Werkt alleen als de servermap op dezelfde NTFS-schijf staat als AC. Lukt een link niet, dan wordt er gewoon gekopieerd.
+links.precheck = Precheck
+links.enable = Content via hardlinks delen (geen dubbele bestanden)
+links.disabled_hover = De precheck slaagt voor geen enkele map; zet de servers op dezelfde schijf als AC.
+links.convert = Bestaande kopieën omzetten
+links.convert_hover = Vervangt in alle servers kopieën die gelijk zijn aan het origineel in AC door een hardlink. Eigen bestanden (gegenereerde rijlijnen e.d.) blijven staan.
+links.converted = {files} bestanden ({mb} MB) gedeeld met de AC-installatie.
+links.failed = {n} bestanden lukten niet (in gebruik?).
+links.skipped = {n} draaiende server(s) overgeslagen.
+
+# Instellingen: content delen
+share.title = Content delen
+share.explain = Spelers die een auto of track missen, kunnen die via Content Manager downloaden. 'Direct via de wrapper' (per server in te stellen) is gratis en heeft geen account nodig: de wrapper biedt de zips zelf aan.
+share.port = Downloadpoort (TCP):
+share.port_hint = doorsturen in je router, net als de serverpoorten
+share.public_host = Publiek adres:
+share.public_host_hint = leeg = automatisch (publiek IP)
+share.public_host_ddns = of een vaste DDNS-naam
+share.provider = Uploaddienst voor downloadlinks:
+share.provider_none = Geen (alleen direct of eigen link)
+share.provider_catbox = catbox.moe (gratis, geen account, max 200 MB)
+share.provider_dropbox = Dropbox (account, 2 GB gratis)
+share.catbox_explain = Uploads zonder account blijven staan, maar je kunt ze niet meer verwijderen. Met een (gratis) catbox-account en je userhash kan dat wel.
+share.catbox_userhash = Userhash (optioneel):
+share.dropbox_explain = Eenmalig: maak op dropbox.com/developers/apps een app (Scoped access, App folder) met de rechten files.content.write en sharing.write, en vul hier de App key in.
+share.dropbox_app_key = App key:
+share.dropbox_create_app = App aanmaken ↗
+share.dropbox_linked = ✔ Gekoppeld
+share.dropbox_unlink = Ontkoppelen
+share.dropbox_not_linked = Nog niet gekoppeld
+share.dropbox_relink = Opnieuw koppelen…
+share.dropbox_link = Koppelen met Dropbox…
+share.dropbox_step1 = Open Dropbox en geef toestemming ↗
+share.dropbox_step2 = 2. Plak de code:
+share.dropbox_connect = Koppelen
+share.dropbox_done = Dropbox gekoppeld
+share.other_services = Google Drive, MEGA of OneDrive: upload zelf en plak de deellink per item; CM kan die links zelf downloaden.
