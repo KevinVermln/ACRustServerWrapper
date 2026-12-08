@@ -1,0 +1,4 @@
+# Visual C++ runtime in de exe inbouwen, zodat de wrapper ook start op een pc
+# zonder "Microsoft Visual C++ Redistributable".
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

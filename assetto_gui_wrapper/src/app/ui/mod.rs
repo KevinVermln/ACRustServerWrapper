@@ -1,0 +1,14 @@
+//! Tekenwerk van de app: panelen, vensters en tabbladen.
+
+pub(crate) mod ai_tab;
+pub(crate) mod car_picker;
+mod central;
+pub(crate) mod entry_tab;
+pub(crate) mod log_tab;
+pub(crate) mod markdown;
+pub(crate) mod server_tab;
+mod settings_window;
+mod sidebar;
+pub(crate) mod track_picker;
+pub(crate) mod widgets;
+mod wizard;

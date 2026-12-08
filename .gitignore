@@ -1,0 +1,41 @@
+# Alleen eigen broncode in git. Alles staat standaard uit en wordt
+# hieronder per map weer aangezet. Externe binaries (AssettoServer, plugins
+# van derden, ffmpeg), servers, testruns, builds en back-ups blijven lokaal.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/CHANGELOG.md
+!/build-dist.ps1
+!/testset.ps1
+
+# Wrapper (Rust)
+!/assetto_gui_wrapper/
+/assetto_gui_wrapper/target/
+/assetto_gui_wrapper/wrapper_settings.json*
+
+# RubberbandPlugin (C#) en testclient-bron
+!/plugins-src/
+/plugins-src/**/bin/
+/plugins-src/**/obj/
+
+# Demovideo: alleen de scripts
+!/demo/
+/demo/*
+!/demo/make-video.ps1
+!/demo/setup-demo.ps1
+!/demo/README.md
+
+# Testset: alleen het servercfg-sjabloon
+!/testset/
+/testset/*
+!/testset/cfg/
+
+# Algemeen
+*.log
+*.bak
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

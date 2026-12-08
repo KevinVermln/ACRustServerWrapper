@@ -1,0 +1,156 @@
+# Changelog
+
+Alle wijzigingen aan de AC Server Wrapper en de RubberbandPlugin. Nieuwste bovenaan.
+Alles tot en met 0.4.0 is achteraf opgesteld uit de ontwikkelsessies. Die builds heetten toen allemaal 0.1.0.
+
+Versienummers: **groot.middel.klein**
+- **middel** omhoog bij nieuwe functies of merkbaar ander AI-gedrag;
+- **klein** omhoog bij alleen fixes;
+- **groot** gaat naar 1 zodra de wrapper stabiel genoeg is om breed te delen.
+
+Wrapper en RubberbandPlugin delen één versienummer (uit Cargo.toml). De wrapper toont het onderaan de zijbalk, de plugin in het serverlog.
+
+## 0.5.0 (nog niet uitgebracht)
+
+### Nieuw
+- Rubberband AI: het karakter van de AI staat nu in de wrapper en geldt voor alle servers (`ai_character` in `wrapper_settings.json`):
+  - verschil tussen coureurs, agressie × en coureurstypes;
+  - standaardkarakter per soort auto (raceauto, straatauto, driftauto, klassieker), soort uit `ui_car.json`;
+  - per automodel een eigen karakter (agressie, voorzichtigheid, tempo) dat voor de soort gaat;
+  - de wrapper zet het in de plugin-config bij het openen van de tab en bij Start, ook voor servers waarvan je de tab niet opent.
+- RubberbandPlugin: per auto `Category`, `AggressionOffset`, `CautionOffset` en `SkillOffsetPercent`; het karakter van een coureur hangt nu ook af van zijn auto. Het serverlog toont per auto het karakter.
+- Changelog: dit bestand, ook te lezen in de wrapper via de link onderaan de zijbalk.
+- Versienummers voor wrapper en plugin. De plugin meldt zijn versie in het serverlog. `build-dist.ps1` stopt als de versie niet in de changelog staat.
+- Productvideo: verborgen demomodus (`WRAPPER_DEMO=1`, standaard uit) die zelf door de schermen loopt met muis, klikken en bijschriften en elk frame naar ffmpeg stuurt. `demo\make-video.ps1` maakt `demo\ac-server-wrapper-demo.mp4` met een losse kopie van de exe en eigen demoservers.
+
+### Verbeterd
+- Profielen Track day, Race en Hotlap zetten geen persoonlijkheid meer (verschil tussen coureurs, agressie ×); die komt uit het globale AI-karakter.
+- Interne opbouw van de wrapper herzien, zonder ander gedrag:
+  - `app.rs` (3.700 regels) opgesplitst in `app/` met instellingen, controles en serveracties apart, en elk scherm in `app/ui/`;
+  - overige modules gegroepeerd in `content/`, `server/` en `ai/`;
+  - dode code weg, 0 clippy-waarschuwingen.
+- Tests uitgebreid van 43 naar 127, waaronder een controle dat elke plugin-instelling die de wrapper schrijft ook in de plugin bestaat.
+
+### Opgelost
+- Serverlijst kon verdwijnen: een ontbrekend veld in `wrapper_settings.json` maakte het hele bestand onleesbaar en de volgende opslag overschreef het. Ontbrekende velden krijgen nu een standaardwaarde; een echt kapot bestand wordt eerst bewaard als `.bak`, met een melding.
+- Servernaam: alleen een los ` x:<id>` aan het eind wordt weggehaald. Een naam als "Max:power" blijft staan, maar krijgt een melding, want AssettoServer weigert die ook.
+- Coördinaten: alleen S/South en W/West maken een getal negatief ("4.65 East" was -4,65).
+- Entry list: secties die geen `CAR_n` zijn, blijven bewaard. Een onleesbare RESTRICTOR of BALLAST blijft staan zolang je hem niet aanpast.
+- ini-bestanden: commentaar, lege regels en commentaar achter een waarde blijven bewaard. "True", "yes" en "on" tellen als aan.
+- yaml-bestanden: commentaar achter een waarde hoort niet meer bij de waarde. Quotes worden correct gelezen. BOM en Windows-regeleindes blijven behouden.
+- Plugin-config: commentaar boven een plugin en lege regels tussen plugins blijven staan.
+- Content-sync: een bestand geldt pas als bijgewerkt als grootte én datum kloppen. `surfaces.ini` wordt bijgewerkt als hij afwijkt. De layout-spline wordt in één keer geschreven.
+- Deellink: een parameter zonder `=` laat het uitlezen niet meer mislukken.
+- Content delen: de map `cfg/` wordt eerst aangemaakt.
+- Tab Rubberband AI opende soms halverwege: hij deelde zijn scrollpositie met de andere tabs. Hij heeft nu een eigen scrollpositie.
+- Tab Rubberband AI: waarden worden ook bij het inlezen begrensd. Gewicht met een duizendtalscheiding ("1.210kg") wordt goed gelezen.
+
+### Experimenteel: AI extend (alleen lokaal, niet in de dist)
+- Eén schakelaar "AI extend" op de tab Rubberband AI, standaard uit. Uit is precies het oude gedrag.
+- Veilig rijden:
+  - regel tegen achterop rijden: meer dan 15 km/h sneller binnen 20 m betekent direct remmen;
+  - volgafstand in seconden, korter bij agressieve coureurs;
+  - AI spawnt op de snelheid van de speler;
+  - geen afremmen voor AI binnen 150 m van de speler;
+  - op een recht stuk nooit meer dan 20 km/h trager dan de speler.
+- Racen:
+  - per AI een toestand: Rijden, Volgen, Druk zetten, Aanvallen, Verdedigen, Opzij, Herstellen;
+  - zijwaarts inhalen zonder extra rijlijn (de AI schuift zelf opzij);
+  - binnendoor alleen met overlap, +5 % snelheid bij zijwaarts inhalen;
+  - rust in de remzone, een autobreedte ruimte bij terugkeren, lijntrouw.
+- Fouten met herstel: na een remfout gaat de AI wijd en komt trager de bocht uit.
+- Vier coureurstypes: late remmer, soepel, voorzichtig, agressief.
+- Rubberband via vaardigheid: eerst bochten en remmen (±3 à 5 %), pas daarna de topsnelheid.
+- Debug-overlay voor CSP-clients (toestand, type en doelpositie per AI). Nog niet in de game getest.
+- Racedirecteur: de AI spreekt onderling af wie aanvalt en wie verdedigt.
+  - Elke tick een racevolgorde van alle auto's (AI en spelers) langs de baan, met groepen (gat onder 1,5 s).
+  - Inhaalmomenten worden herkend aan plekwissels in die volgorde, ook bij spelers en bij inhalen via een rijlijn.
+  - Eén aanvaller per auto, standaard één aanvaller per groep.
+  - Alleen de auto die echt aangevallen wordt, verdedigt.
+  - Maximaal 2 AI tegelijk druk op dezelfde speler; de rest volgt rustig.
+  - Een AI-groep zonder speler vlak achter blijft iets bij elkaar (maximaal 2 %).
+- Inhaalplekken leren: per baan onthouden waar inhalen lukt.
+  - Opslag per 10 m en per kant, beslissing per bocht (recht stuk plus remzone tot de apex).
+  - Inhaalacties van spelers tellen mee.
+  - Een slechte plek slaat de AI vaker over, behalve agressieve coureurs; soms toch proberen (verkennen). Op een goede plek valt hij eerder aan. Bij zijwaarts inhalen kiest hij de kant die het best werkt.
+  - Bewaard in `rubberband_learned\<baan>\_overtakes.rbo`; oude tellingen wegen per serverstart iets minder.
+  - Wissen kan met een knop op de tab Rubberband AI (gaat naar de Prullenbak).
+- 9 nieuwe instellingen in het AI extend-blok, met een sectie "Racedirecteur en inhaalplekken" op de tab Rubberband AI. Elke inhaalactie kan direct in het serverlog (`DirectorEventLog`).
+- Serverlog: elke 10 s een regel `director:` met claims, weigeringen, inhaalmomenten en de stand van de geleerde plekken.
+- Testset: `.\testset.ps1 -AiExtend`, en `-NoDirector` om zonder racedirecteur te vergelijken.
+- Bekend: zijwaarts inhalen breekt nog vaak af (3 van 38 gelukt in een echte rit).
+
+## 0.4.0 (22 november 2026, middag)
+
+### Nieuw
+- Verdedigen tegen spelers als schuif (0 tot 100 %, standaard 60 %), met een aparte, kleinere kans tegen andere AI (standaard 25 %).
+- Druk zetten na inhalen: een ingehaalde AI jaagt je tot 30 s na, met extra boost (+20 %) en bochtsnelheid (+6 %), tot 150 m achterstand.
+- Schuif "Scherpte" (−50 tot +100 %) die elk moeilijkheidsniveau verder opschroeft of terugzet.
+- Schuif "AI-auto's per speler" en "AI achter je verdwijnt na": de spawnzone is nu een pizzapunt, achter je verdwijnt AI eerder.
+- Telemetrie in het serverlog: spawn- en despawnafstand, naderingssnelheid, gat achter de speler, achtervolgingen, verdedigacties.
+- Testset met 2 spelers op tegenovergestelde plekken van de baan.
+
+### Verbeterd
+- Alle moeilijkheidsniveaus een halve stap scherper (tempo, boost, bochten, agressie).
+- Extra rijlijnen en de vrije zijpositie volgen de dwarshelling van het wegdek. De AI zweeft of zakt niet meer door de grond.
+
+## 0.3.0 (22 november 2026, ochtend)
+
+### Nieuw
+- Laadscherm bij het opstarten met voortgangsbalk.
+- Hardlinks voor content: app-brede instelling met precheck per map, plus knop "Bestaande kopieën omzetten". Scheelt dubbele bestanden.
+- Filters in de autokiezer met meerkeuze: klasse, DLC of bron, merk, land en tags, met aantallen.
+- Meerdere auto's tegelijk kiezen bij Slots toevoegen ("Alles in beeld kiezen").
+
+### Verbeterd
+- Opstarten veel sneller: banen en auto's worden parallel ingelezen, plugincheck gecachet, rescan alleen als de AC-map echt verandert.
+
+## 0.2.0 (22 november 2026, nacht)
+
+### Nieuw
+- Server-tab ingedeeld zoals Content Manager: subtabs zoals Main, Regels, Condities en Content delen.
+- Content delen: spelers kunnen ontbrekende auto's en de baan downloaden via de wrapper of een downloadlink. Zips per stuk of allemaal verwijderen.
+- `build-dist.ps1`: in één stap oude dist weg, release bouwen en zippen.
+- Extra rijlijnen blijven binnen de baanranden uit `fast_lane.ai`.
+- Correcte remcurve voor bochten (omweg voor een rekenfout in AssettoServer 0.0.54).
+- Rijstrookwissels vloeiend en trager (instelbaar per snelheid), met knipperlicht.
+- Uit-elkaar-check: twee AI rijden niet meer door elkaar heen.
+- Geleerde profielen per baan en auto worden bewaard en bij de volgende start geladen.
+- Blauwe vlag met instelbare kant (Optimaal kijkt naar de volgende bocht).
+- AI gebruikt `ai_hints.ini` (snelheidshints en gevaarzones) en `side_l/side_r.csv` uit de data-map van de baan.
+- Knop "Baan controleren" met aanbevolen waarden.
+- Vrije zijpositie: de AI kan naast zijn lijn rijden, voor de blauwe vlag, verdedigen en uit elkaar blijven.
+- AI mag sneller door een bocht als spelers laten zien dat het kan.
+- Testset voor ontwikkeling: 5 banen (3 Kunos, Nordschleife, 1 mod) met een testclient.
+
+### Opgelost
+- Server startte niet als de plugin in de servermap ouder was dan de config. De wrapper vergelijkt de plugin nu en werkt hem bij Start bij.
+- Spawnvenster terug naar het oude gedrag; het smalle venster gaf onrealistisch snelle AI.
+- Gevaarzones over bijna de hele ronde (zoals bij Assen) blokkeren geen wissels meer.
+
+### Opgeruimd
+- Werkmap van ruim 5 GB naar ongeveer 0,2 GB.
+- Visual C++ runtime zit in de exe.
+
+## 0.1.0 (21 november 2026)
+
+### Nieuw
+- Eerste werkende wrapper: servers aanmaken, starten en stoppen, met cfg, content en vrije poort automatisch geregeld.
+- Meerdere servers tegelijk, met live console.
+- Deellink in het formaat van Content Manager, met kopieerknop.
+- Trackkiezer en autokiezer als tegels met preview, plus een interactieve wereldbol.
+- Entry list als tegels of tabel, met selectie en bulkacties (AI-modus, andere auto, skins verdelen, dupliceren, verwijderen).
+- Vormgeving in de stijl van rust-ui, donker en licht thema.
+- Tab Plugins: plugins aan en uit zetten, installeren en bijwerken.
+- RubberbandPlugin met eigen tab: moeilijkheid van Easy tot Impossible, tempo per auto uit vermogen, gewicht en grip.
+- Modus per server (Free roam of Race), spawnafstand, beter letten op de speler.
+- Experimenteel: extra rijlijnen (0 tot 3) en Smarter AI (inhalen, slipstream, fouten).
+- Persoonlijkheid per coureur, blauwe vlag, eigen rijlijn, rem- en tractiefouten, profielen Track day, Race en Hotlap.
+- Release-build zonder consolevenster.
+
+### Opgelost
+- Content Manager-ID in de servernaam wordt automatisch verwijderd (AssettoServer weigerde te starten).
+- Track params zonder geotags: terugval op het midden van het land met de juiste tijdzone.
+- Auto zonder data.acd: duidelijke melding en knop "Checksums negeren".
+- AI-spline van een layout wordt gekopieerd naar de plek waar AssettoServer 0.0.54 zoekt.
+- Previews die eigenlijk JPEG zijn, worden goed herkend.

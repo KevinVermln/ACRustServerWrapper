@@ -1,0 +1,8 @@
+# Regeleinden laten zoals ze zijn: de code bewaart zelf CRLF in ini/yml,
+# en PowerShell-scripts draaien alleen op Windows.
+* -text
+
+*.rs     diff=rust
+*.cs     diff=csharp
+*.md     diff=markdown
+*.geojson linguist-generated
