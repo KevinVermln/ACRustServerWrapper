@@ -10,7 +10,7 @@ Versienummers: **groot.middel.klein**
 
 Wrapper en RubberbandPlugin delen één versienummer (uit Cargo.toml). De wrapper toont het onderaan de zijbalk, de plugin in het serverlog.
 
-## 0.5.0 (nog niet uitgebracht)
+## 0.5.0 (2026-12-09)
 
 ### Nieuw
 - Rubberband AI: het karakter van de AI staat nu in de wrapper en geldt voor alle servers (`ai_character` in `wrapper_settings.json`):
