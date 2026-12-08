@@ -11,7 +11,7 @@ Version numbers: **major.minor.patch**
 Wrapper and RubberbandPlugin share one version number (from Cargo.toml). The wrapper shows it at the bottom of the sidebar, the plugin in the server log.
 Dutch version: CHANGELOG.nl.md. New entries go into both files.
 
-## 0.5.1 (unreleased)
+## 0.5.1 (2026-12-09)
 
 ### Improved
 - English is now the primary language: the wrapper starts in English, also on a Dutch Windows, and missing texts fall back to English. Dutch can be chosen in Settings. A language you saved earlier is kept.
