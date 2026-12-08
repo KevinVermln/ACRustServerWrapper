@@ -8,8 +8,8 @@
 # Voorwaarden:
 # - alles gecommit en gepusht naar origin/main;
 # - versie uit wrapper\Cargo.toml heeft nog geen tag v<versie>;
-# - in CHANGELOG.md staat '## <versie> (<datum>)', niet meer 'nog niet uitgebracht'.
-# De releasetekst is het stuk van die versie uit CHANGELOG.md.
+# - in CHANGELOG.md en CHANGELOG.nl.md staat '## <versie> (<datum>)', niet meer '(unreleased)' of '(nog niet uitgebracht)'.
+# De releasetekst is het stuk van die versie uit de Engelse CHANGELOG.md.
 
 param([switch]$DryRun, [switch]$Prerelease)
 
@@ -46,31 +46,34 @@ if ((git rev-parse HEAD) -ne (git rev-parse origin/main)) { throw 'main is niet 
 if (git tag -l $tag) { throw "Tag $tag bestaat al. Verhoog de versie in wrapper\Cargo.toml." }
 
 # ---- Changelog
+foreach ($name in 'CHANGELOG.md', 'CHANGELOG.nl.md') {
+    $head = Select-String -Path (Join-Path $root $name) -Pattern "^## $([regex]::Escape($version))(\s|$)" | Select-Object -First 1
+    if (-not $head) { throw "Versie $version staat niet in $name." }
+    if ($head.Line -match 'unreleased|nog niet uitgebracht') {
+        throw "Zet de datum bij '$($head.Line)' in $name, bijvoorbeeld '## $version ($(Get-Date -Format 'yyyy-MM-dd'))'. Commit en push, en start opnieuw."
+    }
+}
 $lines = Get-Content (Join-Path $root 'CHANGELOG.md') -Encoding utf8
 $start = -1
 for ($i = 0; $i -lt $lines.Count; $i++) {
     if ($lines[$i] -match "^## $([regex]::Escape($version))\b") { $start = $i; break }
 }
 if ($start -lt 0) { throw "Versie $version staat niet in CHANGELOG.md." }
-if ($lines[$start] -match 'nog niet uitgebracht') {
-    throw "Zet de datum bij '$($lines[$start])' in CHANGELOG.md, bijvoorbeeld '## $version ($(Get-Date -Format 'yyyy-MM-dd'))'. Commit en push, en start opnieuw."
-}
 $end = $lines.Count
 for ($i = $start + 1; $i -lt $lines.Count; $i++) {
     if ($lines[$i] -match '^## ') { $end = $i; break }
 }
-# Secties met 'alleen lokaal' in de kop (bv. AI extend) horen niet in de releasetekst.
+# Secties met 'local only' (of 'alleen lokaal') in de kop (bv. AI extend) horen niet in de releasetekst.
 $kept = @()
 $skip = $false
 foreach ($l in $lines[($start + 1)..($end - 1)]) {
-    if ($l -match '^### ') { $skip = $l -match 'alleen lokaal' }
+    if ($l -match '^### ') { $skip = $l -match 'local only|alleen lokaal' }
     if (-not $skip) { $kept += $l }
 }
 $notes = ($kept -join "`n").Trim()
-$notes += "`n`n---`nDownload ``ACServerWrapper-$version.zip``, pak uit en start ``ACServerWrapper.exe``. " +
-    "Bij de eerste start haalt de wrapper AssettoServer 0.0.54 zelf op.`n" +
-    "Download ``ACServerWrapper-$version.zip``, extract it and start ``ACServerWrapper.exe``. " +
-    "On first start the wrapper fetches AssettoServer 0.0.54 itself."
+$notes += "`n`n---`nDownload ``ACServerWrapper-$version.zip``, extract it and start ``ACServerWrapper.exe``. " +
+    "On first start the wrapper fetches AssettoServer 0.0.54 itself.`n" +
+    "Nederlands: pak de zip uit en start ``ACServerWrapper.exe``; kies Nederlands in Settings. Changelog in het Nederlands: ``CHANGELOG.nl.md``."
 
 # ---- Tests
 Write-Host '== Tests'

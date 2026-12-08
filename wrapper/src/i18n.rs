@@ -1,10 +1,10 @@
-//! Taalpakket voor de schermteksten (Nederlands en Engels).
+//! Taalpakket voor de schermteksten: Engels (standaard en terugval) en Nederlands.
 //!
 //! Teksten staan in `lang/nl.lang` en `lang/en.lang` (ingebouwd in de exe), één per regel:
 //! `sleutel = tekst`. `#` aan het begin is commentaar, `\n` in een tekst is een nieuwe regel.
 //! Variabelen staan als `{naam}` in de tekst en worden met `t!("sleutel", naam = waarde)` ingevuld.
 //!
-//! Ontbreekt een sleutel in de gekozen taal, dan komt de Nederlandse tekst; ontbreekt hij ook
+//! Ontbreekt een sleutel in de gekozen taal, dan komt de Engelse tekst; ontbreekt hij ook
 //! daar, dan de sleutel zelf (zichtbaar fout, nooit leeg). De test `same_keys_in_all_languages`
 //! bewaakt dat beide bestanden dezelfde sleutels hebben.
 
@@ -14,18 +14,19 @@ use std::fmt::Display;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::OnceLock;
 
-const NL: &str = include_str!("../lang/nl.lang");
 const EN: &str = include_str!("../lang/en.lang");
+const NL: &str = include_str!("../lang/nl.lang");
 
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug)]
 #[serde(rename_all = "lowercase")]
 pub enum Lang {
-    Nl,
-    En,
+    Nl = 0,
+    En = 1,
 }
 
 impl Lang {
-    pub const ALL: [Lang; 2] = [Lang::Nl, Lang::En];
+    /// Volgorde in de keuzelijst: Engels eerst.
+    pub const ALL: [Lang; 2] = [Lang::En, Lang::Nl];
 
     /// Naam van de taal in die taal zelf, voor de keuzelijst.
     pub fn native_name(self) -> &'static str {
@@ -35,22 +36,21 @@ impl Lang {
         }
     }
 
-    /// Taal van Windows: Nederlands (nl-NL, nl-BE, …) geeft Nederlands, al het andere Engels.
-    pub fn detect() -> Lang {
-        match system_locale() {
-            Some(l) if l.to_ascii_lowercase().starts_with("nl") => Lang::Nl,
-            _ => Lang::En,
-        }
-    }
 }
 
+/// Engels is de standaard, ook op een Nederlandse Windows; Nederlands kies je in Instellingen.
 impl Default for Lang {
     fn default() -> Self {
-        Lang::detect()
+        Lang::En
     }
 }
 
-static CURRENT: AtomicU8 = AtomicU8::new(0);
+/// De app zet de taal bij de start uit de instellingen. Tests draaien in het Nederlands, omdat
+/// verschillende tests op de (oorspronkelijk Nederlandse) meldingstekst controleren.
+#[cfg(not(test))]
+static CURRENT: AtomicU8 = AtomicU8::new(Lang::En as u8);
+#[cfg(test)]
+static CURRENT: AtomicU8 = AtomicU8::new(Lang::Nl as u8);
 
 pub fn set(lang: Lang) {
     CURRENT.store(lang as u8, Ordering::Relaxed);
@@ -58,8 +58,8 @@ pub fn set(lang: Lang) {
 
 pub fn current() -> Lang {
     match CURRENT.load(Ordering::Relaxed) {
-        1 => Lang::En,
-        _ => Lang::Nl,
+        0 => Lang::Nl,
+        _ => Lang::En,
     }
 }
 
@@ -87,8 +87,8 @@ fn parse(src: &'static str) -> Table {
 /// Tekst voor `key` in de huidige taal.
 pub fn tr(key: &'static str) -> &'static str {
     let [nl, en] = tables();
-    let first = if current() == Lang::En { en } else { nl };
-    first.get(key).or_else(|| nl.get(key)).map(String::as_str).unwrap_or(key)
+    let first = if current() == Lang::Nl { nl } else { en };
+    first.get(key).or_else(|| en.get(key)).map(String::as_str).unwrap_or(key)
 }
 
 /// Vult `{naam}` in een tekst in.
@@ -109,23 +109,6 @@ macro_rules! t {
     ($key:literal, $($name:ident = $val:expr),+ $(,)?) => {
         $crate::i18n::fill($crate::i18n::tr($key), &[$((stringify!($name), &$val as &dyn std::fmt::Display)),+])
     };
-}
-
-#[cfg(windows)]
-fn system_locale() -> Option<String> {
-    #[link(name = "kernel32")]
-    extern "system" {
-        fn GetUserDefaultLocaleName(name: *mut u16, len: i32) -> i32;
-    }
-    let mut buf = [0u16; 85];
-    // SAFETY: buffer van LOCALE_NAME_MAX_LENGTH (85) tekens; de functie schrijft hooguit zoveel.
-    let n = unsafe { GetUserDefaultLocaleName(buf.as_mut_ptr(), buf.len() as i32) };
-    (n > 1).then(|| String::from_utf16_lossy(&buf[..n as usize - 1]))
-}
-
-#[cfg(not(windows))]
-fn system_locale() -> Option<String> {
-    std::env::var("LANG").ok()
 }
 
 #[cfg(test)]
@@ -163,10 +146,10 @@ mod tests {
         }
     }
 
-    /// Elke `t!("…")` in de broncode moet in nl.lang staan.
+    /// Elke `t!("…")` in de broncode moet in en.lang staan (en via same_keys_in_all_languages ook in nl.lang).
     #[test]
     fn every_used_key_exists() {
-        let nl = keys(NL);
+        let en = keys(EN);
         let mut missing = Vec::new();
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
         let mut stack = vec![root];
@@ -184,14 +167,14 @@ mod tests {
                         }
                         let rest = &src[i + 4..];
                         let key = &rest[..rest.find('"').unwrap()];
-                        if !nl.contains(key) {
+                        if !en.contains(key) {
                             missing.push(format!("{}: {key}", p.display()));
                         }
                     }
                 }
             }
         }
-        assert!(missing.is_empty(), "sleutels niet in nl.lang:\n{}", missing.join("\n"));
+        assert!(missing.is_empty(), "sleutels niet in en.lang:\n{}", missing.join("\n"));
     }
 
     #[test]

@@ -1,4 +1,4 @@
-# Schermteksten, Nederlands (standaard en terugval).
+# Schermteksten, Nederlands (tweede taal; ontbrekende teksten vallen terug op en.lang).
 # Formaat: sleutel = tekst. {naam} wordt ingevuld door de code, \n is een nieuwe regel.
 # Elke sleutel moet ook in en.lang staan (test same_keys_in_all_languages).
 

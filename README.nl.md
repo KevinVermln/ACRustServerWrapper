@@ -45,7 +45,7 @@ De plugin gebruikt reflection op interne onderdelen van AssettoServer 0.0.54. An
 | `demo/` | Scripts die met de demomodus van de wrapper een productvideo opnemen |
 | `build-dist.ps1` | Bouwt een map en zip om te verspreiden (alleen eigen werk) |
 | `release.ps1` | Test, bouwt en publiceert een GitHub-release |
-| `CHANGELOG.md` | Alle wijzigingen, nieuwste eerst |
+| `CHANGELOG.md`, `CHANGELOG.nl.md` | Alle wijzigingen, nieuwste eerst (Engels, Nederlands) |
 
 Niet in deze repository: `AssettoServer.exe` en bijbehorende bestanden, plugins van derden, `FastLaneUtils.exe`,
 ffmpeg en servers of content. Zet die zelf in de projectmap (zie hieronder).
@@ -95,7 +95,7 @@ RubberbandPlugin en de licentie. Bij de eerste start biedt de wrapper aan om Ass
 de officiële GitHub-release (47 MB), controleert de SHA256 en pakt hem uit naast de exe. Je kunt ook een bestaande
 map aanwijzen of hem met de hand installeren.
 
-Een release maken: zet de datum bij de versiekop in `CHANGELOG.md`, commit en push, en draai `.elease.ps1`
+Een release maken: zet de datum bij de versiekop in `CHANGELOG.md` en `CHANGELOG.nl.md`, commit en push, en draai `.\release.ps1`
 (`-DryRun` om te bouwen zonder te publiceren, `-Prerelease` voor een beta). Het script draait de tests, bouwt de zip
 en maakt na bevestiging tag `v<versie>` en de GitHub-release, met het stuk uit de changelog als releasetekst.
 

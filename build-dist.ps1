@@ -21,13 +21,15 @@ $out = Join-Path $dist 'ACServerWrapper'
 $version = (Select-String -Path (Join-Path $app 'Cargo.toml') -Pattern '^version\s*=\s*"([^"]+)"' |
     Select-Object -First 1).Matches[0].Groups[1].Value
 
-# De versie moet in de changelog staan, anders weet niemand wat erin zit.
-$changelog = Join-Path $root 'CHANGELOG.md'
-if (-not (Select-String -Path $changelog -Pattern "^## $([regex]::Escape($version))\b" -Quiet)) {
-    throw "Versie $version staat niet in CHANGELOG.md. Voeg een kop '## $version (...)' toe of verhoog de versie in Cargo.toml."
-}
-if (Select-String -Path $changelog -Pattern "^## $([regex]::Escape($version)) \(nog niet uitgebracht\)" -Quiet) {
-    Write-Warning "In CHANGELOG.md staat $version nog als 'nog niet uitgebracht'. Zet er de datum bij."
+# De versie moet in beide changelogs staan, anders weet niemand wat erin zit.
+foreach ($name in 'CHANGELOG.md', 'CHANGELOG.nl.md') {
+    $changelog = Join-Path $root $name
+    if (-not (Select-String -Path $changelog -Pattern "^## $([regex]::Escape($version))\b" -Quiet)) {
+        throw "Versie $version staat niet in $name. Voeg een kop '## $version (...)' toe of verhoog de versie in Cargo.toml."
+    }
+    if (Select-String -Path $changelog -Pattern "^## $([regex]::Escape($version)) \((unreleased|nog niet uitgebracht)\)" -Quiet) {
+        Write-Warning "In $name staat $version nog zonder datum. Zet er de datum bij."
+    }
 }
 
 if ($WithPlugin) {
@@ -58,6 +60,7 @@ Write-Host '== Bestanden verzamelen'
 # AssettoServer (met zijn plugins en utils) downloadt de wrapper bij de eerste start zelf.
 Copy-Item (Join-Path $app 'target\release\ACServerWrapper.exe') $out
 Copy-Item (Join-Path $root 'CHANGELOG.md') $out
+Copy-Item (Join-Path $root 'CHANGELOG.nl.md') $out
 Copy-Item (Join-Path $root 'LICENSE') (Join-Path $out 'LICENSE.txt')
 $plugin = Join-Path $root 'plugins\RubberbandPlugin'
 if (-not (Test-Path (Join-Path $plugin 'RubberbandPlugin.dll'))) {
@@ -89,7 +92,7 @@ Contents / Inhoud
 - ACServerWrapper.exe: the wrapper / de wrapper
 - plugins\RubberbandPlugin: AI that races instead of driving like traffic / AI die racet in plaats van verkeer
 - LICENSE.txt: GNU AGPL-3.0
-- CHANGELOG.md
+- CHANGELOG.md (English), CHANGELOG.nl.md (Nederlands)
 
 Source / Broncode: https://github.com/KevinVermln/ACRustServerWrapper
 AssettoServer: https://github.com/compujuckel/AssettoServer

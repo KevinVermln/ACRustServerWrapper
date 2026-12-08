@@ -1,4 +1,4 @@
-# Screen texts, English.
+# Screen texts, English (default language and fallback). Write new texts here first.
 # Format: key = text. {name} is filled in by the code, \n is a new line.
 # Every key must also exist in nl.lang (test same_keys_in_all_languages).
 

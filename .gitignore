@@ -8,6 +8,7 @@
 !/README.nl.md
 !/LICENSE
 !/CHANGELOG.md
+!/CHANGELOG.nl.md
 !/build-dist.ps1
 !/release.ps1
 !/testset.ps1

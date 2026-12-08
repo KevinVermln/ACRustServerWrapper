@@ -4,8 +4,9 @@ use crate::app::WrapperApp;
 use crate::theme;
 use eframe::egui::{self, RichText};
 
-/// CHANGELOG.md uit de projectmap, bij het bouwen in de exe gezet.
-const CHANGELOG: &str = include_str!("../../../../CHANGELOG.md");
+/// Changelogs uit de projectmap, bij het bouwen in de exe gezet: Engels (standaard) en Nederlands.
+const CHANGELOG_EN: &str = include_str!("../../../../CHANGELOG.md");
+const CHANGELOG_NL: &str = include_str!("../../../../CHANGELOG.nl.md");
 
 /// Toont de eenvoudige markdown van de changelog: koppen (#, ##, ###), opsommingen (- en ingesprongen -),
 /// **vet** en `code` binnen een regel, en gewone alinea's.
@@ -84,7 +85,7 @@ fn inline_markdown(ui: &mut egui::Ui, text: &str) {
 }
 
 impl WrapperApp {
-    /// Changelog (CHANGELOG.md in de projectmap, ingebakken in de exe) als eenvoudig opgemaakte tekst.
+    /// Changelog in de gekozen taal (ingebakken in de exe) als eenvoudig opgemaakte tekst.
     pub(crate) fn changelog_window(&mut self, ctx: &egui::Context) {
         if !self.show_changelog {
             return;
@@ -96,7 +97,8 @@ impl WrapperApp {
             .default_height(560.0)
             .show(ctx, |ui| {
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-                    render_markdown(ui, CHANGELOG);
+                    let text = if crate::i18n::current() == crate::i18n::Lang::Nl { CHANGELOG_NL } else { CHANGELOG_EN };
+                    render_markdown(ui, text);
                 });
             });
         if !open {

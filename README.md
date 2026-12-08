@@ -44,7 +44,7 @@ The plugin uses reflection on AssettoServer 0.0.54 internals. Other AssettoServe
 | `demo/` | Scripts that record a product video using the wrapper's demo mode |
 | `build-dist.ps1` | Builds a distributable folder and zip (own work only) |
 | `release.ps1` | Tests, builds and publishes a GitHub release |
-| `CHANGELOG.md` | All changes, newest first (in Dutch) |
+| `CHANGELOG.md`, `CHANGELOG.nl.md` | All changes, newest first (English, Dutch) |
 
 Not in this repository: `AssettoServer.exe` and its files, third-party plugins, `FastLaneUtils.exe`,
 ffmpeg and any servers or content. Place those in the project root yourself (see below).
@@ -94,7 +94,7 @@ RubberbandPlugin and the license. On first start the wrapper offers to download 
 official GitHub release (47 MB), checks the SHA256 and extracts it next to the exe. You can also point it to an
 existing folder or install it by hand.
 
-Making a release: set the date on the version heading in `CHANGELOG.md`, commit and push, then run `.elease.ps1`
+Making a release: set the date on the version heading in `CHANGELOG.md` and `CHANGELOG.nl.md`, commit and push, then run `.\release.ps1`
 (`-DryRun` to build without publishing, `-Prerelease` for a beta). It runs the tests, builds the zip, and after
 confirmation creates tag `v<version>` and the GitHub release with the changelog section as release notes.
 

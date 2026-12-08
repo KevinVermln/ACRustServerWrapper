@@ -1,6 +1,6 @@
 [package]
 name = "ac_server_wrapper"
-version = "0.5.0"
+version = "0.5.1"
 edition = "2021"
 
 # Naam van de exe voor gebruikers: ACServerWrapper.exe
