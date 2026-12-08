@@ -85,4 +85,14 @@ Minor bumps for new features or noticeably different AI behaviour, patch bumps f
 
 ## License
 
-No license has been chosen yet. Until then, all rights are reserved by the author.
+Copyright (C) 2026 Kevin Vermeulen.
+
+This project is licensed under the **GNU Affero General Public License v3.0** (AGPL-3.0),
+the same license as AssettoServer. See [LICENSE](LICENSE).
+
+In short: you may use, modify and share this code, also commercially. If you distribute it,
+or run a modified version as a server that others connect to, you must make the source code
+of your version available under the same license.
+
+AssettoServer, Assetto Corsa and all other third-party software and content are not part of
+this repository and keep their own licenses.

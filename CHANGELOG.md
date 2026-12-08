@@ -20,6 +20,7 @@ Wrapper en RubberbandPlugin delen één versienummer (uit Cargo.toml). De wrappe
   - de wrapper zet het in de plugin-config bij het openen van de tab en bij Start, ook voor servers waarvan je de tab niet opent.
 - RubberbandPlugin: per auto `Category`, `AggressionOffset`, `CautionOffset` en `SkillOffsetPercent`; het karakter van een coureur hangt nu ook af van zijn auto. Het serverlog toont per auto het karakter.
 - Changelog: dit bestand, ook te lezen in de wrapper via de link onderaan de zijbalk.
+- Broncode openbaar op GitHub (KevinVermln/ACRustServerWrapper) onder de AGPL-3.0, dezelfde licentie als AssettoServer, met een Engelse README.
 - Versienummers voor wrapper en plugin. De plugin meldt zijn versie in het serverlog. `build-dist.ps1` stopt als de versie niet in de changelog staat.
 - Productvideo: verborgen demomodus (`WRAPPER_DEMO=1`, standaard uit) die zelf door de schermen loopt met muis, klikken en bijschriften en elk frame naar ffmpeg stuurt. `demo\make-video.ps1` maakt `demo\ac-server-wrapper-demo.mp4` met een losse kopie van de exe en eigen demoservers.
 

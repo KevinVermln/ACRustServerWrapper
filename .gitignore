@@ -5,6 +5,7 @@
 !/.gitignore
 !/.gitattributes
 !/README.md
+!/LICENSE
 !/CHANGELOG.md
 !/build-dist.ps1
 !/testset.ps1
