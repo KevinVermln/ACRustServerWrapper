@@ -66,7 +66,7 @@ pub fn write_params(server: &Path, track: &str, p: &TrackParams) -> Result<(), S
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    std::fs::write(&path, ini.to_text()).map_err(|e| format!("Kan {} niet schrijven: {e}", path.display()))
+    std::fs::write(&path, ini.to_text()).map_err(|e| t!("track.params.write_failed", path = path.display(), e = e))
 }
 
 /// Voorstel voor de params van een track, met de bron.
@@ -100,17 +100,19 @@ pub fn ensure_params(server: &Path, ac_track_dir: &Path, track: &str, layout: &s
         (Some(p), source) => {
             write_params(server, track, &p)?;
             let how = match source {
-                ParamsSource::Geotags => "uit de geotags",
-                _ => "geschat op basis van het land (pas aan op de tab Server als je de exacte plek weet)",
+                ParamsSource::Geotags => t!("track.params.from_geotags"),
+                _ => t!("track.params.from_country"),
             };
-            Ok(Some(format!(
-                "Track params voor '{name}' toegevoegd {how}: {:.4}, {:.4}, {}",
-                p.lat, p.lon, p.timezone
+            Ok(Some(t!(
+                "track.params.added",
+                name = name,
+                how = how,
+                lat = format!("{:.4}", p.lat),
+                lon = format!("{:.4}", p.lon),
+                tz = p.timezone,
             )))
         }
-        (None, _) => Err(format!(
-            "'{name}' heeft geen geotags en geen bekend land in ui_track.json. Vul de track params in op de tab Server."
-        )),
+        (None, _) => Err(t!("track.params.none", name = name)),
     }
 }
 

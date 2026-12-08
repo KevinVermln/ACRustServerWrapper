@@ -151,6 +151,33 @@ fn yaml_group(f: &Field) -> &'static str {
     }
 }
 
+/// Schermnaam van een groep. De groepsnamen zelf (NL) zijn vaste id's voor volgorde en egui-id's.
+fn group_label(group: &str) -> &'static str {
+    match group {
+        "Serverinfo in Content Manager" => t!("adv.group.server_info"),
+        "Spelers, AFK en ping" => t!("adv.group.players"),
+        "Beveiliging en toegang" => t!("adv.group.security"),
+        "Weer, tijd en licht" => t!("adv.group.weather"),
+        "Netwerk" => t!("adv.group.network"),
+        "CSP en client" => t!("adv.group.csp"),
+        "Plugins" => t!("adv.group.plugins"),
+        "Configuratiefouten negeren" => t!("adv.group.ignore_errors"),
+        "AI: aan/uit" => t!("adv.group.ai_onoff"),
+        "AI: aantal en spawnen" => t!("adv.group.ai_spawn"),
+        "AI: snelheid en rijgedrag" => t!("adv.group.ai_speed"),
+        "AI: afstanden en rijstroken" => t!("adv.group.ai_distance"),
+        "AI: botsingen en obstakels" => t!("adv.group.ai_collision"),
+        "AI: overig" => t!("adv.group.ai_other"),
+        "Algemeen" => t!("adv.group.general"),
+        "Track en auto's" => t!("adv.group.track_cars"),
+        "Regels en rijhulp" => t!("adv.group.rules"),
+        "Stemmen en kicks" => t!("adv.group.voting"),
+        "Tijd" => t!("adv.group.time"),
+        "Sessies" => t!("adv.group.sessions"),
+        _ => t!("adv.group.other"),
+    }
+}
+
 const YAML_GROUP_ORDER: &[&str] = &[
     "Serverinfo in Content Manager",
     "Spelers, AFK en ping",
@@ -172,38 +199,38 @@ const YAML_GROUP_ORDER: &[&str] = &[
 /// Groep + korte uitleg voor keys in [SERVER] van server_cfg.ini.
 fn server_key_info(key: &str) -> (&'static str, &'static str) {
     match key.to_ascii_uppercase().as_str() {
-        "NAME" => ("Algemeen", "Servernaam in de lobby"),
-        "PASSWORD" => ("Algemeen", "Wachtwoord om te joinen (leeg = open)"),
-        "ADMIN_PASSWORD" => ("Algemeen", "Wachtwoord voor /admin in de chat (verplicht)"),
-        "WELCOME_MESSAGE" => ("Algemeen", "Pad naar een tekstbestand met welkomstbericht"),
-        "REGISTER_TO_LOBBY" => ("Algemeen", "Aanmelden bij de Kunos-lobby (1 = ja)"),
-        "MAX_CLIENTS" => ("Algemeen", "Maximaal aantal auto's; minimaal het aantal slots"),
-        "TRACK" | "CONFIG_TRACK" | "CARS" => ("Track en auto's", "Beheerd via de tabs Server en Entry list"),
-        "UDP_PORT" => ("Netwerk", "UDP-poort voor het spel (doorsturen in router)"),
-        "TCP_PORT" => ("Netwerk", "TCP-poort voor het spel (doorsturen in router)"),
-        "HTTP_PORT" => ("Netwerk", "HTTP-poort voor serverinfo en de deellink"),
-        "CLIENT_SEND_INTERVAL_HZ" => ("Netwerk", "Updates per seconde naar clients (standaard 18)"),
-        "NUM_THREADS" => ("Netwerk", "Aantal threads (genegeerd door AssettoServer)"),
-        "SEND_BUFFER_SIZE" | "RECV_BUFFER_SIZE" => ("Netwerk", "Socketbuffer (0 = standaard)"),
+        "NAME" => ("Algemeen", t!("adv.key.name")),
+        "PASSWORD" => ("Algemeen", t!("adv.key.password")),
+        "ADMIN_PASSWORD" => ("Algemeen", t!("adv.key.admin_password")),
+        "WELCOME_MESSAGE" => ("Algemeen", t!("adv.key.welcome_message")),
+        "REGISTER_TO_LOBBY" => ("Algemeen", t!("adv.key.register_to_lobby")),
+        "MAX_CLIENTS" => ("Algemeen", t!("adv.key.max_clients")),
+        "TRACK" | "CONFIG_TRACK" | "CARS" => ("Track en auto's", t!("adv.key.managed")),
+        "UDP_PORT" => ("Netwerk", t!("adv.key.udp_port")),
+        "TCP_PORT" => ("Netwerk", t!("adv.key.tcp_port")),
+        "HTTP_PORT" => ("Netwerk", t!("adv.key.http_port")),
+        "CLIENT_SEND_INTERVAL_HZ" => ("Netwerk", t!("adv.key.send_interval")),
+        "NUM_THREADS" => ("Netwerk", t!("adv.key.num_threads")),
+        "SEND_BUFFER_SIZE" | "RECV_BUFFER_SIZE" => ("Netwerk", t!("adv.key.buffer")),
         "UDP_PLUGIN_LOCAL_PORT" | "UDP_PLUGIN_ADDRESS" | "AUTH_PLUGIN_ADDRESS" => {
-            ("Netwerk", "Legacy plugin-interface van acServer")
+            ("Netwerk", t!("adv.key.legacy_plugin"))
         }
-        "ABS_ALLOWED" | "TC_ALLOWED" => ("Regels en rijhulp", "0 = uit, 1 = fabrieksinstelling, 2 = altijd toegestaan"),
+        "ABS_ALLOWED" | "TC_ALLOWED" => ("Regels en rijhulp", t!("adv.key.abs_tc")),
         "STABILITY_ALLOWED" | "AUTOCLUTCH_ALLOWED" | "TYRE_BLANKETS_ALLOWED" | "FORCE_VIRTUAL_MIRROR" => {
-            ("Regels en rijhulp", "1 = toegestaan / aan")
+            ("Regels en rijhulp", t!("adv.key.allowed"))
         }
-        "FUEL_RATE" | "DAMAGE_MULTIPLIER" | "TYRE_WEAR_RATE" => ("Regels en rijhulp", "Percentage (100 = realistisch)"),
-        "ALLOWED_TYRES_OUT" => ("Regels en rijhulp", "Banden buiten de baan voor een penalty (-1 = uit)"),
-        "MAX_BALLAST_KG" => ("Regels en rijhulp", "Maximale ballast via admin-commando"),
-        "LEGAL_TYRES" => ("Regels en rijhulp", "Toegestane bandentypes, bijv. SM;S;H (leeg = alle)"),
-        "MAX_CONTACTS_PER_KM" => ("Regels en rijhulp", "Maximaal aantal contacten per km (-1 = uit)"),
-        "START_RULE" => ("Regels en rijhulp", "0 = auto lock, 1 = teleport, 2 = drive-through"),
-        "RACE_GAS_PENALTY_DISABLED" => ("Regels en rijhulp", "1 = geen penalty voor gas geven bij valse start"),
+        "FUEL_RATE" | "DAMAGE_MULTIPLIER" | "TYRE_WEAR_RATE" => ("Regels en rijhulp", t!("adv.key.percentage")),
+        "ALLOWED_TYRES_OUT" => ("Regels en rijhulp", t!("adv.key.tyres_out")),
+        "MAX_BALLAST_KG" => ("Regels en rijhulp", t!("adv.key.ballast")),
+        "LEGAL_TYRES" => ("Regels en rijhulp", t!("adv.key.legal_tyres")),
+        "MAX_CONTACTS_PER_KM" => ("Regels en rijhulp", t!("adv.key.contacts")),
+        "START_RULE" => ("Regels en rijhulp", t!("adv.key.start_rule")),
+        "RACE_GAS_PENALTY_DISABLED" => ("Regels en rijhulp", t!("adv.key.gas_penalty")),
         "KICK_QUORUM" | "VOTING_QUORUM" | "VOTE_DURATION" | "BLACKLIST_MODE" => {
-            ("Stemmen en kicks", "Percentage / seconden / 1 = gekickte speler blijft geweerd")
+            ("Stemmen en kicks", t!("adv.key.voting"))
         }
-        "SUN_ANGLE" | "TIME_OF_DAY_MULT" => ("Tijd", "Zonnestand en tijdsversnelling"),
-        _ => ("Sessies", "Sessie-instelling"),
+        "SUN_ANGLE" | "TIME_OF_DAY_MULT" => ("Tijd", t!("adv.key.sun")),
+        _ => ("Sessies", t!("adv.key.session")),
     }
 }
 
@@ -296,19 +323,19 @@ pub fn advanced_tab(ui: &mut egui::Ui, f: &mut ServerFiles, st: &mut AdvancedSta
     let mut changed = false;
 
     ui.horizontal_wrapped(|ui| {
-        ui.label("Zoeken:");
-        ui.add(egui::TextEdit::singleline(&mut st.filter).desired_width(220.0).hint_text("key of uitleg"));
-        ui.checkbox(&mut st.only_changed, "Alleen afwijkend van standaard");
+        ui.label(t!("adv.search"));
+        ui.add(egui::TextEdit::singleline(&mut st.filter).desired_width(220.0).hint_text(t!("adv.search_hint")));
+        ui.checkbox(&mut st.only_changed, t!("adv.only_changed"));
         ui.separator();
         let cfg = f.folder.join("cfg");
         for file in ["server_cfg.ini", "entry_list.ini", "extra_cfg.yml"] {
-            if ui.small_button(format!("📝 {file}")).on_hover_text("Openen in Kladblok (sla eerst op in de wrapper)").clicked() {
+            if ui.small_button(format!("📝 {file}")).on_hover_text(t!("adv.open_notepad")).clicked() {
                 let _ = std::process::Command::new("notepad").arg(cfg.join(file)).spawn();
             }
         }
     });
     ui.label(
-        RichText::new("Wijzigingen gaan in de configbestanden zodra je op Opslaan klikt. Lijsten en blokken (zoals CarSpecificOverrides) bewerk je in het bestand zelf.")
+        RichText::new(t!("adv.intro"))
             .weak(),
     );
     ui.separator();
@@ -333,7 +360,7 @@ pub fn advanced_tab(ui: &mut egui::Ui, f: &mut ServerFiles, st: &mut AdvancedSta
             if fields.is_empty() {
                 continue;
             }
-            egui::CollapsingHeader::new(format!("{group} ({})", fields.len()))
+            egui::CollapsingHeader::new(format!("{} ({})", group_label(group), fields.len()))
                 .id_source(("yaml_group", *group))
                 .default_open(!needle.is_empty() || only_changed)
                 .show(ui, |ui| {
@@ -383,7 +410,7 @@ fn yaml_field_row(ui: &mut egui::Ui, f: &mut ServerFiles, fl: &Field) -> bool {
             let resp = ui.add(egui::TextEdit::singleline(&mut value).desired_width(90.0));
             let valid = value.trim().parse::<f64>().is_ok();
             if !valid {
-                ui.colored_label(Color32::from_rgb(220, 80, 80), "geen getal");
+                ui.colored_label(Color32::from_rgb(220, 80, 80), t!("adv.not_a_number"));
             }
             if resp.changed() && valid {
                 new_value = Some(value.trim().to_string());
@@ -399,7 +426,7 @@ fn yaml_field_row(ui: &mut egui::Ui, f: &mut ServerFiles, fl: &Field) -> bool {
     });
 
     ui.horizontal(|ui| {
-        if differs && ui.small_button("↺").on_hover_text(format!("Terug naar standaard: {}", fl.default)).clicked() {
+        if differs && ui.small_button("↺").on_hover_text(t!("adv.reset_default", value = fl.default)).clicked() {
             new_value = Some(fl.default.clone());
         }
         ui.vertical(|ui| {
@@ -433,7 +460,7 @@ fn server_cfg_section(ui: &mut egui::Ui, f: &mut ServerFiles, needle: &str) -> b
         if keys.is_empty() {
             continue;
         }
-        egui::CollapsingHeader::new(format!("[SERVER] {group} ({})", keys.len()))
+        egui::CollapsingHeader::new(format!("[SERVER] {} ({})", group_label(group), keys.len()))
             .id_source(("srv_group", *group))
             .default_open(!needle.is_empty())
             .show(ui, |ui| {
@@ -494,7 +521,7 @@ fn server_cfg_section(ui: &mut egui::Ui, f: &mut ServerFiles, needle: &str) -> b
                     || name.starts_with("RACE")
                     || name.starts_with("BOOK")
                     || (name.starts_with("WEATHER_") && name != "WEATHER_0");
-                if removable && ui.small_button(format!("🗑 [{name}] verwijderen")).clicked() {
+                if removable && ui.small_button(t!("adv.remove_section", name = name)).clicked() {
                     remove = Some(name.clone());
                 }
             });
@@ -506,7 +533,7 @@ fn server_cfg_section(ui: &mut egui::Ui, f: &mut ServerFiles, needle: &str) -> b
 
     ui.add_space(6.0);
     ui.horizontal_wrapped(|ui| {
-        ui.label("Sectie toevoegen:");
+        ui.label(t!("adv.add_section"));
         let has_qualify = f.server_ini.section("QUALIFY").is_some();
         let has_race = f.server_ini.section("RACE").is_some();
         if !has_qualify && ui.small_button("[QUALIFY]").clicked() {
@@ -517,7 +544,7 @@ fn server_cfg_section(ui: &mut egui::Ui, f: &mut ServerFiles, needle: &str) -> b
             add_section(f, "RACE", &[("NAME", "Race"), ("LAPS", "10"), ("TIME", "0"), ("IS_OPEN", "1"), ("WAIT_TIME", "60")]);
             changed = true;
         }
-        if ui.small_button("[WEATHER_n]").on_hover_text("Extra weertype; AssettoServer kiest er een per sessie").clicked() {
+        if ui.small_button("[WEATHER_n]").on_hover_text(t!("adv.weather_hint")).clicked() {
             let n = (0..)
                 .find(|i| f.server_ini.section(&format!("WEATHER_{i}")).is_none())
                 .unwrap_or(1);

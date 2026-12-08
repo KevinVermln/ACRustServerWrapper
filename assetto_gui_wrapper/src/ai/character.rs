@@ -55,10 +55,10 @@ impl CarCategory {
 
     pub fn label(self) -> &'static str {
         match self {
-            CarCategory::Race => "Raceauto",
-            CarCategory::Street => "Straatauto",
-            CarCategory::Drift => "Driftauto",
-            CarCategory::Vintage => "Klassieker",
+            CarCategory::Race => t!("rb.cat.race"),
+            CarCategory::Street => t!("rb.cat.street"),
+            CarCategory::Drift => t!("rb.cat.drift"),
+            CarCategory::Vintage => t!("rb.cat.vintage"),
         }
     }
 

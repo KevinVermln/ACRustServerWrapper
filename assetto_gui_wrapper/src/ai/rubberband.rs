@@ -47,6 +47,18 @@ impl Difficulty {
         }
     }
 
+    /// Naam in de UI (vertaald); as_str() blijft de vaste naam voor yaml en demo-marks.
+    fn label(self) -> &'static str {
+        match self {
+            Difficulty::Easy => t!("rb.diff.easy"),
+            Difficulty::Medium => t!("rb.diff.medium"),
+            Difficulty::Hard => t!("rb.diff.hard"),
+            Difficulty::Expert => t!("rb.diff.expert"),
+            Difficulty::Impossible => t!("rb.diff.impossible"),
+            Difficulty::Custom => t!("rb.diff.custom"),
+        }
+    }
+
     fn parse(s: &str) -> Self {
         Self::ALL
             .into_iter()
@@ -56,12 +68,12 @@ impl Difficulty {
 
     fn explain(self) -> &'static str {
         match self {
-            Difficulty::Easy => "AI rijdt rustiger dan jij en wacht op je. Goed in te halen, ook in een iets tragere auto.",
-            Difficulty::Medium => "AI rijdt net iets onder jouw tempo. In een gelijke auto kun je ze met goed rijden inhalen.",
-            Difficulty::Hard => "AI rijdt iets sneller dan jij en remt later. Inhalen vraagt een schone ronde.",
-            Difficulty::Expert => "AI is duidelijk sneller, wacht nauwelijks en jaagt je op als je voorligt.",
-            Difficulty::Impossible => "AI wacht nooit en rijdt boven het realistische maximum. Bijhouden lukt praktisch niet.",
-            Difficulty::Custom => "Stel alles zelf in.",
+            Difficulty::Easy => t!("rb.diff.explain_easy"),
+            Difficulty::Medium => t!("rb.diff.explain_medium"),
+            Difficulty::Hard => t!("rb.diff.explain_hard"),
+            Difficulty::Expert => t!("rb.diff.explain_expert"),
+            Difficulty::Impossible => t!("rb.diff.explain_impossible"),
+            Difficulty::Custom => t!("rb.diff.explain_custom"),
         }
     }
 
@@ -101,7 +113,8 @@ pub enum Profile {
 impl Profile {
     pub const ALL: [Profile; 3] = [Profile::TrackDay, Profile::Race, Profile::Hotlap];
 
-    fn label(self) -> &'static str {
+    /// Vaste naam voor demo-marks; niet vertalen.
+    fn id(self) -> &'static str {
         match self {
             Profile::TrackDay => "Track day",
             Profile::Race => "Race",
@@ -109,11 +122,19 @@ impl Profile {
         }
     }
 
+    fn label(self) -> &'static str {
+        match self {
+            Profile::TrackDay => t!("rb.profile.track_day"),
+            Profile::Race => t!("rb.profile.race"),
+            Profile::Hotlap => t!("rb.profile.hotlap"),
+        }
+    }
+
     fn explain(self) -> &'static str {
         match self {
-            Profile::TrackDay => "Rustig rijden met anderen op de baan: Easy, weinig agressie, AI maakt ruim baan als jij sneller bent, spawnt op 150 m.",
-            Profile::Race => "Gevecht om posities: Medium, normale rubberband, karakterverschillen, slipstream, inhalen en fouten. Geen blauwe vlag.",
-            Profile::Hotlap => "Jij rijdt tijden, AI is decor: AI houdt altijd in voor spelers achter zich, gaat opzij, maakt geen fouten en spawnt ver weg (300 m).",
+            Profile::TrackDay => t!("rb.profile.explain_track_day"),
+            Profile::Race => t!("rb.profile.explain_race"),
+            Profile::Hotlap => t!("rb.profile.explain_hotlap"),
         }
     }
 
@@ -1147,7 +1168,7 @@ enum Mode {
 }
 
 fn experimental(ui: &mut egui::Ui) {
-    theme::badge(ui, "experimenteel", theme::palette().warning);
+    theme::badge(ui, t!("rb.experimental"), theme::palette().warning);
 }
 
 /// Bestand naar de Prullenbak van Windows (via PowerShell en Microsoft.VisualBasic, zonder extra crate).
@@ -1200,20 +1221,20 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
     // Eigen id: anders deelt deze tab de scrollpositie met de andere tabs en opent hij halverwege.
     egui::ScrollArea::vertical().id_source("rubberband_tab").auto_shrink([false, false]).show(ui, |ui| {
         // --- modus
-        theme::card(ui, "Modus", |ui| {
+        theme::card(ui, t!("rb.mode.title"), |ui| {
             let installed = plugins::is_installed(&f.folder, RUBBERBAND);
             let mut mode = if plugins::is_enabled(f, RUBBERBAND) { Mode::Race } else { Mode::FreeRoam };
             let old = mode;
             theme::tabs(
                 ui,
                 &mut mode,
-                &[(Mode::FreeRoam, "Free roam (verkeer)".to_string()), (Mode::Race, "Race (rubberband)".to_string())],
+                &[(Mode::FreeRoam, t!("rb.mode.free_roam").to_string()), (Mode::Race, t!("rb.mode.race").to_string())],
             );
             if mode != old {
                 if mode == Mode::Race {
                     if !installed {
                         match plugins::install(template, &f.folder, RUBBERBAND) {
-                            Ok(n) => out.message = Some((format!("RubberbandPlugin geïnstalleerd ({n} bestanden)"), true)),
+                            Ok(n) => out.message = Some((t!("rb.mode.plugin_installed", n = n), true)),
                             Err(e) => out.message = Some((e, false)),
                         }
                     }
@@ -1228,20 +1249,20 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
             ui.add_space(4.0);
             match mode {
                 Mode::FreeRoam => {
-                    ui.label(theme::muted("AI-verkeer zoals AssettoServer het standaard doet. De plugin staat uit; je eigen verkeersinstellingen (tab AI-verkeer) gelden."));
+                    ui.label(theme::muted(t!("rb.mode.free_roam_explain")));
                 }
                 Mode::Race => {
-                    ui.label(theme::muted("Plugin aan + race-AiParams (sneller, later remmen, dichter bij je spawnen). AI past tempo aan op de spelers. Terug naar free roam zet je oude verkeersinstellingen terug."));
+                    ui.label(theme::muted(t!("rb.mode.race_explain")));
                 }
             }
             ui.horizontal(|ui| {
                 if plugins::is_installed(&f.folder, RUBBERBAND) {
-                    theme::badge(ui, "plugin geïnstalleerd", p.success);
+                    theme::badge(ui, t!("rb.mode.badge_installed"), p.success);
                 } else {
-                    theme::badge(ui, "plugin nog niet in servermap", p.warning);
+                    theme::badge(ui, t!("rb.mode.badge_not_installed"), p.warning);
                 }
                 if !f.ai.enable_ai {
-                    theme::badge(ui, "AI-verkeer staat uit (tab AI-verkeer)", p.warning);
+                    theme::badge(ui, t!("rb.mode.badge_ai_off"), p.warning);
                 }
             });
         });
@@ -1250,13 +1271,13 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
 
         ui.add_enabled_ui(race, |ui| {
             // --- profiel
-            theme::card(ui, "Profiel", |ui| {
+            theme::card(ui, t!("rb.profile.title"), |ui| {
                 let current = Profile::detect(&s);
                 ui.horizontal_wrapped(|ui| {
                     for pr in Profile::ALL {
                         let r = ui.selectable_label(current == Some(pr), pr.label());
                         if crate::app::demo::active() {
-                            crate::app::demo::mark_resp(&format!("rb_profile:{}", pr.label()), &r);
+                            crate::app::demo::mark_resp(&format!("rb_profile:{}", pr.id()), &r);
                         }
                         if r.clicked() {
                             pr.apply(&mut s);
@@ -1265,22 +1286,22 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
                         }
                     }
                     match current {
-                        Some(_) => theme::badge(ui, "actief", p.success),
-                        None => theme::badge(ui, "aangepast", p.muted_fg),
+                        Some(_) => theme::badge(ui, t!("rb.profile.active"), p.success),
+                        None => theme::badge(ui, t!("rb.profile.modified"), p.muted_fg),
                     }
                 });
                 match current {
                     Some(pr) => ui.label(pr.explain()),
-                    None => ui.label(theme::muted("Eigen combinatie. Kies een profiel om moeilijkheid, coureurs, blauwe vlag, fouten, inhalen en spawn-afstand in één keer te zetten.")),
+                    None => ui.label(theme::muted(t!("rb.profile.custom_explain"))),
                 };
             });
             ui.add_space(8.0);
 
             // --- moeilijkheid
-            theme::card(ui, "Moeilijkheid", |ui| {
+            theme::card(ui, t!("rb.diff.title"), |ui| {
                 ui.horizontal_wrapped(|ui| {
                     for d in Difficulty::ALL {
-                        let r = ui.selectable_value(&mut s.difficulty, d, d.as_str());
+                        let r = ui.selectable_value(&mut s.difficulty, d, d.label());
                         if crate::app::demo::active() {
                             crate::app::demo::mark_resp(&format!("rb_diff:{}", d.as_str()), &r);
                         }
@@ -1292,42 +1313,47 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
                         egui::Slider::new(&mut s.intensity_percent, -50.0..=100.0)
                             .suffix(" %")
                             .step_by(5.0)
-                            .text("scherpte"),
+                            .text(t!("rb.diff.sharpness")),
                     );
                     crate::app::demo::mark_resp("rb_sharp", &sharp);
-                    sharp.on_hover_text("Schroeft elk niveau verder op (of terug): sneller, meer inhaalboost, later remmen, sneller door de bocht, agressiever en minder fouten. +100 % is ongeveer één niveau hoger.");
+                    sharp.on_hover_text(t!("rb.diff.sharpness_hover"));
                     if s.intensity_percent != 0.0 && ui.small_button("0").clicked() {
                         s.intensity_percent = 0.0;
                     }
                 });
                 let (skill, boost, slow, blend, corner, accel, brake) = preset(s.difficulty, &s);
-                let tempo = ui.label(theme::muted(format!(
-                    "Tempo {:.0}% van jouw tempo (gelijke auto) · tot +{boost:.0}% als AI achter ligt · tot -{slow:.0}% als AI voor ligt · volgt je snelheid {:.0}% · bocht ×{corner:.2} · optrekken ×{accel:.2} · remmen ×{brake:.2}",
-                    skill * 100.0,
-                    blend * 100.0
+                let tempo = ui.label(theme::muted(t!(
+                    "rb.diff.tempo_summary",
+                    skill = format!("{:.0}", skill * 100.0),
+                    boost = format!("{boost:.0}"),
+                    slow = format!("{slow:.0}"),
+                    blend = format!("{:.0}", blend * 100.0),
+                    corner = format!("{corner:.2}"),
+                    accel = format!("{accel:.2}"),
+                    brake = format!("{brake:.2}")
                 )));
                 crate::app::demo::mark_resp("rb_tempo", &tempo);
                 if s.difficulty == Difficulty::Custom {
                     egui::Grid::new("rb_custom").num_columns(2).show(ui, |ui| {
-                        ui.label("Tempo t.o.v. speler");
+                        ui.label(t!("rb.custom.skill"));
                         ui.add(egui::Slider::new(&mut s.custom_skill_percent, 70.0..=140.0).suffix(" %"));
                         ui.end_row();
-                        ui.label("Max sneller (AI achter)");
+                        ui.label(t!("rb.custom.boost"));
                         ui.add(egui::Slider::new(&mut s.max_boost_percent, 0.0..=100.0).suffix(" %"));
                         ui.end_row();
-                        ui.label("Max langzamer (AI voor)");
+                        ui.label(t!("rb.custom.slowdown"));
                         ui.add(egui::Slider::new(&mut s.max_slowdown_percent, 0.0..=80.0).suffix(" %"));
                         ui.end_row();
-                        ui.label("Volgt spelersnelheid");
+                        ui.label(t!("rb.custom.blend"));
                         ui.add(egui::Slider::new(&mut s.player_speed_blend, 0.0..=1.0));
                         ui.end_row();
-                        ui.label("Bochtsnelheid ×");
+                        ui.label(t!("rb.custom.cornering"));
                         ui.add(egui::Slider::new(&mut s.custom_cornering, 0.7..=1.5));
                         ui.end_row();
-                        ui.label("Optrekken ×");
+                        ui.label(t!("rb.custom.accel"));
                         ui.add(egui::Slider::new(&mut s.custom_accel, 0.5..=2.0));
                         ui.end_row();
-                        ui.label("Remmen ×");
+                        ui.label(t!("rb.custom.braking"));
                         ui.add(egui::Slider::new(&mut s.custom_braking, 0.5..=2.0));
                         ui.end_row();
                     });
@@ -1336,44 +1362,45 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
             ui.add_space(8.0);
 
             // --- achtervolgen
-            theme::card(ui, "Druk zetten na inhalen", |ui| {
-                ui.checkbox(&mut s.chase_players, "AI die je net hebt ingehaald, gaat er vol achteraan");
+            theme::card(ui, t!("rb.chase.title"), |ui| {
+                ui.checkbox(&mut s.chase_players, t!("rb.chase.enable"));
                 ui.add_enabled_ui(s.chase_players, |ui| {
-                    let r = ui.add(egui::Slider::new(&mut s.chase_seconds, 5.0..=120.0).suffix(" s").text("volhouden"));
+                    let r = ui.add(egui::Slider::new(&mut s.chase_seconds, 5.0..=120.0).suffix(" s").text(t!("rb.chase.seconds")));
                     crate::app::demo::mark_resp("rb_chase_secs", &r);
-                    ui.add(egui::Slider::new(&mut s.chase_boost_percent, 0.0..=50.0).suffix(" %").text("extra inhaalboost"));
-                    ui.add(egui::Slider::new(&mut s.chase_corner_percent, 0.0..=15.0).suffix(" %").text("sneller door de bocht"));
-                    ui.add(egui::Slider::new(&mut s.chase_gap_m, 30.0..=400.0).suffix(" m").text("geeft op bij gat van"));
+                    ui.add(egui::Slider::new(&mut s.chase_boost_percent, 0.0..=50.0).suffix(" %").text(t!("rb.chase.boost")));
+                    ui.add(egui::Slider::new(&mut s.chase_corner_percent, 0.0..=15.0).suffix(" %").text(t!("rb.chase.corner")));
+                    ui.add(egui::Slider::new(&mut s.chase_gap_m, 30.0..=400.0).suffix(" m").text(t!("rb.chase.gap")));
                 });
                 ui.label(theme::muted(
-                    "Haal je een AI in, dan blijft hij aan je bumper hangen: iets sneller dan jij zolang er een gat is, later remmen, sneller door de bocht en gretiger aanvallen. Zo zet hij je onder druk en moet jij foutloos blijven. Blijft hij binnen 80 m, dan houdt hij vol; loopt het gat op tot de opgegeven afstand, dan geeft hij op.",
+                    t!("rb.chase.explain"),
                 ));
             });
             ui.add_space(8.0);
 
             // --- persoonlijkheid (globaal, wrapper_settings.json)
-            theme::card(ui, "Coureurs", |ui| {
+            theme::card(ui, t!("rb.drivers.title"), |ui| {
                 ui.horizontal(|ui| {
-                    theme::badge(ui, "geldt voor alle servers", p.accent);
-                    ui.label(theme::muted("Karakter van de AI staat in de wrapper, de rest van deze tab per server."));
+                    theme::badge(ui, t!("rb.drivers.global_badge"), p.accent);
+                    ui.label(theme::muted(t!("rb.drivers.global_note")));
                 });
-                let r = ui.add(egui::Slider::new(&mut character.personality_spread, 0.0..=1.0).text("verschil tussen coureurs").custom_formatter(|v, _| {
-                    if v < 0.01 { "iedereen gelijk".into() } else { format!("{v:.2}") }
+                let r = ui.add(egui::Slider::new(&mut character.personality_spread, 0.0..=1.0).text(t!("rb.drivers.spread")).custom_formatter(|v, _| {
+                    if v < 0.01 { t!("rb.drivers.spread_none").into() } else { format!("{v:.2}") }
                 }));
                 crate::app::demo::mark_resp("rb_spread", &r);
-                ui.add(egui::Slider::new(&mut character.aggression_multiplier, 0.0..=2.0).text("agressie ×"));
-                ui.checkbox(&mut character.driver_types, "Coureurstypes (late remmer, soepel, voorzichtig, agressief)");
+                ui.add(egui::Slider::new(&mut character.aggression_multiplier, 0.0..=2.0).text(t!("rb.drivers.aggression")));
+                ui.checkbox(&mut character.driver_types, t!("rb.drivers.types"));
                 let (aggr, caution) = personality_for(&s);
-                ui.label(theme::muted(format!(
-                    "Elke AI krijgt bij spawnen een eigen tempo (±{:.0}%), agressie (gemiddeld {:.2}) en voorzichtigheid (gemiddeld {caution:.2}), plus het karakter van zijn auto hieronder. Agressief: remt minder voor jou, houdt later in als hij voorligt en haalt sneller in. Voorzichtig: kijkt breder en verder vooruit en maakt minder fouten.",
-                    character.personality_spread * 6.0,
-                    (aggr * character.aggression_multiplier).min(1.0)
+                ui.label(theme::muted(t!(
+                    "rb.drivers.explain",
+                    spread = format!("{:.0}", character.personality_spread * 6.0),
+                    aggr = format!("{:.2}", (aggr * character.aggression_multiplier).min(1.0)),
+                    caution = format!("{caution:.2}")
                 )));
 
                 ui.add_space(6.0);
-                ui.label(RichText::new("Per soort auto").font(theme::semibold(14.0)));
+                ui.label(RichText::new(t!("rb.drivers.per_category")).font(theme::semibold(14.0)));
                 egui::Grid::new("rb_char_cat").num_columns(4).striped(true).spacing([10.0, 4.0]).show(ui, |ui| {
-                    for h in ["Soort", "Agressie", "Voorzichtigheid", "Tempo"] {
+                    for h in [t!("rb.col.kind"), t!("rb.col.aggression"), t!("rb.col.caution"), t!("rb.col.pace")] {
                         ui.strong(h);
                     }
                     ui.end_row();
@@ -1387,15 +1414,15 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
                         }
                     }
                 });
-                if ui.add(theme::outline_button("Standaardwaarden per soort")).clicked() {
+                if ui.add(theme::outline_button(t!("rb.drivers.reset_categories"))).clicked() {
                     character.categories = AiCharacter::default().categories;
                 }
 
                 if !models.is_empty() {
                     ui.add_space(6.0);
-                    ui.label(RichText::new("Per auto op deze server").font(theme::semibold(14.0)));
+                    ui.label(RichText::new(t!("rb.drivers.per_car")).font(theme::semibold(14.0)));
                     egui::Grid::new("rb_char_model").num_columns(6).striped(true).spacing([10.0, 4.0]).show(ui, |ui| {
-                        for h in ["Auto", "Soort", "Eigen karakter", "Agressie", "Voorzichtigheid", "Tempo"] {
+                        for h in [t!("rb.col.car"), t!("rb.col.kind"), t!("rb.col.own_character"), t!("rb.col.aggression"), t!("rb.col.caution"), t!("rb.col.pace")] {
                             ui.strong(h);
                         }
                         ui.end_row();
@@ -1406,7 +1433,7 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
                             let mut ch = own.unwrap_or_else(|| character.category(cat));
                             ui.label(m.as_str());
                             ui.label(cat.label());
-                            ui.checkbox(&mut has_own, "").on_hover_text("Uit = volgt de soort auto");
+                            ui.checkbox(&mut has_own, "").on_hover_text(t!("rb.drivers.own_hover"));
                             ui.add_enabled_ui(has_own, |ui| character_editors(ui, &mut ch));
                             ui.end_row();
                             let new = has_own.then_some(ch);
@@ -1415,15 +1442,15 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
                             }
                         }
                     });
-                    ui.label(theme::muted("Soort komt uit ui_car.json (tags/klasse). Eigen karakter per auto geldt op elke server met die auto. Tempo telt op bij de moeilijkheid."));
+                    ui.label(theme::muted(t!("rb.drivers.per_car_note")));
                 }
             });
             ui.add_space(8.0);
 
             // --- spawnen
-            theme::card(ui, "Spawnen", |ui| {
+            theme::card(ui, t!("rb.spawn.title"), |ui| {
                 let mut d = if s.spawn_distance_m > 0.0 { s.spawn_distance_m } else { 80.0 };
-                let resp = ui.add(egui::Slider::new(&mut d, 30.0..=400.0).suffix(" m").text("AI verschijnt vanaf zoveel meter vóór je"));
+                let resp = ui.add(egui::Slider::new(&mut d, 30.0..=400.0).suffix(" m").text(t!("rb.spawn.distance")));
                 if resp.changed() {
                     s.spawn_distance_m = d.round();
                     apply_spawn(f, s.spawn_distance_m, spacing.unwrap_or(2.0));
@@ -1433,18 +1460,18 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
                 let ai_slots = f.entries.iter().filter(|e| e.ai != crate::server::AiMode::None).count();
                 ui.horizontal(|ui| {
                     if ui
-                        .add(egui::Slider::new(&mut per_player, 1..=20).text("AI-auto's per speler"))
-                        .on_hover_text("AiPerPlayerTargetCount: zoveel AI-auto's probeert AssettoServer rond elke speler te houden. 5 tot 10 geeft een volle baan zonder dat het druk wordt.")
+                        .add(egui::Slider::new(&mut per_player, 1..=20).text(t!("rb.spawn.per_player")))
+                        .on_hover_text(t!("rb.spawn.per_player_hover"))
                         .changed()
                     {
                         f.extra_text = yaml::set(&f.extra_text, &["AiParams", "AiPerPlayerTargetCount"], &per_player.to_string());
                         f.ai = crate::server::ai_from_yaml(&f.extra_text);
                     }
-                    ui.label(theme::muted(format!("{ai_slots} AI-slots in de entry list")));
+                    ui.label(theme::muted(t!("rb.spawn.ai_slots", ai_slots = ai_slots)));
                 });
                 if ai_slots > 0 && (per_player as usize) > ai_slots {
                     ui.label(theme::muted(
-                        "Meer AI per speler dan AI-slots: AssettoServer laat dan meerdere AI-auto's één slot delen (overbooking). Dat werkt, maar die auto's zijn hetzelfde model. Voeg AI-slots toe voor meer variatie.",
+                        t!("rb.spawn.overbooking"),
                     ));
                 }
                 ui.add_space(4.0);
@@ -1456,13 +1483,13 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
                 let mut behind = keep_behind_m(f).unwrap_or(radius).clamp(30.0, ahead.min(600.0));
                 ui.horizontal(|ui| {
                     let resp = ui
-                        .add(egui::Slider::new(&mut behind, 30.0..=ahead.min(600.0)).suffix(" m").text("AI achter je verdwijnt na"))
-                        .on_hover_text("Achter je kom je niet meer terug, dus daar mag de AI eerder weg. Dan komen er sneller nieuwe auto's vóór je. Een paar auto's achter je blijven wel, die kunnen je nog terugpakken.");
+                        .add(egui::Slider::new(&mut behind, 30.0..=ahead.min(600.0)).suffix(" m").text(t!("rb.spawn.behind")))
+                        .on_hover_text(t!("rb.spawn.behind_hover"));
                     if resp.changed() {
                         apply_keep_zone(f, d, behind.round());
                         f.ai = crate::server::ai_from_yaml(&f.extra_text);
                     }
-                    if ui.small_button(format!("Standaard ({DEFAULT_KEEP_BEHIND_M:.0} m)")).clicked() {
+                    if ui.small_button(t!("rb.spawn.behind_default", m = format!("{DEFAULT_KEEP_BEHIND_M:.0}"))).clicked() {
                         apply_keep_zone(f, d, DEFAULT_KEEP_BEHIND_M);
                         f.ai = crate::server::ai_from_yaml(&f.extra_text);
                     }
@@ -1470,63 +1497,63 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
                 if old_round {
                     ui.colored_label(
                         theme::palette().warning,
-                        "Deze server gebruikt nog een ronde zone (even ver vóór als achter je). Zet de schuif of klik op Standaard om achter je eerder op te ruimen.",
+                        t!("rb.spawn.old_round"),
                     );
                 }
-                ui.label(theme::muted(format!(
-                    "Zone waarin AI blijft bestaan: {:.0} m vóór je en {:.0} m achter je (PlayerRadiusMeters {} met PlayerPositionOffsetMeters {} in je rijrichting).",
-                    ahead,
-                    behind,
-                    yaml::get(&f.extra_text, &["AiParams", "PlayerRadiusMeters"]).unwrap_or_default(),
-                    yaml::get(&f.extra_text, &["AiParams", "PlayerPositionOffsetMeters"]).unwrap_or_default(),
+                ui.label(theme::muted(t!(
+                    "rb.spawn.zone",
+                    ahead = format!("{ahead:.0}"),
+                    behind = format!("{behind:.0}"),
+                    radius = yaml::get(&f.extra_text, &["AiParams", "PlayerRadiusMeters"]).unwrap_or_default(),
+                    offset = yaml::get(&f.extra_text, &["AiParams", "PlayerPositionOffsetMeters"]).unwrap_or_default(),
                 )));
                 let sp = spacing.unwrap_or(2.0);
-                ui.label(theme::muted(format!(
-                    "Zet MinSpawnDistancePoints {} / MaxSpawnDistancePoints {} / SpawnSafetyDistanceToPlayerMeters {} (spline: {:.1} m per punt{}). Standaard verkeer spawnt pas na 100–400 punten en 150 m.",
-                    yaml::get(&f.extra_text, &["AiParams", "MinSpawnDistancePoints"]).unwrap_or_default(),
-                    yaml::get(&f.extra_text, &["AiParams", "MaxSpawnDistancePoints"]).unwrap_or_default(),
-                    yaml::get(&f.extra_text, &["AiParams", "SpawnSafetyDistanceToPlayerMeters"]).unwrap_or_default(),
-                    sp,
-                    if spacing.is_none() { ", geschat: geen fast_lane.ai gevonden" } else { "" }
+                ui.label(theme::muted(t!(
+                    "rb.spawn.points",
+                    min = yaml::get(&f.extra_text, &["AiParams", "MinSpawnDistancePoints"]).unwrap_or_default(),
+                    max = yaml::get(&f.extra_text, &["AiParams", "MaxSpawnDistancePoints"]).unwrap_or_default(),
+                    safety = yaml::get(&f.extra_text, &["AiParams", "SpawnSafetyDistanceToPlayerMeters"]).unwrap_or_default(),
+                    spacing = format!("{sp:.1}"),
+                    estimated = if spacing.is_none() { t!("rb.spawn.estimated") } else { "" }
                 )));
             });
             ui.add_space(8.0);
 
             // --- spelerbewustzijn
-            theme::card(ui, "Letten op de speler", |ui| {
-                ui.checkbox(&mut s.player_awareness, "AI remt voor spelers naast en schuin vóór zich");
+            theme::card(ui, t!("rb.aware.title"), |ui| {
+                ui.checkbox(&mut s.player_awareness, t!("rb.aware.enable"));
                 ui.add_enabled_ui(s.player_awareness, |ui| {
-                    ui.add(egui::Slider::new(&mut s.awareness_width_m, 2.0..=6.0).suffix(" m").text("breedte links/rechts"));
-                    ui.add(egui::Slider::new(&mut s.awareness_lookahead_s, 0.5..=3.0).suffix(" s").text("vooruitkijken"));
+                    ui.add(egui::Slider::new(&mut s.awareness_width_m, 2.0..=6.0).suffix(" m").text(t!("rb.aware.width")));
+                    ui.add(egui::Slider::new(&mut s.awareness_lookahead_s, 0.5..=3.0).suffix(" s").text(t!("rb.aware.lookahead")));
                 });
-                ui.label(theme::muted("AssettoServer ziet een speler alleen in een smalle kegel recht vooruit (±14°). Neem je de binnenbocht, dan rijdt de AI erop in. Deze zone kijkt breder en houdt rekening met de naderingssnelheid; de AI remt dan direct af tot jouw snelheid. Opzij gaan kan alleen met extra rijlijnen (blauwe vlag hieronder)."));
+                ui.label(theme::muted(t!("rb.aware.explain")));
             });
             ui.add_space(8.0);
 
             // --- blauwe vlag
-            theme::card(ui, "Blauwe vlag", |ui| {
-                ui.checkbox(&mut s.yielding, "AI maakt baan voor snellere spelers van achteren");
+            theme::card(ui, t!("rb.yield.title"), |ui| {
+                ui.checkbox(&mut s.yielding, t!("rb.yield.enable"));
                 ui.add_enabled_ui(s.yielding, |ui| {
-                    ui.add(egui::Slider::new(&mut s.yield_distance_m, 10.0..=300.0).suffix(" m").text("vanaf afstand achter de AI"));
-                    ui.add(egui::Slider::new(&mut s.yield_speed_diff_kph, 0.0..=30.0).suffix(" km/h").text("als jij zoveel sneller bent"));
-                    ui.add(egui::Slider::new(&mut s.yield_slowdown_percent, 0.0..=60.0).suffix(" %").text("AI houdt de hele tijd in"));
-                    ui.add(egui::Slider::new(&mut s.yield_close_m, 0.0..=50.0).suffix(" m").text("van het gas binnen").custom_formatter(|v, _| {
-                        if v < 0.5 { "uit".into() } else { format!("{v:.0}") }
+                    ui.add(egui::Slider::new(&mut s.yield_distance_m, 10.0..=300.0).suffix(" m").text(t!("rb.yield.distance")));
+                    ui.add(egui::Slider::new(&mut s.yield_speed_diff_kph, 0.0..=30.0).suffix(" km/h").text(t!("rb.yield.speed_diff")));
+                    ui.add(egui::Slider::new(&mut s.yield_slowdown_percent, 0.0..=60.0).suffix(" %").text(t!("rb.yield.slowdown")));
+                    ui.add(egui::Slider::new(&mut s.yield_close_m, 0.0..=50.0).suffix(" m").text(t!("rb.yield.close")).custom_formatter(|v, _| {
+                        if v < 0.5 { t!("rb.yield.off").into() } else { format!("{v:.0}") }
                     }));
                     ui.add_enabled_ui(s.yield_close_m >= 0.5, |ui| {
-                        ui.add(egui::Slider::new(&mut s.yield_close_factor, 0.3..=1.0).text("tot × jouw snelheid"));
-                        ui.add(egui::Slider::new(&mut s.yield_min_kph, 0.0..=150.0).suffix(" km/h").text("maar niet onder"));
+                        ui.add(egui::Slider::new(&mut s.yield_close_factor, 0.3..=1.0).text(t!("rb.yield.close_factor")));
+                        ui.add(egui::Slider::new(&mut s.yield_min_kph, 0.0..=150.0).suffix(" km/h").text(t!("rb.yield.min_speed")));
                     });
-                    ui.add(egui::Slider::new(&mut s.yield_clear_ahead_m, 0.0..=40.0).suffix(" m").text("klaar als jij zoveel voorbij bent"));
-                    ui.checkbox(&mut s.yield_lane_change, "Ook opzij naar een vrije rijlijn (extra rijlijnen nodig)");
+                    ui.add(egui::Slider::new(&mut s.yield_clear_ahead_m, 0.0..=40.0).suffix(" m").text(t!("rb.yield.clear_ahead")));
+                    ui.checkbox(&mut s.yield_lane_change, t!("rb.yield.lane_change"));
                     ui.add_enabled_ui(s.yield_lane_change, |ui| {
                         ui.horizontal_wrapped(|ui| {
-                            ui.label("Opzij naar:");
+                            ui.label(t!("rb.yield.side"));
                             for (v, label) in [
-                                ("Optimal", "Optimaal"),
-                                ("Left", "Links"),
-                                ("Right", "Rechts"),
-                                ("AwayFromPlayer", "Weg van de speler"),
+                                ("Optimal", t!("rb.yield.side_optimal")),
+                                ("Left", t!("rb.yield.side_left")),
+                                ("Right", t!("rb.yield.side_right")),
+                                ("AwayFromPlayer", t!("rb.yield.side_away")),
                             ] {
                                 if ui.selectable_label(s.yield_side.eq_ignore_ascii_case(v), label).clicked() {
                                     s.yield_side = v.to_string();
@@ -1534,16 +1561,16 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
                             }
                         });
                         ui.label(theme::muted(match s.yield_side.to_ascii_lowercase().as_str() {
-                            "left" => "AI gaat altijd naar links.",
-                            "right" => "AI gaat altijd naar rechts.",
-                            "awayfromplayer" => "AI kiest de lijn die het verst van jouw huidige lijn ligt.",
-                            _ => "AI gaat naar de binnenkant van de eerstvolgende bocht. Komt er een rechterbocht, dan gaat hij naar rechts en houd jij links de ideale lijn. Geen bocht in zicht: weg van jouw lijn.",
+                            "left" => t!("rb.yield.side_left_explain"),
+                            "right" => t!("rb.yield.side_right_explain"),
+                            "awayfromplayer" => t!("rb.yield.side_away_explain"),
+                            _ => t!("rb.yield.side_optimal_explain"),
                         }));
                         if s.yield_side.eq_ignore_ascii_case("Optimal") {
-                            ui.add(egui::Slider::new(&mut s.yield_corner_lookahead_m, 100.0..=1500.0).suffix(" m").text("bocht vooruitkijken"));
+                            ui.add(egui::Slider::new(&mut s.yield_corner_lookahead_m, 100.0..=1500.0).suffix(" m").text(t!("rb.yield.corner_lookahead")));
                         }
                     });
-                    if ui.small_button("Standaardwaarden (AssettoCorsaRealisticTrackday)").clicked() {
+                    if ui.small_button(t!("rb.yield.defaults")).clicked() {
                         let d = RubberbandSettings::default();
                         s.yield_distance_m = d.yield_distance_m;
                         s.yield_speed_diff_kph = d.yield_speed_diff_kph;
@@ -1555,62 +1582,62 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
                         s.yield_corner_lookahead_m = d.yield_corner_lookahead_m;
                     }
                 });
-                ui.label(theme::muted("Standaard zoals AssettoCorsaRealisticTrackday: een snellere speler binnen 50 m achter de AI, AI gaat opzij en gaat pas van het gas als je binnen 10 m bent (tot 70% van jouw snelheid, niet onder 60 km/h). Klaar als je 10 m voorbij bent. Agressieve coureurs houden minder in. De AI wisselt alleen naar een lijn waar geen speler rijdt en gaat nooit naast een speler rijden."));
+                ui.label(theme::muted(t!("rb.yield.explain")));
                 if s.yielding && s.yield_lane_change && s.extra_lanes == 0 && ai_lanes::existing_lanes(&f.track_content_dir()) == 0 {
-                    theme::badge(ui, "geen extra rijlijnen: alleen inhouden", p.warning);
+                    theme::badge(ui, t!("rb.yield.no_lanes"), p.warning);
                 }
             });
             ui.add_space(8.0);
 
             // --- rijstrookwissel en remmen
-            theme::card(ui, "Rijstrookwissel en remmen", |ui| {
-                ui.checkbox(&mut s.smooth_lane_changes, "Vloeiend wisselen: AI glijdt naar de andere lijn en stuurt mee");
+            theme::card(ui, t!("rb.lane.title"), |ui| {
+                ui.checkbox(&mut s.smooth_lane_changes, t!("rb.lane.smooth"));
                 ui.add_enabled_ui(s.smooth_lane_changes, |ui| {
                     egui::Grid::new("rb_lane_change").num_columns(2).show(ui, |ui| {
-                        for (i, label) in ["tot 100 km/h", "100–200 km/h", "200–300 km/h", "boven 300 km/h"].iter().enumerate() {
-                            ui.label(format!("Duur {label}"));
+                        for (i, label) in [t!("rb.lane.band_0"), t!("rb.lane.band_1"), t!("rb.lane.band_2"), t!("rb.lane.band_3")].iter().enumerate() {
+                            ui.label(t!("rb.lane.duration", label = label));
                             ui.add(egui::Slider::new(&mut s.lane_change_s[i], 0.5..=40.0).suffix(" s").logarithmic(true));
                             ui.end_row();
                         }
                     });
                     ui.horizontal(|ui| {
-                        if ui.small_button("Standaard (AssettoCorsaRealisticTrackday)").clicked() {
+                        if ui.small_button(t!("rb.lane.default")).clicked() {
                             s.lane_change_s = LANE_CHANGE_DEFAULT;
                         }
-                        if ui.small_button("Korte baan (3 / 3,5 / 5 / 6 s)").clicked() {
+                        if ui.small_button(t!("rb.lane.short_track")).clicked() {
                             s.lane_change_s = [3.0, 3.5, 5.0, 6.0];
                         }
                     });
-                    ui.checkbox(&mut s.indicators, "Knipperlicht aan tijdens wisselen");
+                    ui.checkbox(&mut s.indicators, t!("rb.lane.indicators"));
                 });
-                ui.label(theme::muted("Eén lijn per keer. Hoe sneller, hoe trager de zijwaartse beweging. Bij lange tijden (12,8 s boven 200 km/h) kan een wissel op een korte baan pas na de bocht klaar zijn; kies dan 'Korte baan'."));
+                ui.label(theme::muted(t!("rb.lane.explain")));
                 ui.add_space(6.0);
-                ui.checkbox(&mut s.free_lateral, "Vrije zijpositie: AI kan naast zijn lijn rijden");
+                ui.checkbox(&mut s.free_lateral, t!("rb.lane.free_lateral"));
                 ui.add_enabled_ui(s.free_lateral, |ui| {
-                    ui.add(egui::Slider::new(&mut s.yield_offset_m, 0.0..=4.0).suffix(" m").text("opzij voor de blauwe vlag"));
-                    ui.add(egui::Slider::new(&mut s.lateral_edge_margin_m, 0.8..=3.0).suffix(" m").text("minimaal van de baanrand"));
+                    ui.add(egui::Slider::new(&mut s.yield_offset_m, 0.0..=4.0).suffix(" m").text(t!("rb.lane.yield_offset")));
+                    ui.add(egui::Slider::new(&mut s.lateral_edge_margin_m, 0.8..=3.0).suffix(" m").text(t!("rb.lane.edge_margin")));
                 });
-                ui.label(theme::muted("De AI gaat ook zonder extra rijlijnen een stuk opzij voor een snellere speler, en schuift weg van een auto die te dicht naast hem rijdt. Altijd binnen de baanranden (de wrapper zet ze bij Start klaar; zonder baanbreedte max 1 m)."));
+                ui.label(theme::muted(t!("rb.lane.free_lateral_explain")));
                 ui.add_space(6.0);
-                ui.checkbox(&mut s.ai_separation, "AI naast elkaar uit elkaar houden waar lijnen samenkomen");
+                ui.checkbox(&mut s.ai_separation, t!("rb.lane.separation"));
                 ui.add_enabled_ui(s.ai_separation, |ui| {
-                    ui.add(egui::Slider::new(&mut s.ai_side_gap_m, 1.5..=4.0).suffix(" m").text("minimale zijafstand"));
+                    ui.add(egui::Slider::new(&mut s.ai_side_gap_m, 1.5..=4.0).suffix(" m").text(t!("rb.lane.side_gap")));
                 });
                 ui.add_space(6.0);
-                ui.checkbox(&mut s.realistic_corner_braking, "Op tijd remmen voor bochten (remcurve)");
+                ui.checkbox(&mut s.realistic_corner_braking, t!("rb.lane.corner_braking"));
                 ui.add_enabled_ui(s.realistic_corner_braking, |ui| {
-                    ui.add(egui::Slider::new(&mut s.corner_brake_safety, 0.3..=1.0).text("deel van de remkracht (lager = eerder remmen)"));
+                    ui.add(egui::Slider::new(&mut s.corner_brake_safety, 0.3..=1.0).text(t!("rb.lane.brake_safety")));
                 });
-                ui.label(theme::muted("AssettoServer remt zelf te laat en gaat bijna volgas een bocht in. De remcurve rekent per bocht uit wanneer de AI moet beginnen met remmen."));
+                ui.label(theme::muted(t!("rb.lane.corner_braking_explain")));
                 ui.add_space(6.0);
                 let mut ignore: f32 = yaml::get(&f.extra_text, &["AiParams", "IgnoreObstaclesAfterSeconds"]).and_then(|v| v.trim().parse().ok()).unwrap_or(10.0);
-                if ui.add(egui::Slider::new(&mut ignore, 1.0..=60.0).suffix(" s").text("AI rijdt pas door een stilstaande auto na")).changed() {
+                if ui.add(egui::Slider::new(&mut ignore, 1.0..=60.0).suffix(" s").text(t!("rb.lane.ignore_obstacles"))).changed() {
                     f.extra_text = yaml::set(&f.extra_text, &["AiParams", "IgnoreObstaclesAfterSeconds"], &fmt(ignore.round()));
                     out.changed = true;
                 }
-                ui.label(theme::muted("AssettoServer laat AI na deze tijd door een obstakel heen rijden, om opstoppingen op te lossen. Voor racen 20 s: lang genoeg om netjes te wachten of via een andere lijn in te halen."));
+                ui.label(theme::muted(t!("rb.lane.ignore_obstacles_explain")));
                 ui.add_space(6.0);
-                ui.checkbox(&mut s.use_track_hints, "AI-hints van de baan gebruiken (data/ai_hints.ini)");
+                ui.checkbox(&mut s.use_track_hints, t!("rb.lane.track_hints"));
                 let hints_id = egui::Id::new(("rb_hints", f.track_content_dir(), f.settings.config_track.clone()));
                 let hints = match ui.ctx().data(|d| d.get_temp::<Option<String>>(hints_id)) {
                     Some(v) => v,
@@ -1622,185 +1649,185 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
                     }
                 };
                 match hints {
-                    Some(sum) => theme::badge(ui, &format!("deze baan: {sum}"), p.success),
-                    None => theme::badge(ui, "deze baan heeft geen ai_hints.ini", p.muted_fg),
+                    Some(sum) => theme::badge(ui, &t!("rb.lane.hints_summary", sum = sum), p.success),
+                    None => theme::badge(ui, t!("rb.lane.no_hints"), p.muted_fg),
                 };
-                ui.label(theme::muted("Kunos zet in ai_hints.ini per stuk baan een snelheidsfactor (bijv. 0,8 op een lastig stuk) en gevaarzones links/rechts. AssettoServer negeert dit bestand. Met deze optie neemt de AI bochten op zo'n stuk met die factor langzamer en wisselt hij in een gevaarzone niet naar de gevaarlijke kant. De wrapper zet de hints bij elke Start om (rubberband_hints.txt in de servermap)."));
+                ui.label(theme::muted(t!("rb.lane.hints_explain")));
             });
             ui.add_space(8.0);
 
             // --- AI extend (experimenteel)
-            theme::card(ui, "AI extend (experimenteel)", |ui| {
+            theme::card(ui, t!("rb.extend.title"), |ui| {
                 ui.horizontal(|ui| {
-                    ui.checkbox(&mut s.ai_extend, "AI extend aan");
+                    ui.checkbox(&mut s.ai_extend, t!("rb.extend.enable"));
                     experimental(ui);
                 });
-                ui.label(theme::muted("Proeflaag bovenop de plugin. Uit = de plugin werkt precies zoals altijd. Alle instellingen hieronder gelden alleen als dit aan staat."));
+                ui.label(theme::muted(t!("rb.extend.explain")));
                 ui.add_enabled_ui(s.ai_extend, |ui| {
                     ui.add_space(6.0);
-                    ui.label(egui::RichText::new("Veilig rijden").strong());
-                    ui.checkbox(&mut s.anti_rear_end, "Nooit achterop rijden");
+                    ui.label(egui::RichText::new(t!("rb.extend.safe")).strong());
+                    ui.checkbox(&mut s.anti_rear_end, t!("rb.extend.anti_rear_end"));
                     ui.add_enabled_ui(s.anti_rear_end, |ui| {
-                        ui.add(egui::Slider::new(&mut s.rear_end_closing_kph, 5.0..=60.0).suffix(" km/h").text("ingrijpen bij sneller naderen dan"));
-                        ui.add(egui::Slider::new(&mut s.rear_end_distance_m, 5.0..=60.0).suffix(" m").text("binnen"));
+                        ui.add(egui::Slider::new(&mut s.rear_end_closing_kph, 5.0..=60.0).suffix(" km/h").text(t!("rb.extend.closing")));
+                        ui.add(egui::Slider::new(&mut s.rear_end_distance_m, 5.0..=60.0).suffix(" m").text(t!("rb.extend.within")));
                     });
-                    ui.label(theme::muted("Nadert de AI een auto in zijn lijn te snel, dan remt hij direct naar diens snelheid."));
-                    ui.add(egui::Slider::new(&mut s.follow_seconds, 0.3..=1.0).suffix(" s").text("volgafstand"));
-                    ui.label(theme::muted("Afstand achter een auto in seconden; agressieve coureurs zitten korter."));
+                    ui.label(theme::muted(t!("rb.extend.anti_rear_end_explain")));
+                    ui.add(egui::Slider::new(&mut s.follow_seconds, 0.3..=1.0).suffix(" s").text(t!("rb.extend.follow")));
+                    ui.label(theme::muted(t!("rb.extend.follow_explain")));
                     ui.add_space(6.0);
-                    ui.label(egui::RichText::new("Spawnen en naderen").strong());
-                    ui.checkbox(&mut s.spawn_at_player_speed, "Spawnen op spelersnelheid");
+                    ui.label(egui::RichText::new(t!("rb.extend.spawn")).strong());
+                    ui.checkbox(&mut s.spawn_at_player_speed, t!("rb.extend.spawn_at_speed"));
                     ui.add_enabled_ui(s.spawn_at_player_speed, |ui| {
-                        ui.add(egui::Slider::new(&mut s.spawn_match_s, 0.0..=20.0).suffix(" s").text("zo lang meerijden"));
+                        ui.add(egui::Slider::new(&mut s.spawn_match_s, 0.0..=20.0).suffix(" s").text(t!("rb.extend.spawn_match")));
                     });
-                    ui.label(theme::muted("Een nieuwe AI rijdt eerst ongeveer even snel als de dichtstbijzijnde speler."));
-                    ui.add(egui::Slider::new(&mut s.no_slowdown_m, 0.0..=300.0).suffix(" m").text("niet afremmen voor de speler binnen"));
-                    ui.add(egui::Slider::new(&mut s.max_approach_kph, 5.0..=60.0).suffix(" km/h").text("max snelheidsverschil bij naderen"));
-                    ui.label(theme::muted("Een AI voor je wacht niet op je en is op rechte stukken nooit veel trager dan jij."));
+                    ui.label(theme::muted(t!("rb.extend.spawn_at_speed_explain")));
+                    ui.add(egui::Slider::new(&mut s.no_slowdown_m, 0.0..=300.0).suffix(" m").text(t!("rb.extend.no_slowdown")));
+                    ui.add(egui::Slider::new(&mut s.max_approach_kph, 5.0..=60.0).suffix(" km/h").text(t!("rb.extend.max_approach")));
+                    ui.label(theme::muted(t!("rb.extend.approach_explain")));
                     ui.add_space(6.0);
-                    ui.label(egui::RichText::new("Racen").strong());
-                    ui.add(egui::Slider::new(&mut s.obstacle_side_clearance_m, 1.8..=4.0).suffix(" m").text("zijafstand waarbij een auto geen obstakel is"));
-                    ui.label(theme::muted("Rijdt de AI zo ver naast een auto, dan remt hij er niet voor en kan hij opzij gaan om in te halen (vrije zijpositie nodig)."));
-                    ui.add(egui::Slider::new(&mut s.side_attack_boost_pct, 0.0..=15.0).suffix(" %").text("extra snelheid tijdens zijwaarts inhalen"));
-                    ui.checkbox(&mut s.players_in_track_space, "Spelers meenemen in de check naast de baan");
-                    ui.checkbox(&mut s.require_overlap, "Binnendoor alleen met overlap");
-                    ui.label(theme::muted("Zit de neus voor het insturen niet naast de spiegel van de ander, dan breekt de AI af."));
-                    ui.checkbox(&mut s.no_move_under_braking, "Geen zijwaartse beweging in de remzone");
-                    ui.label(theme::muted("Zoals de racereglementen: niet van richting veranderen tijdens het remmen, en een autobreedte ruimte laten."));
-                    ui.add(egui::Slider::new(&mut s.line_discipline_pct, 0.0..=100.0).suffix(" %").text("lijntrouw"));
-                    ui.label(theme::muted("100% = op de ideale lijn blijven en alleen opzij om in te halen, te verdedigen of uit te wijken."));
+                    ui.label(egui::RichText::new(t!("rb.extend.racing")).strong());
+                    ui.add(egui::Slider::new(&mut s.obstacle_side_clearance_m, 1.8..=4.0).suffix(" m").text(t!("rb.extend.side_clearance")));
+                    ui.label(theme::muted(t!("rb.extend.side_clearance_explain")));
+                    ui.add(egui::Slider::new(&mut s.side_attack_boost_pct, 0.0..=15.0).suffix(" %").text(t!("rb.extend.side_attack")));
+                    ui.checkbox(&mut s.players_in_track_space, t!("rb.extend.players_track_space"));
+                    ui.checkbox(&mut s.require_overlap, t!("rb.extend.require_overlap"));
+                    ui.label(theme::muted(t!("rb.extend.require_overlap_explain")));
+                    ui.checkbox(&mut s.no_move_under_braking, t!("rb.extend.no_move_braking"));
+                    ui.label(theme::muted(t!("rb.extend.no_move_braking_explain")));
+                    ui.add(egui::Slider::new(&mut s.line_discipline_pct, 0.0..=100.0).suffix(" %").text(t!("rb.extend.line_discipline")));
+                    ui.label(theme::muted(t!("rb.extend.line_discipline_explain")));
                     ui.add_space(6.0);
-                    ui.label(egui::RichText::new("Coureurs").strong());
-                    ui.checkbox(&mut s.mistake_recovery, "Fouten met herstel");
-                    ui.label(theme::muted("Na een remfout gaat de AI wijd en komt hij trager de bocht uit, daarna terug naar de lijn."));
-                    ui.label(theme::muted("Coureurstypes staan bij Coureurs (geldt voor alle servers)."));
-                    ui.checkbox(&mut s.skill_rubberband, "Rubberband via vaardigheid");
+                    ui.label(egui::RichText::new(t!("rb.extend.drivers")).strong());
+                    ui.checkbox(&mut s.mistake_recovery, t!("rb.extend.mistake_recovery"));
+                    ui.label(theme::muted(t!("rb.extend.mistake_recovery_explain")));
+                    ui.label(theme::muted(t!("rb.extend.driver_types_note")));
+                    ui.checkbox(&mut s.skill_rubberband, t!("rb.extend.skill_rubberband"));
                     ui.add_enabled_ui(s.skill_rubberband, |ui| {
-                        ui.add(egui::Slider::new(&mut s.rubberband_visibility, 0.0..=1.0).text("zichtbaarheid (subtiel tot sterk)"));
+                        ui.add(egui::Slider::new(&mut s.rubberband_visibility, 0.0..=1.0).text(t!("rb.extend.visibility")));
                     });
-                    ui.label(theme::muted("Eerst sneller of trager door bochten en remmen, pas daarna op topsnelheid; volle werking op 150 m."));
+                    ui.label(theme::muted(t!("rb.extend.skill_rubberband_explain")));
                     ui.add_space(6.0);
-                    ui.label(egui::RichText::new("Racedirecteur en inhaalplekken").strong());
-                    ui.checkbox(&mut s.director_enabled, "Racedirecteur");
-                    ui.label(theme::muted("De AI spreekt onderling af wie aanvalt en wie verdedigt: één aanvaller per auto, en alleen de auto die echt aangevallen wordt, verdedigt."));
+                    ui.label(egui::RichText::new(t!("rb.extend.director_title")).strong());
+                    ui.checkbox(&mut s.director_enabled, t!("rb.extend.director"));
+                    ui.label(theme::muted(t!("rb.extend.director_explain")));
                     ui.add_enabled_ui(s.director_enabled, |ui| {
-                        ui.add(egui::Slider::new(&mut s.director_max_attackers, 1..=3).text("aanvallers tegelijk per groep"));
-                        ui.add(egui::Slider::new(&mut s.director_group_gap_s, 0.5..=3.0).suffix(" s").text("groep: auto's binnen dit gat"));
-                        ui.add(egui::Slider::new(&mut s.director_pressure_cars, 0..=5).text("AI tegelijk druk op jou"));
-                        ui.label(theme::muted("Meer AI achter je volgt rustig in plaats van als een zwerm aan te vallen."));
-                        ui.add(egui::Slider::new(&mut s.director_cohesion_pct, 0.0..=5.0).suffix(" %").text("groep bij elkaar houden"));
-                        ui.label(theme::muted("Alleen in een AI-groep zonder speler vlak achter: een achterblijver iets sneller, de kop iets trager."));
+                        ui.add(egui::Slider::new(&mut s.director_max_attackers, 1..=3).text(t!("rb.extend.max_attackers")));
+                        ui.add(egui::Slider::new(&mut s.director_group_gap_s, 0.5..=3.0).suffix(" s").text(t!("rb.extend.group_gap")));
+                        ui.add(egui::Slider::new(&mut s.director_pressure_cars, 0..=5).text(t!("rb.extend.pressure_cars")));
+                        ui.label(theme::muted(t!("rb.extend.pressure_explain")));
+                        ui.add(egui::Slider::new(&mut s.director_cohesion_pct, 0.0..=5.0).suffix(" %").text(t!("rb.extend.cohesion")));
+                        ui.label(theme::muted(t!("rb.extend.cohesion_explain")));
                     });
-                    ui.checkbox(&mut s.learn_overtake_spots, "Inhaalplekken leren");
-                    ui.label(theme::muted("Onthoudt per baan waar inhalen lukt (per 10 m, beslist per bocht) en valt daar eerder aan. Spelers die inhalen tellen mee. Bewaard in rubberband_learned als 'Bewaren per baan' aan staat."));
+                    ui.checkbox(&mut s.learn_overtake_spots, t!("rb.extend.learn_spots"));
+                    ui.label(theme::muted(t!("rb.extend.learn_spots_explain")));
                     ui.add_enabled_ui(s.learn_overtake_spots, |ui| {
-                        ui.add(egui::Slider::new(&mut s.overtake_spot_influence_pct, 0.0..=100.0).suffix(" %").text("hoe zwaar die kennis meeweegt"));
-                        ui.add(egui::Slider::new(&mut s.overtake_explore_pct, 0.0..=50.0).suffix(" %").text("slechte plek toch proberen"));
+                        ui.add(egui::Slider::new(&mut s.overtake_spot_influence_pct, 0.0..=100.0).suffix(" %").text(t!("rb.extend.spot_influence")));
+                        ui.add(egui::Slider::new(&mut s.overtake_explore_pct, 0.0..=50.0).suffix(" %").text(t!("rb.extend.spot_explore")));
                         let spots: Vec<std::path::PathBuf> = std::fs::read_dir(f.folder.join("rubberband_learned"))
                             .map(|rd| rd.flatten().map(|e| e.path().join("_overtakes.rbo")).filter(|p| p.is_file()).collect())
                             .unwrap_or_default();
                         ui.horizontal_wrapped(|ui| {
                             if spots.is_empty() {
-                                theme::badge(ui, "nog geen inhaalplekken geleerd", p.muted_fg);
+                                theme::badge(ui, t!("rb.extend.no_spots"), p.muted_fg);
                             } else {
-                                theme::badge(ui, &format!("inhaalplekken geleerd op {} baan/banen", spots.len()), p.success);
-                                if ui.add(theme::outline_button("Geleerde inhaalplekken wissen")).clicked() {
+                                theme::badge(ui, &t!("rb.extend.spots_learned", n = spots.len()), p.success);
+                                if ui.add(theme::outline_button(t!("rb.extend.clear_spots"))).clicked() {
                                     let failed: Vec<String> = spots.iter().filter_map(|path| to_recycle_bin(path).err()).collect();
                                     out.message = Some(if failed.is_empty() {
-                                        ("Inhaalplekken naar de Prullenbak. Stop de server eerst, anders schrijft die ze opnieuw weg.".into(), true)
+                                        (t!("rb.extend.spots_cleared").into(), true)
                                     } else {
-                                        (format!("Wissen mislukt: {}", failed.join("; ")), false)
+                                        (t!("rb.clear_failed", error = failed.join("; ")), false)
                                     });
                                 }
                             }
                         });
                     });
-                    ui.checkbox(&mut s.director_event_log, "Elke inhaalactie direct in het serverlog");
-                    ui.label(theme::muted("Voor testen: tijd, wie, wie, bocht, kant en gelukt of mislukt."));
+                    ui.checkbox(&mut s.director_event_log, t!("rb.extend.event_log"));
+                    ui.label(theme::muted(t!("rb.extend.event_log_explain")));
                     ui.add_space(6.0);
-                    ui.checkbox(&mut s.debug_overlay, "Debug-overlay (toestand boven elke AI)");
-                    ui.label(theme::muted("Alleen voor testen met CSP; zet ook client messages aan in de serverinstellingen."));
+                    ui.checkbox(&mut s.debug_overlay, t!("rb.extend.debug_overlay"));
+                    ui.label(theme::muted(t!("rb.extend.debug_overlay_explain")));
                 });
             });
             ui.add_space(8.0);
 
             // --- smarter AI
-            theme::card(ui, "Smarter AI", |ui| {
+            theme::card(ui, t!("rb.smart.title"), |ui| {
                 ui.horizontal(|ui| {
-                    ui.checkbox(&mut s.smart_overtaking, "Inhalen via een andere rijlijn");
+                    ui.checkbox(&mut s.smart_overtaking, t!("rb.smart.overtaking"));
                     experimental(ui);
                 });
                 ui.add_enabled_ui(s.smart_overtaking, |ui| {
-                    ui.checkbox(&mut s.overtake_players, "Ook spelers inhalen (alleen als de AI duidelijk sneller is en de andere lijn vrij)");
+                    ui.checkbox(&mut s.overtake_players, t!("rb.smart.overtake_players"));
                 });
-                ui.label(theme::muted("Zoals een coureur: valt aan als hij dicht genoeg zit (agressieve coureurs eerder) en duidelijk sneller is, kiest de binnenkant van de volgende bocht en remt dan iets later. Lukt het niet, dan wacht hij een paar seconden. Eén lijn per keer (duur: zie Rijstrookwissel). Werkt alleen met extra rijlijnen (hieronder)."));
+                ui.label(theme::muted(t!("rb.smart.overtaking_explain")));
                 ui.add_space(6.0);
-                ui.checkbox(&mut s.defending, "Verdedigen");
+                ui.checkbox(&mut s.defending, t!("rb.smart.defending"));
                 ui.add_enabled_ui(s.defending, |ui| {
-                    ui.add(egui::Slider::new(&mut s.defend_players_percent, 0.0..=100.0).suffix(" %").step_by(5.0).text("tegen spelers"))
-                        .on_hover_text("0 = nooit. 50 = af en toe, rustig. 100 = elke bocht, vroeg en stevig naar de binnenkant.");
-                    ui.add(egui::Slider::new(&mut s.defend_ai_percent, 0.0..=100.0).suffix(" %").step_by(5.0).text("tegen andere AI"))
-                        .on_hover_text("Kans per bocht dat een AI de deur dichtgooit voor een andere AI. Laag houden: dan racen ze wel onderling, maar zonder constant heen en weer te gaan.");
+                    ui.add(egui::Slider::new(&mut s.defend_players_percent, 0.0..=100.0).suffix(" %").step_by(5.0).text(t!("rb.smart.defend_players")))
+                        .on_hover_text(t!("rb.smart.defend_players_hover"));
+                    ui.add(egui::Slider::new(&mut s.defend_ai_percent, 0.0..=100.0).suffix(" %").step_by(5.0).text(t!("rb.smart.defend_ai")))
+                        .on_hover_text(t!("rb.smart.defend_ai_hover"));
                 });
-                ui.label(theme::muted("Zit een snellere auto vlak achter de AI, dan gaat de AI vóór de bocht één keer naar de binnenkant: via een rijlijn of door zelf opzij te schuiven. Nooit twee keer per bocht en nooit als de aanvaller daar al rijdt (zoals de regel 'één verdedigende beweging' in de racerij). Tegen spelers bepaalt de schuif hoe vroeg, hoe vaak en hoe ver; agressieve coureurs doen het vaker."));
+                ui.label(theme::muted(t!("rb.smart.defending_explain")));
                 ui.add_space(6.0);
-                ui.checkbox(&mut s.yellow_flags, "Gele vlag");
-                ui.label(theme::muted("Staat er een auto (bijna) stil op de baan, dan haalt de AI binnen 350 m niet in en wisselt niet van lijn, en gaat binnen 150 m wat van het gas."));
+                ui.checkbox(&mut s.yellow_flags, t!("rb.smart.yellow_flags"));
+                ui.label(theme::muted(t!("rb.smart.yellow_flags_explain")));
                 if s.smart_overtaking && s.extra_lanes == 0 && ai_lanes::existing_lanes(&f.track_content_dir()) == 0 {
-                    theme::badge(ui, "geen extra rijlijnen: inhalen doet nu niets", p.warning);
+                    theme::badge(ui, t!("rb.smart.no_lanes"), p.warning);
                 }
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
-                    ui.checkbox(&mut s.preferred_lanes, "Eigen rijlijn per coureur");
+                    ui.checkbox(&mut s.preferred_lanes, t!("rb.smart.preferred_lanes"));
                     experimental(ui);
                 });
                 ui.add_enabled_ui(s.preferred_lanes, |ui| {
-                    ui.add(egui::Slider::new(&mut s.return_to_lane_s, 2.0..=30.0).suffix(" s").text("terug naar eigen lijn na"));
+                    ui.add(egui::Slider::new(&mut s.return_to_lane_s, 2.0..=30.0).suffix(" s").text(t!("rb.smart.return_to_lane")));
                 });
-                ui.label(theme::muted("Elke AI kiest een voorkeurslijn (de basislijn of een extra rijlijn) en keert daar na inhalen of opzij gaan naar terug als het vrij is en er geen bocht komt. Zonder extra rijlijnen doet dit niets."));
+                ui.label(theme::muted(t!("rb.smart.preferred_lanes_explain")));
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
-                    ui.checkbox(&mut s.slipstream, "Slipstream");
+                    ui.checkbox(&mut s.slipstream, t!("rb.smart.slipstream"));
                     experimental(ui);
                 });
                 ui.add_enabled_ui(s.slipstream, |ui| {
-                    ui.add(egui::Slider::new(&mut s.slipstream_boost_percent, 1.0..=15.0).suffix(" %").text("extra snelheid"));
-                    ui.add(egui::Slider::new(&mut s.slipstream_distance_m, 10.0..=60.0).suffix(" m").text("tot afstand"));
+                    ui.add(egui::Slider::new(&mut s.slipstream_boost_percent, 1.0..=15.0).suffix(" %").text(t!("rb.smart.slipstream_boost")));
+                    ui.add(egui::Slider::new(&mut s.slipstream_distance_m, 10.0..=60.0).suffix(" m").text(t!("rb.smart.slipstream_distance")));
                 });
-                ui.label(theme::muted("Op rechte stukken (bochtstraal > 250 m) dicht achter een andere auto. Zonder extra rijlijnen loopt de AI wel in, maar remt hij achter de voorganger."));
+                ui.label(theme::muted(t!("rb.smart.slipstream_explain")));
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
-                    ui.checkbox(&mut s.mistakes, "Fouten maken");
+                    ui.checkbox(&mut s.mistakes, t!("rb.smart.mistakes"));
                     experimental(ui);
                 });
                 ui.add_enabled_ui(s.mistakes, |ui| {
-                    ui.add(egui::Slider::new(&mut s.mistake_frequency, 0.0..=3.0).text("vaker / minder vaak"));
+                    ui.add(egui::Slider::new(&mut s.mistake_frequency, 0.0..=3.0).text(t!("rb.smart.mistake_frequency")));
                     ui.horizontal(|ui| {
-                        ui.checkbox(&mut s.brake_mistakes, "Remfout");
-                        ui.checkbox(&mut s.traction_mistakes, "Tractiefout");
+                        ui.checkbox(&mut s.brake_mistakes, t!("rb.smart.brake_mistakes"));
+                        ui.checkbox(&mut s.traction_mistakes, t!("rb.smart.traction_mistakes"));
                     });
                 });
-                ui.label(theme::muted(format!(
-                    "Remfout: alleen vóór bochten waar echt geremd moet worden; de AI remt 1–1,5 s te ver af, tot 78–90% van de bochtsnelheid. Tractiefout: wielspin bij uitaccelereren, 1,5–3 s lang een kwart tot de helft van de normale acceleratie. Kans nu ≈ {:.0}% per bocht per type ({}, gemiddelde coureur; voorzichtige coureurs minder). Van de baan raken of spinnen kan niet: AI heeft geen fysica.",
-                    (mistakes_for(&s) * s.mistake_frequency / 10.0 * mistake_factor(personality_for(&s).1)).min(0.9) * 100.0,
-                    s.difficulty.as_str()
+                ui.label(theme::muted(t!(
+                    "rb.smart.mistakes_explain",
+                    chance = format!("{:.0}", (mistakes_for(&s) * s.mistake_frequency / 10.0 * mistake_factor(personality_for(&s).1)).min(0.9) * 100.0),
+                    difficulty = s.difficulty.label()
                 )));
             });
             ui.add_space(8.0);
 
             // --- leren van spelers
-            theme::card(ui, "Leren van spelers", |ui| {
-                ui.checkbox(&mut s.learn_from_players, "AI leert per stuk baan hoe hard spelers daar rijden");
+            theme::card(ui, t!("rb.learn.title"), |ui| {
+                ui.checkbox(&mut s.learn_from_players, t!("rb.learn.enable"));
                 ui.add_enabled_ui(s.learn_from_players, |ui| {
-                    ui.checkbox(&mut s.persist_learning, "Bewaren per baan en auto, zodat de AI het bij de volgende start al weet");
-                    ui.add(egui::Slider::new(&mut s.learned_headroom_pct, 0.0..=20.0).suffix(" %").text("marge boven geleerde snelheid"));
-                    ui.add(egui::Slider::new(&mut s.learn_max_distance_m, 1.0..=8.0).suffix(" m").text("alleen leren binnen afstand van een AI-lijn"));
-                    ui.checkbox(&mut s.learned_corner_boost, "Sneller door bochten waar spelers dat laten zien");
+                    ui.checkbox(&mut s.persist_learning, t!("rb.learn.persist"));
+                    ui.add(egui::Slider::new(&mut s.learned_headroom_pct, 0.0..=20.0).suffix(" %").text(t!("rb.learn.headroom")));
+                    ui.add(egui::Slider::new(&mut s.learn_max_distance_m, 1.0..=8.0).suffix(" m").text(t!("rb.learn.max_distance")));
+                    ui.checkbox(&mut s.learned_corner_boost, t!("rb.learn.corner_boost"));
                     ui.add_enabled_ui(s.learned_corner_boost, |ui| {
-                        ui.add(egui::Slider::new(&mut s.learned_corner_boost_max_pct, 0.0..=50.0).suffix(" %").text("maximaal boven de eigen bochtsnelheid"));
+                        ui.add(egui::Slider::new(&mut s.learned_corner_boost_max_pct, 0.0..=50.0).suffix(" %").text(t!("rb.learn.corner_boost_max")));
                     });
                 });
-                ui.label(theme::muted("Alleen binnen de baan (dicht bij een AI-lijn). De AI rijdt op elk stuk nooit harder dan de snelste speler daar, maal de moeilijkheid. Een AI gebruikt bij voorkeur wat geleerd is met zijn eigen auto (als dat de halve baan dekt), anders alles wat spelers hier reden."));
+                ui.label(theme::muted(t!("rb.learn.explain")));
                 let dir = f.folder.join("rubberband_learned");
                 let profiles: Vec<String> = std::fs::read_dir(&dir)
                     .map(|rd| {
@@ -1810,20 +1837,20 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
                                 let n = std::fs::read_dir(e.path())
                                     .map(|r| r.flatten().filter(|x| x.path().extension().is_some_and(|ext| ext == "rbl")).count())
                                     .unwrap_or(0);
-                                format!("{} ({} bestand(en))", e.file_name().to_string_lossy(), n)
+                                t!("rb.learn.profile_files", name = e.file_name().to_string_lossy(), n = n)
                             })
                             .collect()
                     })
                     .unwrap_or_default();
                 ui.horizontal_wrapped(|ui| {
                     if profiles.is_empty() {
-                        theme::badge(ui, "nog niets geleerd", p.muted_fg);
+                        theme::badge(ui, t!("rb.learn.nothing"), p.muted_fg);
                     } else {
-                        theme::badge(ui, &format!("geleerd: {}", profiles.join(", ")), p.success);
-                        if ui.add(theme::outline_button("Geleerde profielen wissen")).clicked() {
+                        theme::badge(ui, &t!("rb.learn.learned", list = profiles.join(", ")), p.success);
+                        if ui.add(theme::outline_button(t!("rb.learn.clear"))).clicked() {
                             match std::fs::remove_dir_all(&dir) {
-                                Ok(()) => out.message = Some(("Geleerde profielen gewist. Stop de server eerst, anders schrijft die ze opnieuw weg.".into(), true)),
-                                Err(e) => out.message = Some((format!("Wissen mislukt: {e}"), false)),
+                                Ok(()) => out.message = Some((t!("rb.learn.cleared").into(), true)),
+                                Err(e) => out.message = Some((t!("rb.clear_failed", error = e), false)),
                             }
                         }
                     }
@@ -1832,22 +1859,22 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
             ui.add_space(8.0);
 
             // --- extra rijlijnen
-            theme::card(ui, "Extra rijlijnen", |ui| {
+            theme::card(ui, t!("rb.lanes.title"), |ui| {
                 ui.horizontal(|ui| {
-                    ui.label("Rijlijnen naast de AI-spline");
+                    ui.label(t!("rb.lanes.subtitle"));
                     experimental(ui);
                 });
                 let track_dir = f.track_content_dir();
                 let layout = f.settings.config_track.clone();
                 let existing = ai_lanes::existing_lanes(&track_dir);
                 ui.horizontal(|ui| {
-                    ui.label("Aantal");
+                    ui.label(t!("rb.lanes.count"));
                     ui.add(egui::DragValue::new(&mut s.extra_lanes).clamp_range(0..=3));
-                    ui.label("tussenafstand");
+                    ui.label(t!("rb.lanes.spacing"));
                     ui.add(egui::DragValue::new(&mut s.lane_spacing_m).clamp_range(2.2..=6.0).speed(0.1).suffix(" m"));
                 });
                 ui.horizontal(|ui| {
-                    let label = if s.extra_lanes == 0 { "Rijlijnen verwijderen" } else { "Rijlijnen genereren" };
+                    let label = if s.extra_lanes == 0 { t!("rb.lanes.remove") } else { t!("rb.lanes.generate") };
                     if ui.add(theme::outline_button(label)).clicked() {
                         match ai_lanes::generate(&track_dir, &layout, s.extra_lanes as usize, s.lane_spacing_m) {
                             Ok(msg) => {
@@ -1860,37 +1887,37 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
                         }
                     }
                     if existing > 0 {
-                        theme::badge(ui, &format!("{existing} rijlijn(en) aanwezig"), p.success);
+                        theme::badge(ui, &t!("rb.lanes.existing", n = existing), p.success);
                     } else {
-                        theme::badge(ui, "geen extra rijlijnen", p.muted_fg);
+                        theme::badge(ui, t!("rb.lanes.none"), p.muted_fg);
                     }
                 });
-                ui.label(theme::muted(format!(
-                    "Maakt kopieën van fast_lane.ai op ±{:.1} m (fast_lane_rbN.ai in {}) en zet LaneWidthMeters gelijk aan de tussenafstand, zodat AssettoServer ze als buur-rijbanen ziet. AI kan dan naast elkaar rijden en inhalen. Let op: de lijnen volgen de ideale lijn, ook waar de baan smal is (gras/grind), en in krappe bochten kunnen ze vervormen. Herstart de server na genereren. Werkt niet met een fast_lane.aip.",
-                    s.lane_spacing_m,
-                    track_dir.join("ai").display()
+                ui.label(theme::muted(t!(
+                    "rb.lanes.explain",
+                    spacing = format!("{:.1}", s.lane_spacing_m),
+                    dir = track_dir.join("ai").display()
                 )));
 
                 // --- baancontrole
                 ui.add_space(6.0);
                 let check_id = egui::Id::new(("rb_track_check", f.folder.clone()));
                 ui.horizontal(|ui| {
-                    if ui.add(theme::outline_button("Baan controleren")).clicked() {
+                    if ui.add(theme::outline_button(t!("rb.check.button"))).clicked() {
                         let r = crate::content::track_check::check(&track_dir, &f.settings.track, &layout, Some(&f.folder.join("baancontrole")));
                         ui.ctx().data_mut(|d| d.insert_temp(check_id, std::sync::Arc::new(r)));
                     }
-                    ui.label(theme::muted("Spline, baanbreedte, bochten, hints en of 3 extra lijnen op 3 m binnen de baan passen."));
+                    ui.label(theme::muted(t!("rb.check.explain")));
                 });
                 if let Some(r) = ui.ctx().data(|d| d.get_temp::<std::sync::Arc<crate::content::track_check::TrackReport>>(check_id)) {
                     ui.horizontal(|ui| {
                         match r.verdict() {
-                            "ok" => theme::badge(ui, "ok", p.success),
-                            "let op" => theme::badge(ui, "let op", p.warning),
-                            _ => theme::badge(ui, "geen AI-spline", p.warning),
+                            "ok" => theme::badge(ui, t!("rb.check.ok"), p.success),
+                            "let op" => theme::badge(ui, t!("rb.check.warning"), p.warning),
+                            _ => theme::badge(ui, t!("rb.check.no_spline"), p.warning),
                         };
                         ui.strong(r.name());
                         if let Some(plot) = &r.plot {
-                            if ui.small_button("Plot openen").clicked() {
+                            if ui.small_button(t!("rb.check.open_plot")).clicked() {
                                 let _ = std::process::Command::new("explorer").arg(plot).spawn();
                             }
                         }
@@ -1902,13 +1929,13 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
                         let rec = (info.rec_lanes as i32, info.rec_spacing_m, info.rec_lane_change_s);
                         let current = (s.extra_lanes, s.lane_spacing_m, s.lane_change_s);
                         if (rec.0, (rec.1 * 10.0).round(), rec.2) != (current.0, (current.1 * 10.0).round(), current.2) {
-                            if ui.button("Aanbevolen waarden toepassen").on_hover_text("Zet het aantal extra lijnen, de tussenafstand en de wisselduur. Druk daarna op 'Rijlijnen genereren'.").clicked() {
+                            if ui.button(t!("rb.check.apply_recommended")).on_hover_text(t!("rb.check.apply_recommended_hover")).clicked() {
                                 s.extra_lanes = rec.0;
                                 s.lane_spacing_m = (rec.1 * 10.0).round() / 10.0;
                                 s.lane_change_s = rec.2;
                             }
                         } else {
-                            theme::badge(ui, "aanbevolen waarden staan al ingesteld", p.success);
+                            theme::badge(ui, t!("rb.check.already_recommended"), p.success);
                         }
                     }
                     for pr in &r.problems {
@@ -1917,31 +1944,31 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
                     for n in &r.notes {
                         ui.label(theme::muted(format!("• {n}")));
                     }
-                    ui.label(theme::muted(format!("Spline gelezen uit {}", r.spline_dir.display())));
+                    ui.label(theme::muted(t!("rb.check.spline_from", dir = r.spline_dir.display())));
                 }
             });
             ui.add_space(8.0);
 
             // --- auto's
-            theme::card(ui, "Auto's", |ui| {
+            theme::card(ui, t!("rb.cars.title"), |ui| {
                 ui.horizontal(|ui| {
-                    ui.label("Verschil tussen auto's telt mee:");
+                    ui.label(t!("rb.cars.weight"));
                     ui.add(egui::Slider::new(&mut s.car_performance_weight, 0.0..=1.5).custom_formatter(|v, _| match v {
-                        v if v < 0.05 => "nee (alle auto's gelijk)".into(),
-                        v if (v - 1.0).abs() < 0.05 => "realistisch".into(),
+                        v if v < 0.05 => t!("rb.cars.weight_none").into(),
+                        v if (v - 1.0).abs() < 0.05 => t!("rb.cars.weight_realistic").into(),
                         v => format!("{v:.2}"),
                     }));
                 });
-                ui.checkbox(&mut s.adjust_car_physics, "Optrekken, remmen en bochtsnelheid per auto aanpassen (vermogen/gewicht en grip)");
-                ui.label(theme::muted("Tempo schaalt met de derdemachtswortel van vermogen/gewicht (luchtweerstand) en de wortel van grip. Een AI in een snellere auto blijft dus ook op Easy sneller op het rechte stuk; topsnelheid wordt per auto begrensd."));
+                ui.checkbox(&mut s.adjust_car_physics, t!("rb.cars.adjust_physics"));
+                ui.label(theme::muted(t!("rb.cars.explain")));
 
                 ui.horizontal(|ui| {
-                    if ui.add_enabled(ac.is_valid(), theme::outline_button("↻ Gegevens opnieuw ophalen uit AC")).clicked() {
+                    if ui.add_enabled(ac.is_valid(), theme::outline_button(t!("rb.cars.refetch"))).clicked() {
                         let n = fill_cars(&mut s, &models, ac, true);
-                        out.message = Some((format!("Autogegevens bijgewerkt voor {n} auto's"), true));
+                        out.message = Some((t!("rb.cars.updated", n = n), true));
                     }
                     if !ac.is_valid() {
-                        ui.label(theme::muted("Geen AC-map ingesteld; vul de waarden zelf in."));
+                        ui.label(theme::muted(t!("rb.cars.no_ac")));
                     }
                 });
 
@@ -1951,7 +1978,7 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
                     }
                 }
                 egui::Grid::new("rb_cars").num_columns(7).striped(true).spacing([10.0, 4.0]).show(ui, |ui| {
-                    for h in ["Auto", "Rol", "pk", "kg", "pk/kg", "Top km/h", "Grip"] {
+                    for h in [t!("rb.col.car"), t!("rb.col.role"), t!("rb.col.hp"), "kg", t!("rb.col.hp_kg"), t!("rb.col.top_speed"), t!("rb.col.grip")] {
                         ui.strong(h);
                     }
                     ui.end_row();
@@ -1965,12 +1992,12 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
                         if c.known() {
                             ui.label(format!("{:.3}", c.pw()));
                         } else {
-                            ui.colored_label(p.warning, "onbekend");
+                            ui.colored_label(p.warning, t!("rb.cars.unknown"));
                         }
                         ui.add(egui::DragValue::new(&mut c.top_speed_kph).clamp_range(0.0..=500.0).speed(1.0))
-                            .on_hover_text(format!("0 = schatten ({:.0} km/h)", c.top_speed()));
+                            .on_hover_text(t!("rb.cars.top_speed_hover", kph = format!("{:.0}", c.top_speed())));
                         ui.add(egui::DragValue::new(&mut c.grip).clamp_range(0.5..=2.0).speed(0.01))
-                            .on_hover_text("1.0 = straatbanden, 1.15 = semi-slicks/raceauto, 1.3 = slicks/downforce");
+                            .on_hover_text(t!("rb.cars.grip_hover"));
                         ui.end_row();
                     }
                 });
@@ -2003,11 +2030,11 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
                 let player_models: Vec<&String> = models.iter().filter(|m| f.entries.iter().any(|e| &e.model == *m && e.ai != AiMode::Fixed)).collect();
                 if !ai_models.is_empty() && !player_models.is_empty() {
                     ui.add_space(8.0);
-                    ui.label(RichText::new("Verwacht AI-tempo").font(theme::semibold(14.0)));
-                    ui.label(theme::muted("AI-tempo als percentage van jouw tempo, per combinatie (zonder rubberband-correctie). Boven 100% = AI is sneller."));
+                    ui.label(RichText::new(t!("rb.cars.matrix_title")).font(theme::semibold(14.0)));
+                    ui.label(theme::muted(t!("rb.cars.matrix_explain")));
                     let avg = average_car(&s);
                     egui::Grid::new("rb_matrix").num_columns(player_models.len() + 1).striped(true).show(ui, |ui| {
-                        ui.strong("AI ↓ / jij →");
+                        ui.strong(t!("rb.cars.matrix_corner"));
                         for pm in &player_models {
                             ui.strong(pm.as_str());
                         }
@@ -2035,52 +2062,52 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
 
             // --- geavanceerd
             ui.add_space(8.0);
-            egui::CollapsingHeader::new("Geavanceerd").show(ui, |ui| {
+            egui::CollapsingHeader::new(t!("rb.adv.title")).id_source("rb_advanced").show(ui, |ui| {
                 egui::Grid::new("rb_adv").num_columns(2).show(ui, |ui| {
-                    ui.label("Volgt");
+                    ui.label(t!("rb.adv.follows"));
                     ui.horizontal(|ui| {
-                        ui.radio_value(&mut s.group_average, false, "dichtstbijzijnde speler");
-                        ui.radio_value(&mut s.group_average, true, "gemiddelde van spelers in de buurt");
+                        ui.radio_value(&mut s.group_average, false, t!("rb.adv.nearest"));
+                        ui.radio_value(&mut s.group_average, true, t!("rb.adv.average"));
                     });
                     ui.end_row();
-                    ui.label("Sterkte correctie");
+                    ui.label(t!("rb.adv.strength"));
                     ui.add(egui::Slider::new(&mut s.strength, 0.0..=2.0));
                     ui.end_row();
-                    ui.label("Geen correctie binnen");
+                    ui.label(t!("rb.adv.deadzone"));
                     ui.add(egui::DragValue::new(&mut s.deadzone_m).clamp_range(0.0..=200.0).suffix(" m"));
                     ui.end_row();
-                    ui.label("Volle correctie vanaf");
+                    ui.label(t!("rb.adv.full_effect"));
                     ui.add(egui::DragValue::new(&mut s.full_effect_m).clamp_range(20.0..=2000.0).suffix(" m"));
                     ui.end_row();
-                    ui.label("Spelers negeren verder dan");
+                    ui.label(t!("rb.adv.max_range"));
                     ui.add(egui::DragValue::new(&mut s.max_range_m).clamp_range(50.0..=5000.0).suffix(" m"));
                     ui.end_row();
-                    ui.label("AI-snelheid tussen");
+                    ui.label(t!("rb.adv.speed_range"));
                     ui.horizontal(|ui| {
                         ui.add(egui::DragValue::new(&mut s.min_speed_kph).clamp_range(0.0..=200.0).suffix(" km/h"));
-                        ui.label("en");
+                        ui.label(t!("rb.adv.and"));
                         ui.add(egui::DragValue::new(&mut s.max_speed_kph).clamp_range(50.0..=500.0).suffix(" km/h"));
                     });
                     ui.end_row();
-                    ui.label("Max verandering");
+                    ui.label(t!("rb.adv.max_change"));
                     ui.add(egui::DragValue::new(&mut s.max_change_kph_s).clamp_range(1.0..=200.0).suffix(" km/h per s"));
                     ui.end_row();
-                    ui.label("Inhalen: wachttijd / vrije ruimte");
+                    ui.label(t!("rb.adv.overtake"));
                     ui.horizontal(|ui| {
                         ui.add(egui::DragValue::new(&mut s.overtake_cooldown_s).clamp_range(1.0..=60.0).suffix(" s"));
                         ui.add(egui::DragValue::new(&mut s.overtake_clearance_m).clamp_range(5.0..=100.0).suffix(" m"));
                     });
                     ui.end_row();
-                    ui.label("Bocht = straal kleiner dan");
+                    ui.label(t!("rb.adv.corner_radius"));
                     ui.add(egui::DragValue::new(&mut s.corner_radius_m).clamp_range(20.0..=300.0).suffix(" m"));
                     ui.end_row();
-                    ui.label("Logregel elke");
+                    ui.label(t!("rb.adv.log_interval"));
                     ui.add(egui::DragValue::new(&mut s.log_interval_s).clamp_range(0..=600).suffix(" s"));
                     ui.end_row();
                 });
-                ui.checkbox(&mut s.only_blend_upwards, "Alleen meegaan met spelersnelheid als de speler sneller is");
-                ui.checkbox(&mut s.ignore_oncoming, "Tegenliggers negeren");
-                ui.checkbox(&mut s.enabled, "Effect actief (uit = plugin laadt wel, maar past niets aan)");
+                ui.checkbox(&mut s.only_blend_upwards, t!("rb.adv.only_upwards"));
+                ui.checkbox(&mut s.ignore_oncoming, t!("rb.adv.ignore_oncoming"));
+                ui.checkbox(&mut s.enabled, t!("rb.adv.enabled"));
             });
         });
     });
@@ -2117,9 +2144,9 @@ fn role_of(f: &ServerFiles, model: &str) -> &'static str {
     let ai = f.entries.iter().any(|e| e.model == model && e.ai != AiMode::None);
     let player = f.entries.iter().any(|e| e.model == model && e.ai != AiMode::Fixed);
     match (ai, player) {
-        (true, true) => "AI + speler",
-        (true, false) => "AI",
-        _ => "speler",
+        (true, true) => t!("rb.role.both"),
+        (true, false) => t!("rb.role.ai"),
+        _ => t!("rb.role.player"),
     }
 }
 

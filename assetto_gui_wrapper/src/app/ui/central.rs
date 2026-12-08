@@ -27,7 +27,7 @@ impl WrapperApp {
                 ui.vertical_centered(|ui| {
                     ui.label(RichText::new("🏁").size(40.0));
                     ui.heading("Assetto Corsa Server Wrapper");
-                    ui.label(theme::muted("Maak links een nieuwe server aan of voeg een bestaande servermap toe."));
+                    ui.label(theme::muted(t!("central.empty_hint")));
                 });
                 return;
             };
@@ -55,10 +55,10 @@ impl WrapperApp {
                 &[
                     (Tab::Server, "Server".to_string()),
                     (Tab::EntryList, "Entry list".to_string()),
-                    (Tab::Ai, "AI-verkeer".to_string()),
+                    (Tab::Ai, t!("central.tab.ai").to_string()),
                     (Tab::Plugins, "Plugins".to_string()),
                     (Tab::Rubberband, rb_label.to_string()),
-                    (Tab::Advanced, "Geavanceerd".to_string()),
+                    (Tab::Advanced, t!("central.tab.advanced").to_string()),
                     (Tab::Log, "Console".to_string()),
                 ],
             );
@@ -162,14 +162,14 @@ impl WrapperApp {
         }
         let mut close = false;
         let mut remove = false;
-        egui::Window::new("Server uit lijst halen?").collapsible(false).resizable(false).show(ctx, |ui| {
-            ui.label(format!("'{}' verdwijnt uit de wrapper.", self.servers[i].name));
-            ui.label("De bestanden in de servermap blijven staan.");
+        egui::Window::new(t!("central.remove.title")).id(egui::Id::new("confirm_remove")).collapsible(false).resizable(false).show(ctx, |ui| {
+            ui.label(t!("central.remove.body", name = self.servers[i].name));
+            ui.label(t!("central.remove.files_stay"));
             ui.horizontal(|ui| {
-                if ui.button("Uit lijst halen").clicked() {
+                if ui.button(t!("central.remove.confirm")).clicked() {
                     remove = true;
                 }
-                if ui.button("Annuleren").clicked() {
+                if ui.button(t!("common.cancel")).clicked() {
                     close = true;
                 }
             });
@@ -199,16 +199,16 @@ fn server_header(
         ui.heading(&slot.name);
         if let Some(proc) = &slot.process {
             let secs = proc.started.elapsed().as_secs();
-            theme::badge(ui, &format!("● Online · {}m {}s", secs / 60, secs % 60), p.success);
+            theme::badge(ui, &t!("central.online", min = secs / 60, sec = secs % 60), p.success);
         } else {
-            theme::badge(ui, "Gestopt", p.muted_fg);
+            theme::badge(ui, t!("central.stopped"), p.muted_fg);
         }
         if slot.dirty {
-            theme::badge(ui, "Niet opgeslagen", p.warning);
+            theme::badge(ui, t!("central.unsaved"), p.warning);
         }
     });
     ui.horizontal(|ui| {
-        ui.label(theme::muted("Naam in lijst").size(12.0));
+        ui.label(theme::muted(t!("central.list_name")).size(12.0));
         ui.add(egui::TextEdit::singleline(&mut slot.name).desired_width(180.0));
         ui.label(theme::muted(slot.folder.display().to_string()).size(12.0));
     });
@@ -216,32 +216,32 @@ fn server_header(
     ui.horizontal_wrapped(|ui| {
         let running = slot.process.is_some();
         if running {
-            if ui.add(theme::destructive_button("⏹  Stop server")).clicked() {
+            if ui.add(theme::destructive_button(t!("central.stop"))).clicked() {
                 *action = Some((i, Action::Stop));
             }
         } else if ui
-            .add_enabled(slot.files.is_some(), theme::primary_button("▶  Start server"))
+            .add_enabled(slot.files.is_some(), theme::primary_button(t!("central.start")))
             .clicked()
         {
             *action = Some((i, Action::Start));
         }
-        let save_label = if slot.dirty { "💾 Opslaan *" } else { "💾 Opslaan" };
-        if ui.add_enabled(slot.files.is_some(), egui::Button::new(save_label)).on_hover_text("Schrijft cfg/ en kopieert ontbrekende content").clicked() {
+        let save_label = if slot.dirty { t!("central.save_dirty") } else { t!("central.save") };
+        if ui.add_enabled(slot.files.is_some(), egui::Button::new(save_label)).on_hover_text(t!("central.save_hover")).clicked() {
             *action = Some((i, Action::Save));
         }
-        if ui.button("↻ Herladen").on_hover_text("Lees cfg/ opnieuw in (wijzigingen gaan verloren)").clicked() {
+        if ui.button(t!("central.reload")).on_hover_text(t!("central.reload_hover")).clicked() {
             *action = Some((i, Action::Reload));
         }
-        if ui.add_enabled(slot.files.is_some(), egui::Button::new("📦 Content synchroniseren")).on_hover_text("Kopieert track- en autodata uit je AC-installatie").clicked() {
+        if ui.add_enabled(slot.files.is_some(), egui::Button::new(t!("central.sync"))).on_hover_text(t!("central.sync_hover")).clicked() {
             *action = Some((i, Action::Sync));
         }
-        if ui.add_enabled(!running, egui::Button::new("⬇ Exe installeren/updaten")).on_hover_text("Kopieert AssettoServer.exe, dll's en plugins uit de bronmap").clicked() {
+        if ui.add_enabled(!running, egui::Button::new(t!("central.install_exe"))).on_hover_text(t!("central.install_exe_hover")).clicked() {
             *action = Some((i, Action::InstallBinaries));
         }
-        if ui.button("📁 Map openen").clicked() {
+        if ui.button(t!("central.open_folder")).clicked() {
             *action = Some((i, Action::OpenFolder));
         }
-        if ui.add_enabled(!running, egui::Button::new("🗑 Uit lijst")).clicked() {
+        if ui.add_enabled(!running, egui::Button::new(t!("central.remove_btn"))).clicked() {
             *action = Some((i, Action::Remove));
         }
     });
@@ -254,20 +254,20 @@ fn server_header(
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new("Deellink").font(theme::semibold(13.0)));
+                    ui.label(RichText::new(t!("central.invite")).font(theme::semibold(13.0)));
                     match &slot.invite {
                         Some(link) => {
                             ui.hyperlink_to(RichText::new(link).monospace(), link);
-                            if ui.add(theme::outline_button("📋 Kopieer")).clicked() {
+                            if ui.add(theme::outline_button(t!("central.copy"))).clicked() {
                                 ui.output_mut(|o| o.copied_text = link.clone());
-                                *action_msg = Some("Deellink gekopieerd".to_string());
+                                *action_msg = Some(t!("central.invite_copied").to_string());
                             }
                             if slot.files.as_ref().map(|f| !f.settings.password.is_empty()).unwrap_or(false) {
-                                ui.label(theme::muted("server heeft een wachtwoord; deel dat apart").size(12.0));
+                                ui.label(theme::muted(t!("central.invite_password")).size(12.0));
                             }
                         }
                         None => {
-                            ui.label(theme::muted("verschijnt zodra de server online is…"));
+                            ui.label(theme::muted(t!("central.invite_pending")));
                         }
                     }
                 });
@@ -302,7 +302,7 @@ fn issues_panel(ui: &mut egui::Ui, issues: &[Issue], i: usize, action: &mut Opti
                     if let Some(fix) = is.fix {
                         let b = ui.add(theme::outline_button(fix.label()).small());
                         if crate::app::demo::active() {
-                            crate::app::demo::mark_resp(&format!("fix:{}", fix.label()), &b);
+                            crate::app::demo::mark_resp(&format!("fix:{}", fix.id()), &b);
                         }
                         if b.clicked() {
                             *action = Some((i, Action::Fix(fix)));

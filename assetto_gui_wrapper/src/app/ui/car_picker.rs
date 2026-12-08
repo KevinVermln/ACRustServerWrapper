@@ -21,6 +21,17 @@ impl Facet {
 
     pub(crate) fn label(self) -> &'static str {
         match self {
+            Facet::Class => t!("car.facet_class"),
+            Facet::Source => t!("car.facet_source"),
+            Facet::Brand => t!("car.facet_brand"),
+            Facet::Country => t!("car.facet_country"),
+            Facet::Tags => t!("car.facet_tags"),
+        }
+    }
+
+    /// Vaste naam (niet vertaald) voor de demo-markeringen.
+    fn id(self) -> &'static str {
+        match self {
             Facet::Class => "Klasse",
             Facet::Source => "DLC / bron",
             Facet::Brand => "Merk",
@@ -30,7 +41,7 @@ impl Facet {
     }
 
     pub(crate) fn values(self, c: &crate::content::ac_content::CarCard) -> Vec<String> {
-        let one = |v: &Option<String>| vec![v.clone().unwrap_or_else(|| "(onbekend)".into())];
+        let one = |v: &Option<String>| vec![v.clone().unwrap_or_else(|| t!("car.unknown").into())];
         match self {
             Facet::Class => one(&c.class),
             Facet::Source => vec![c.source.clone()],
@@ -81,7 +92,7 @@ impl CarFilters {
 /// Filterknoppen (multiselect met aantallen) plus de actieve filters als chips.
 fn car_filter_bar(ui: &mut egui::Ui, filters: &mut CarFilters, base: &[&crate::content::ac_content::CarCard]) {
     ui.horizontal_wrapped(|ui| {
-        ui.label("Filters:");
+        ui.label(t!("car.filters"));
         for f in Facet::ALL {
             // Aantallen binnen de andere filters, zoals in Content Manager.
             let mut counts: std::collections::BTreeMap<String, usize> = Default::default();
@@ -94,18 +105,18 @@ fn car_filter_bar(ui: &mut egui::Ui, filters: &mut CarFilters, base: &[&crate::c
             let text = if n > 0 { format!("{} ({n}) ⏷", f.label()) } else { format!("{} ⏷", f.label()) };
             let title = if n > 0 { RichText::new(text).strong() } else { RichText::new(text) };
             let resp = ui.menu_button(title, |ui| {
-                let facet_label = f.label();
+                let facet_id = f.id();
                 ui.set_min_width(260.0);
                 let long = counts.len() > 15;
                 if long {
-                    ui.add(egui::TextEdit::singleline(&mut filters.search).hint_text("zoeken…").desired_width(240.0));
+                    ui.add(egui::TextEdit::singleline(&mut filters.search).hint_text(t!("car.search_hint_short")).desired_width(240.0));
                 }
                 ui.horizontal(|ui| {
-                    if ui.small_button("Wissen").clicked() {
+                    if ui.small_button(t!("car.clear")).clicked() {
                         filters.sel[CarFilters::idx(f)].clear();
                     }
                     if f == Facet::Tags {
-                        ui.label(theme::muted("auto moet alle gekozen tags hebben").size(11.0));
+                        ui.label(theme::muted(t!("car.tags_all_hint")).size(11.0));
                     }
                 });
                 ui.separator();
@@ -129,7 +140,7 @@ fn car_filter_bar(ui: &mut egui::Ui, filters: &mut CarFilters, base: &[&crate::c
                         let mut on = set.contains(v);
                         let cb = ui.checkbox(&mut on, format!("{v}  ({c})"));
                         if crate::app::demo::active() {
-                            crate::app::demo::mark_resp(&format!("facet_val:{facet_label}:{v}"), &cb);
+                            crate::app::demo::mark_resp(&format!("facet_val:{facet_id}:{v}"), &cb);
                         }
                         if cb.changed() {
                             if on {
@@ -142,13 +153,13 @@ fn car_filter_bar(ui: &mut egui::Ui, filters: &mut CarFilters, base: &[&crate::c
                 });
             });
             if crate::app::demo::active() {
-                crate::app::demo::mark_resp(&format!("facet:{}", f.label()), &resp.response);
+                crate::app::demo::mark_resp(&format!("facet:{}", f.id()), &resp.response);
             }
             if resp.response.clicked() {
                 filters.search.clear();
             }
         }
-        if filters.active() && ui.button("Alle filters wissen").clicked() {
+        if filters.active() && ui.button(t!("car.clear_all_filters")).clicked() {
             for s in &mut filters.sel {
                 s.clear();
             }
@@ -161,7 +172,7 @@ fn car_filter_bar(ui: &mut egui::Ui, filters: &mut CarFilters, base: &[&crate::c
                 for v in vals {
                     if ui
                         .add(egui::Button::new(RichText::new(format!("{}: {v}  ✕", f.label())).size(12.0)).rounding(10.0))
-                        .on_hover_text("Filter weghalen")
+                        .on_hover_text(t!("car.remove_filter"))
                         .clicked()
                     {
                         filters.sel[CarFilters::idx(f)].remove(&v);
@@ -201,7 +212,7 @@ fn car_tile(
         if let Some(cl) = &card.class {
             sub.push_str(&format!(" · {cl}"));
         }
-        sub.push_str(&format!(" · {} skins", card.skins));
+        sub.push_str(&format!(" · {}", t!("car.n_skins", n = card.skins)));
         child.add(egui::Label::new(theme::muted(sub).size(12.0)).truncate(true));
         child.horizontal(|ui| {
             if card.has_acd {
@@ -239,10 +250,10 @@ impl WrapperApp {
         let mut chosen: Option<String> = None;
         let mut done = false;
         let title = match target {
-            CarPickTarget::Bulk => "Auto's kiezen (meerdere mogelijk)".to_string(),
-            CarPickTarget::Row(_, row) => format!("Auto kiezen voor CAR_{row}"),
-            CarPickTarget::Selection(_) => format!("Auto kiezen voor {} geselecteerde slots", self.slot_sel.len()),
-            _ => "Auto kiezen".to_string(),
+            CarPickTarget::Bulk => t!("car.title_multi").to_string(),
+            CarPickTarget::Row(_, row) => t!("car.title_row", row = row),
+            CarPickTarget::Selection(_) => t!("car.title_selection", n = self.slot_sel.len()),
+            _ => t!("car.title").to_string(),
         };
         egui::Window::new(title)
             .id(egui::Id::new("car_picker"))
@@ -251,10 +262,10 @@ impl WrapperApp {
             .collapsible(false)
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label("Zoeken:");
-                    let search = ui.add(egui::TextEdit::singleline(&mut self.car_filter).desired_width(240.0).hint_text("naam, map, merk, klasse of tag"));
+                    ui.label(t!("car.search"));
+                    let search = ui.add(egui::TextEdit::singleline(&mut self.car_filter).desired_width(240.0).hint_text(t!("car.search_hint")));
                     crate::app::demo::mark_resp("car_search", &search);
-                    ui.checkbox(&mut self.car_only_acd, "Alleen met data.acd");
+                    ui.checkbox(&mut self.car_only_acd, t!("car.only_acd"));
                 });
                 let needle = self.car_filter.to_lowercase();
                 let only_acd = self.car_only_acd;
@@ -283,35 +294,35 @@ impl WrapperApp {
                 if multi {
                     let picked = &mut self.bulk.models;
                     ui.horizontal_wrapped(|ui| {
-                        ui.label(RichText::new(format!("{} auto's", cards.len())).weak());
+                        ui.label(RichText::new(t!("car.n_cars", n = cards.len())).weak());
                         ui.separator();
-                        ui.label(RichText::new(format!("{} gekozen", picked.len())).strong());
-                        let all = ui.small_button("Alles in beeld kiezen");
+                        ui.label(RichText::new(t!("car.n_chosen", n = picked.len())).strong());
+                        let all = ui.small_button(t!("car.pick_visible"));
                         crate::app::demo::mark_resp("car_pick_all", &all);
-                        if all.on_hover_text("Voegt alle auto's toe die nu door zoeken en filters zichtbaar zijn").clicked() {
+                        if all.on_hover_text(t!("car.pick_visible_hover")).clicked() {
                             for c in &cards {
                                 if !picked.contains(&c.model) {
                                     picked.push(c.model.clone());
                                 }
                             }
                         }
-                        if ui.small_button("Alles in beeld weghalen").clicked() {
+                        if ui.small_button(t!("car.unpick_visible")).clicked() {
                             picked.retain(|m| !cards.iter().any(|c| &c.model == m));
                         }
-                        if !picked.is_empty() && ui.small_button("Keuze wissen").clicked() {
+                        if !picked.is_empty() && ui.small_button(t!("car.clear_choice")).clicked() {
                             picked.clear();
                         }
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            let ready = ui.add_enabled(!picked.is_empty(), theme::primary_button(format!("Klaar ({})", picked.len())));
+                            let ready = ui.add_enabled(!picked.is_empty(), theme::primary_button(t!("car.done", n = picked.len())));
                             crate::app::demo::mark_resp("car_pick_done", &ready);
                             if ready.clicked() {
                                 done = true;
                             }
                         });
                     });
-                    ui.label(theme::muted("Klik op tegels om ze aan of uit te zetten. Elke gekozen auto krijgt het aantal slots uit 'Slots toevoegen'.").size(12.0));
+                    ui.label(theme::muted(t!("car.multi_hint")).size(12.0));
                 } else {
-                    ui.label(RichText::new(format!("{} auto's", cards.len())).weak());
+                    ui.label(RichText::new(t!("car.n_cars", n = cards.len())).weak());
                 }
                 let (card_w, card_h) = (220.0, 216.0);
                 let gap = ui.spacing().item_spacing.x;

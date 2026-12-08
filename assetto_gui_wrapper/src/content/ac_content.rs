@@ -90,7 +90,7 @@ fn car_source(dir: &Path, model: &str) -> String {
         return "Mod".into();
     }
     match std::fs::read_to_string(dir.join("ui").join("dlc_ui_car.json")) {
-        Err(_) => "Basisspel".into(),
+        Err(_) => t!("car.source_base_game").into(),
         Ok(text) => DLC_PACKS
             .iter()
             .find(|(id, _)| text.contains(&format!("app/{id}")))
@@ -181,11 +181,11 @@ impl AcContent {
     /// Leest tracks (en met `with_cars` ook alle autotegels) parallel in en meldt de voortgang.
     pub fn scan_with(root: &Path, progress: &ScanProgress, with_cars: bool) -> Self {
         let content = root.join("content");
-        progress.start("Mappen van de AC-installatie lezen", 0);
+        progress.start(t!("track.scan_folders"), 0);
         let cars = sub_dirs(&content.join("cars"));
         let track_names: Vec<String> = sub_dirs(&content.join("tracks")).into_iter().filter(|t| t != "csp").collect();
 
-        progress.start("Banen inlezen", track_names.len());
+        progress.start(t!("track.scan_tracks"), track_names.len());
         let tracks_dir = content.join("tracks");
         let per_track = par_map(&track_names, progress, |name| {
             let dir = tracks_dir.join(name);
@@ -205,7 +205,7 @@ impl AcContent {
             car_cards: None,
         };
         if with_cars {
-            progress.start("Auto's inlezen", me.cars.len());
+            progress.start(t!("car.scan_cars"), me.cars.len());
             let cars_dir = content.join("cars");
             let built = par_map(&me.cars, progress, |m| build_car_card(&cars_dir.join(m), m));
             let mut list = Vec::with_capacity(built.len());

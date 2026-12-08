@@ -48,9 +48,9 @@ pub enum Mode {
 impl Mode {
     pub fn label(self) -> &'static str {
         match self {
-            Mode::Off => "Niet delen",
-            Mode::Direct => "Direct via de wrapper",
-            Mode::Link => "Downloadlink",
+            Mode::Off => t!("cs.mode_off"),
+            Mode::Direct => t!("cs.mode_direct"),
+            Mode::Link => t!("cs.mode_link"),
         }
     }
 }
@@ -187,21 +187,21 @@ impl ShareState {
         let path = content_json_path(&self.folder);
         if out.cars.is_empty() && out.track.is_none() {
             if path.exists() {
-                std::fs::remove_file(&path).map_err(|e| format!("Kan {} niet verwijderen: {e}", path.display()))?;
+                std::fs::remove_file(&path).map_err(|e| t!("cs.err_remove", path = path.display(), e = e))?;
             }
         } else {
             std::fs::create_dir_all(path.parent().unwrap()).map_err(|e| e.to_string())?;
             let text = serde_json::to_string_pretty(&out).map_err(|e| e.to_string())?;
-            std::fs::write(&path, text).map_err(|e| format!("Kan {} niet schrijven: {e}", path.display()))?;
+            std::fs::write(&path, text).map_err(|e| t!("cs.err_write", path = path.display(), e = e))?;
         }
         let ppath = self.folder.join("cfg").join("cm_wrapper_params.json");
         let empty = self.params.as_object().map(|o| o.is_empty()).unwrap_or(true);
         if !empty || ppath.exists() {
             if let Some(dir) = ppath.parent() {
-                std::fs::create_dir_all(dir).map_err(|e| format!("Kan {} niet maken: {e}", dir.display()))?;
+                std::fs::create_dir_all(dir).map_err(|e| t!("cs.err_create", path = dir.display(), e = e))?;
             }
             let text = serde_json::to_string_pretty(&self.params).map_err(|e| e.to_string())?;
-            std::fs::write(&ppath, text).map_err(|e| format!("Kan {} niet schrijven: {e}", ppath.display()))?;
+            std::fs::write(&ppath, text).map_err(|e| t!("cs.err_write", path = ppath.display(), e = e))?;
         }
         Ok(())
     }
@@ -228,9 +228,9 @@ impl ShareState {
                     if let Some(url) = o.url {
                         e.url = Some(url);
                         self.modes.insert(key.clone(), Mode::Link);
-                        out.push((format!("{label}: geüpload en link ingevuld"), true));
+                        out.push((t!("cs.job_uploaded", label = label), true));
                     } else {
-                        out.push((format!("{label}: zip klaar"), true));
+                        out.push((t!("cs.job_zip_ready", label = label), true));
                     }
                 }
                 Err(e) => out.push((format!("{label}: {e}"), false)),
@@ -338,11 +338,11 @@ impl ShareSettings {
 
     pub fn upload_target(&self, server_name: &str) -> Result<Upload, String> {
         match self.provider {
-            Provider::None => Err("Geen uploaddienst ingesteld (Instellingen → Content delen).".into()),
+            Provider::None => Err(t!("cs.err_no_provider").into()),
             Provider::Catbox => Ok(Upload::Catbox { userhash: self.catbox_userhash.clone() }),
             Provider::Dropbox => {
                 if self.dropbox_app_key.is_empty() || self.dropbox_refresh_token.is_empty() {
-                    Err("Dropbox is nog niet gekoppeld (Instellingen → Content delen).".into())
+                    Err(t!("cs.err_dropbox_not_linked").into())
                 } else {
                     Ok(Upload::Dropbox {
                         app_key: self.dropbox_app_key.clone(),
@@ -421,7 +421,7 @@ pub fn spawn(spec: JobSpec) -> Job {
 
 fn run(spec: &JobSpec, prog: &Arc<Mutex<Progress>>) -> Result<Outcome, String> {
     if !spec.source_dir.is_dir() {
-        return Err(format!("map niet gevonden in je AC-installatie: {}", spec.source_dir.display()));
+        return Err(t!("cs.err_source_missing", path = spec.source_dir.display()));
     }
     let zip_path = spec.server_folder.join(&spec.zip_rel);
     let fresh = spec.reuse_zip && zip_is_fresh(&zip_path, &spec.source_dir);
@@ -432,7 +432,7 @@ fn run(spec: &JobSpec, prog: &Arc<Mutex<Progress>>) -> Result<Outcome, String> {
         Upload::None => None,
         Upload::Catbox { userhash } => Some(upload_catbox(&zip_path, userhash, prog)?),
         Upload::Dropbox { app_key, refresh_token, folder } => {
-            set_phase(prog, "Dropbox-login…", 0, 1);
+            set_phase(prog, t!("cs.phase_dropbox_login"), 0, 1);
             let token = dropbox_access_token(app_key, refresh_token)?;
             let name = zip_path.file_name().unwrap().to_string_lossy().to_string();
             Some(upload_dropbox(&zip_path, &format!("/{folder}/{name}"), &token, prog)?)
@@ -490,13 +490,13 @@ fn pack(src: &Path, root_name: &str, dest: &Path, prog: &Arc<Mutex<Progress>>) -
     let mut files = Vec::new();
     walk(src, &mut files);
     if files.is_empty() {
-        return Err(format!("{} is leeg", src.display()));
+        return Err(t!("cs.err_empty", path = src.display()));
     }
     let total: u64 = files.iter().map(|(_, s)| s).sum();
-    set_phase(prog, "Inpakken", 0, total);
+    set_phase(prog, t!("cs.phase_pack"), 0, total);
     std::fs::create_dir_all(dest.parent().unwrap()).map_err(|e| e.to_string())?;
     let tmp = dest.with_extension("zip.part");
-    let file = std::fs::File::create(&tmp).map_err(|e| format!("Kan {} niet maken: {e}", tmp.display()))?;
+    let file = std::fs::File::create(&tmp).map_err(|e| t!("cs.err_create", path = tmp.display(), e = e))?;
     let mut zw = zip::ZipWriter::new(std::io::BufWriter::with_capacity(1 << 20, file));
     let mut buf = vec![0u8; 1 << 20];
     let mut done = 0u64;
@@ -526,7 +526,7 @@ fn pack(src: &Path, root_name: &str, dest: &Path, prog: &Arc<Mutex<Progress>>) -
     }
     zw.finish().map_err(|e| e.to_string())?.flush().map_err(|e| e.to_string())?;
     let _ = std::fs::remove_file(dest);
-    std::fs::rename(&tmp, dest).map_err(|e| format!("Kan zip niet hernoemen: {e}"))?;
+    std::fs::rename(&tmp, dest).map_err(|e| t!("cs.err_rename", e = e))?;
     Ok(())
 }
 
@@ -565,10 +565,7 @@ fn agent() -> ureq::Agent {
 fn upload_catbox(path: &Path, userhash: &str, prog: &Arc<Mutex<Progress>>) -> Result<String, String> {
     let size = std::fs::metadata(path).map_err(|e| e.to_string())?.len();
     if size > CATBOX_LIMIT {
-        return Err(format!(
-            "catbox.moe accepteert max 200 MB en deze zip is {}. Kies 'Direct via deze server' of Dropbox.",
-            mb(size)
-        ));
+        return Err(t!("cs.err_catbox_too_big", size = mb(size)));
     }
     let boundary = format!("----acwrapper{}", random_token(16));
     let name = path.file_name().unwrap().to_string_lossy();
@@ -585,7 +582,7 @@ fn upload_catbox(path: &Path, userhash: &str, prog: &Arc<Mutex<Progress>>) -> Re
     );
     let tail = format!("\r\n--{boundary}--\r\n");
     let len = head.len() as u64 + size + tail.len() as u64;
-    set_phase(prog, "Uploaden naar catbox.moe", 0, size);
+    set_phase(prog, t!("cs.phase_upload_catbox"), 0, size);
     let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
     let body = std::io::Cursor::new(head.into_bytes())
         .chain(ProgressReader { inner: file, prog: prog.clone() })
@@ -601,7 +598,7 @@ fn upload_catbox(path: &Path, userhash: &str, prog: &Arc<Mutex<Progress>>) -> Re
     if text.starts_with("https://") {
         Ok(text.to_string())
     } else {
-        Err(format!("catbox.moe gaf geen link terug: {text}"))
+        Err(t!("cs.err_catbox_no_link", text = text))
     }
 }
 
@@ -643,7 +640,7 @@ pub fn dropbox_exchange(app_key: &str, code: &str, verifier: &str) -> Result<Str
     v["refresh_token"]
         .as_str()
         .map(str::to_string)
-        .ok_or_else(|| format!("Geen refresh token ontvangen: {v}"))
+        .ok_or_else(|| t!("cs.err_no_refresh_token", v = v))
 }
 
 fn dropbox_access_token(app_key: &str, refresh: &str) -> Result<String, String> {
@@ -654,19 +651,19 @@ fn dropbox_access_token(app_key: &str, refresh: &str) -> Result<String, String> 
             ("refresh_token", refresh),
             ("client_id", app_key.trim()),
         ])
-        .map_err(|e| format!("Dropbox-login verlopen of ingetrokken; koppel opnieuw. ({})", http_err(e)))?
+        .map_err(|e| t!("cs.err_dropbox_expired", e = http_err(e)))?
         .into_json()
         .map_err(|e| e.to_string())?;
     v["access_token"]
         .as_str()
         .map(str::to_string)
-        .ok_or_else(|| format!("Geen access token: {v}"))
+        .ok_or_else(|| t!("cs.err_no_access_token", v = v))
 }
 
 fn upload_dropbox(path: &Path, dest: &str, token: &str, prog: &Arc<Mutex<Progress>>) -> Result<String, String> {
     const CHUNK: usize = 8 * 1024 * 1024;
     let size = std::fs::metadata(path).map_err(|e| e.to_string())?.len();
-    set_phase(prog, "Uploaden naar Dropbox", 0, size);
+    set_phase(prog, t!("cs.phase_upload_dropbox"), 0, size);
     let a = agent();
     let auth = format!("Bearer {token}");
     let mut f = std::fs::File::open(path).map_err(|e| e.to_string())?;
@@ -681,7 +678,7 @@ fn upload_dropbox(path: &Path, dest: &str, token: &str, prog: &Arc<Mutex<Progres
         .map_err(http_err)?
         .into_json()
         .map_err(|e| e.to_string())?;
-    let session = start["session_id"].as_str().ok_or("Geen upload-sessie van Dropbox")?.to_string();
+    let session = start["session_id"].as_str().ok_or(t!("cs.err_no_upload_session"))?.to_string();
 
     let mut offset = 0u64;
     loop {
@@ -711,7 +708,7 @@ fn upload_dropbox(path: &Path, dest: &str, token: &str, prog: &Arc<Mutex<Progres
         .send_bytes(&[])
         .map_err(http_err)?;
 
-    set_phase(prog, "Deellink maken", offset, size);
+    set_phase(prog, t!("cs.phase_share_link"), offset, size);
     let link = match a
         .post("https://api.dropboxapi.com/2/sharing/create_shared_link_with_settings")
         .set("Authorization", &auth)
@@ -734,7 +731,7 @@ fn upload_dropbox(path: &Path, dest: &str, token: &str, prog: &Arc<Mutex<Progres
         }
         Err(e) => return Err(http_err(e)),
     };
-    let link = link.ok_or("Dropbox gaf geen deellink terug")?;
+    let link = link.ok_or(t!("cs.err_no_share_link"))?;
     Ok(direct_dropbox(&link))
 }
 
@@ -790,25 +787,22 @@ pub fn tab(
     let p = theme::palette();
     let port = cfg.port();
 
-    theme::card(ui, "Hoe werkt dit?", |ui| {
-        ui.label("Spelers met Content Manager die een auto of de track missen, krijgen bij het joinen een downloadknop. Per item kies je hoe:");
-        ui.label(format!(
-            "•  Direct via de wrapper: gratis en zonder account. De wrapper pakt de map in als zip en biedt die zelf aan op TCP-poort {port}. \
-             Stuur die poort door in je router. Downloads werken zolang de wrapper en de server draaien, en gaan over jouw uploadsnelheid."
-        ));
-        ui.label("•  Downloadlink: een eigen link (Google Drive, Dropbox, MEGA en OneDrive herkent CM zelf) of automatisch uploaden naar de dienst uit Instellingen.");
-        ui.label(theme::muted("AssettoServer leest dit alleen bij het starten: herstart de server na een wijziging."));
+    theme::card(ui, t!("cs.how_title"), |ui| {
+        ui.label(t!("cs.how_intro"));
+        ui.label(t!("cs.how_direct", port = port));
+        ui.label(t!("cs.how_link"));
+        ui.label(theme::muted(t!("cs.how_restart")));
         if let Some(base) = &st.direct_base {
             ui.horizontal_wrapped(|ui| {
-                ui.label(theme::muted("Laatste downloadadres:"));
+                ui.label(theme::muted(t!("cs.last_address")));
                 ui.label(egui::RichText::new(base).monospace().size(12.0));
             });
         }
         let details = crate::server::yaml_edit::get_bool(&f.extra_text, &["EnableServerDetails"], true);
         if !details {
             ui.horizontal_wrapped(|ui| {
-                ui.colored_label(p.warning, "⚠ EnableServerDetails staat uit; CM ziet dan geen downloads.");
-                if ui.add(theme::outline_button("Aanzetten").small()).clicked() {
+                ui.colored_label(p.warning, t!("cs.details_off"));
+                if ui.add(theme::outline_button(t!("cs.details_enable")).small()).clicked() {
                     f.extra_text = crate::server::yaml_edit::set(&f.extra_text, &["EnableServerDetails"], "true");
                     changed_cfg = true;
                 }
@@ -823,19 +817,19 @@ pub fn tab(
 
     ui.add_space(10.0);
     let mut save = false;
-    theme::card(ui, "Downloadinstellingen", |ui| {
+    theme::card(ui, t!("cs.dl_settings_title"), |ui| {
         ui.horizontal(|ui| {
-            ui.label("Snelheidslimiet direct downloaden:");
+            ui.label(t!("cs.speed_limit"));
             let mut mbs = st.params["downloadSpeedLimit"].as_f64().unwrap_or(0.0) / 1_048_576.0;
             if ui
                 .add(egui::DragValue::new(&mut mbs).clamp_range(0.0..=1000.0).speed(0.1).suffix(" MB/s"))
-                .on_hover_text("0 = onbeperkt. Handig als je upload anders volloopt tijdens het racen.")
+                .on_hover_text(t!("cs.speed_limit_hint"))
                 .changed()
             {
                 st.params["downloadSpeedLimit"] = serde_json::json!((mbs * 1_048_576.0).round() as i64);
                 save = true;
             }
-            ui.label(theme::muted("0 = onbeperkt"));
+            ui.label(theme::muted(t!("cs.speed_unlimited")));
         });
     });
 
@@ -868,11 +862,11 @@ pub fn tab(
 
     ui.add_space(10.0);
     let mut start: Vec<(String, bool)> = Vec::new(); // (key, upload)
-    theme::card(ui, "Track en auto's", |ui| {
+    theme::card(ui, t!("cs.items_title"), |ui| {
         ui.horizontal(|ui| {
             if ui
-                .add(theme::outline_button("📦 Alles op 'direct' klaarzetten"))
-                .on_hover_text("Zet elk item op 'Direct via deze server' en pakt in wat nog geen actuele zip heeft")
+                .add(theme::outline_button(t!("cs.all_direct")))
+                .on_hover_text(t!("cs.all_direct_hint"))
                 .clicked()
             {
                 for r in &rows {
@@ -889,7 +883,7 @@ pub fn tab(
             if !zips.is_empty() && st.jobs.is_empty() {
                 let total: u64 = zips.iter().map(|(_, s)| s).sum();
                 if st.confirm_delete_all {
-                    if ui.add(theme::destructive_button(format!("Ja, {} zips ({}) verwijderen", zips.len(), mb(total))).small()).clicked() {
+                    if ui.add(theme::destructive_button(t!("cs.delete_all_confirm", n = zips.len(), size = mb(total))).small()).clicked() {
                         let mut failed = 0;
                         for (p, _) in &zips {
                             if std::fs::remove_file(p).is_err() {
@@ -902,28 +896,28 @@ pub fn tab(
                             }
                         }
                         st.msg = Some(if failed == 0 {
-                            (format!("{} zips verwijderd", zips.len()), true)
+                            (t!("cs.delete_all_done", n = zips.len()), true)
                         } else {
-                            (format!("{failed} zips konden niet worden verwijderd (in gebruik?)"), false)
+                            (t!("cs.delete_all_failed", n = failed), false)
                         });
                         st.confirm_delete_all = false;
                         save = true;
                     }
-                    if ui.small_button("Annuleren").clicked() {
+                    if ui.small_button(t!("common.cancel")).clicked() {
                         st.confirm_delete_all = false;
                     }
                 } else if ui
-                    .add(theme::outline_button(format!("🗑 Alle zips verwijderen ({})", mb(total))).small())
-                    .on_hover_text("Verwijdert alle zips in cfg/cm_content van deze server")
+                    .add(theme::outline_button(t!("cs.delete_all", size = mb(total))).small())
+                    .on_hover_text(t!("cs.delete_all_hint"))
                     .clicked()
                 {
                     st.confirm_delete_all = true;
                 }
             }
             if cfg.provider == Provider::None {
-                ui.label(theme::muted("Uploaden: stel eerst een dienst in via Instellingen → Content delen."));
+                ui.label(theme::muted(t!("cs.upload_no_provider")));
             } else {
-                ui.label(theme::muted(format!("Uploaddienst: {}", cfg.provider.short())));
+                ui.label(theme::muted(t!("cs.upload_provider", provider = cfg.provider.short())));
             }
         });
         ui.add_space(6.0);
@@ -988,8 +982,8 @@ fn local_zips(folder: &Path) -> Vec<(PathBuf, u64)> {
 }
 
 fn zip_delete_button(ui: &mut egui::Ui) -> bool {
-    ui.add(theme::outline_button("🗑 Zip verwijderen").small())
-        .on_hover_text("Verwijdert de lokale zip. Bij 'direct' valt het item uit content.json tot je opnieuw inpakt.")
+    ui.add(theme::outline_button(t!("cs.zip_delete")).small())
+        .on_hover_text(t!("cs.zip_delete_hint"))
         .clicked()
 }
 
@@ -1012,14 +1006,14 @@ fn item_row(
     let available = r.source_dir.is_dir();
 
     ui.horizontal_wrapped(|ui| {
-        let kind = if r.key == TRACK_KEY { "Track" } else { "Auto" };
-        ui.label(egui::RichText::new(format!("{kind}: {}", r.title)).font(theme::semibold(14.0)));
+        let head = if r.key == TRACK_KEY { t!("cs.row_track", title = r.title) } else { t!("cs.row_car", title = r.title) };
+        ui.label(egui::RichText::new(head).font(theme::semibold(14.0)));
         ui.label(theme::muted(&r.id).size(12.0));
         if let Some(v) = &r.version {
             theme::badge(ui, &format!("v{v}"), p.muted_fg);
         }
         if !available {
-            theme::badge(ui, "niet in je AC-map", p.destructive);
+            theme::badge(ui, t!("cs.not_in_ac"), p.destructive);
         }
     });
 
@@ -1059,15 +1053,15 @@ fn item_row(
                     Some(m) => {
                         ui.label(theme::muted(format!("zip {}", mb(m.len()))));
                         if !zip_is_fresh(&zpath, &r.source_dir) && available {
-                            ui.colored_label(p.warning, "verouderd");
+                            ui.colored_label(p.warning, t!("cs.zip_outdated"));
                         }
                     }
                     None => {
-                        ui.colored_label(p.warning, "nog niet ingepakt");
+                        ui.colored_label(p.warning, t!("cs.zip_missing"));
                     }
                 }
                 if ui
-                    .add_enabled(available, theme::outline_button("📦 Inpakken").small())
+                    .add_enabled(available, theme::outline_button(t!("cs.pack")).small())
                     .on_hover_text(zpath.display().to_string())
                     .clicked()
                 {
@@ -1082,7 +1076,7 @@ fn item_row(
                 let e = st.entries.entry(r.key.clone()).or_default();
                 let mut url = e.url.clone().unwrap_or_default();
                 if ui
-                    .add(egui::TextEdit::singleline(&mut url).desired_width(380.0).hint_text("https://… (Drive, Dropbox, MEGA, directe link)"))
+                    .add(egui::TextEdit::singleline(&mut url).desired_width(380.0).hint_text(t!("cs.link_hint")))
                     .changed()
                 {
                     e.url = Some(url);
@@ -1093,15 +1087,15 @@ fn item_row(
                         && zip_meta.as_ref().map(|m| m.len() > CATBOX_LIMIT).unwrap_or(false);
                     let resp = ui.add_enabled(
                         available && !too_big,
-                        theme::outline_button(format!("⬆ Uploaden naar {}", cfg.provider.short())).small(),
+                        theme::outline_button(t!("cs.upload_to", provider = cfg.provider.short())).small(),
                     );
-                    let resp = if too_big { resp.on_disabled_hover_text("zip is groter dan 200 MB") } else { resp };
+                    let resp = if too_big { resp.on_disabled_hover_text(t!("cs.zip_too_big")) } else { resp };
                     if resp.clicked() {
                         start = Some(true);
                     }
                 }
                 if let Some(m) = &zip_meta {
-                    ui.label(theme::muted(format!("lokale zip {}", mb(m.len()))));
+                    ui.label(theme::muted(t!("cs.local_zip", size = mb(m.len()))));
                     if zip_delete_button(ui) {
                         delete = true;
                     }
@@ -1114,16 +1108,16 @@ fn item_row(
         match std::fs::remove_file(&zpath) {
             Ok(()) => {
                 st.entry(&r.key).file = None;
-                st.msg = Some((format!("Zip van {} verwijderd", r.title), true));
+                st.msg = Some((t!("cs.zip_deleted", title = r.title), true));
                 save = true;
             }
-            Err(e) => st.msg = Some((format!("Zip van {} niet verwijderd: {e}", r.title), false)),
+            Err(e) => st.msg = Some((t!("cs.zip_delete_failed", title = r.title, e = e), false)),
         }
     }
 
     if st.mode(&r.key) != Mode::Off && st.busy(&r.key).is_none() {
         ui.horizontal(|ui| {
-            ui.label(theme::muted("Versie voor CM:").size(12.0));
+            ui.label(theme::muted(t!("cs.cm_version")).size(12.0));
             let e = st.entries.entry(r.key.clone()).or_default();
             if e.version.is_none() {
                 e.version = r.version.clone();
@@ -1131,7 +1125,7 @@ fn item_row(
             let mut v = e.version.clone().unwrap_or_default();
             if ui
                 .add(egui::TextEdit::singleline(&mut v).desired_width(80.0))
-                .on_hover_text("CM vergelijkt dit met de lokale versie en biedt een update aan als die ouder is")
+                .on_hover_text(t!("cs.cm_version_hint"))
                 .changed()
             {
                 e.version = Some(v);

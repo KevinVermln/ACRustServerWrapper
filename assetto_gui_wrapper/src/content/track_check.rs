@@ -183,18 +183,18 @@ pub fn check(track_dir: &Path, track: &str, layout: &str, plot_dir: Option<&Path
         plot: None,
     };
     if r.has_aip {
-        r.problems.push("fast_lane.aip aanwezig: AssettoServer negeert dan extra rijlijnen".into());
+        r.problems.push(t!("track.check.aip_present").into());
     }
     let path = dir.join("fast_lane.ai");
     if !path.is_file() {
-        r.spline = Err(if r.has_aip { "alleen fast_lane.aip".into() } else { "geen fast_lane.ai".into() });
+        r.spline = Err(if r.has_aip { t!("track.check.only_aip").into() } else { t!("track.check.no_ai").into() });
         return r;
     }
     let version = spline_version(&path).unwrap_or(0);
     let mut pts = match ai_lanes::read_spline(&path) {
         Ok(p) if p.len() >= 10 => p,
         Ok(p) => {
-            r.spline = Err(format!("spline te kort ({} punten)", p.len()));
+            r.spline = Err(t!("track.check.too_short", n = p.len()));
             return r;
         }
         Err(e) => {
@@ -271,29 +271,36 @@ pub fn check(track_dir: &Path, track: &str, layout: &str, plot_dir: Option<&Path
 
     // oordeel
     if widths == Widths::None {
-        r.problems.push("geen baanbreedte (niet in fast_lane.ai, geen bruikbare side_l/side_r.csv): extra rijlijnen niet begrensd".into());
+        r.problems.push(t!("track.check.no_width").into());
     } else if widths == Widths::Csv {
-        r.notes.push("baanbreedte uit side_l/side_r.csv".into());
+        r.notes.push(t!("track.check.width_from_csv").into());
     }
     if mismatch_pct > 5.0 {
-        r.problems.push(format!("bochtstraal in fast_lane.ai wijkt op {mismatch_pct:.0}% van de ronde af van de vorm: AI kan onnodig remmen"));
+        r.problems.push(t!("track.check.radius_mismatch", pct = format!("{mismatch_pct:.0}")));
     }
     if !radius_known {
-        r.problems.push("geen bochtstralen in de spline (v-1 zonder radius?)".into());
+        r.problems.push(t!("track.check.no_radius").into());
     }
     if close_pct > 25.0 {
-        r.problems.push(format!(
-            "{CHECK_LANES} extra lijnen op {CHECK_SPACING} m liggen op {close_pct:.0}% van de ronde dichter dan {SIDE_GAP} m bij elkaar; aanbevolen: {rec_lanes} op {rec_spacing:.1} m ({rec_close_pct:.0}%)"
+        r.problems.push(t!(
+            "track.check.lanes_too_close",
+            lanes = CHECK_LANES,
+            spacing = CHECK_SPACING,
+            pct = format!("{close_pct:.0}"),
+            gap = SIDE_GAP,
+            rec_lanes = rec_lanes,
+            rec_spacing = format!("{rec_spacing:.1}"),
+            rec_pct = format!("{rec_close_pct:.0}"),
         ));
     }
     if !closed {
-        r.notes.push("punt-naar-punt (geen rondje)".into());
+        r.notes.push(t!("track.check.point_to_point").into());
     }
     if median_width > 0.0 && median_width < 7.0 {
-        r.notes.push(format!("smalle baan (mediaan {median_width:.1} m): liever 1 extra lijn"));
+        r.notes.push(t!("track.check.narrow", width = format!("{median_width:.1}")));
     }
     if spacing > 5.0 {
-        r.notes.push(format!("grove spline ({spacing:.1} m per punt)"));
+        r.notes.push(t!("track.check.coarse", spacing = format!("{spacing:.1}")));
     }
 
     if let Some(out) = plot_dir {
@@ -397,40 +404,47 @@ fn plot(pts: &[SplinePt], lanes: &[Vec<f32>], edges: bool, file: &Path, focus: O
 pub fn describe(r: &TrackReport) -> Vec<String> {
     let mut out = Vec::new();
     match &r.spline {
-        Err(e) => out.push(format!("Spline: {e}")),
+        Err(e) => out.push(t!("track.check.d_spline_err", e = e)),
         Ok(s) => {
-            out.push(format!(
-                "Spline: versie {}, {} punten ({:.1} m per punt), {:.2} km, {}",
-                s.version,
-                s.points,
-                s.spacing_m,
-                s.length_m / 1000.0,
-                if s.closed { "rondje" } else { "punt-naar-punt" }
+            out.push(t!(
+                "track.check.d_spline",
+                version = s.version,
+                points = s.points,
+                spacing = format!("{:.1}", s.spacing_m),
+                km = format!("{:.2}", s.length_m / 1000.0),
+                shape = if s.closed { t!("track.check.d_closed") } else { t!("track.check.d_point_to_point") },
             ));
+            let (median, min) = (format!("{:.1}", s.median_width_m), format!("{:.1}", s.min_width_m));
             out.push(match s.widths {
-                Widths::Spline => format!("Baanbreedte: uit fast_lane.ai, mediaan {:.1} m, smalst {:.1} m", s.median_width_m, s.min_width_m),
-                Widths::Csv => format!("Baanbreedte: uit side_l/side_r.csv, mediaan {:.1} m, smalst {:.1} m", s.median_width_m, s.min_width_m),
-                Widths::None => "Baanbreedte: onbekend".into(),
+                Widths::Spline => t!("track.check.d_width", source = "fast_lane.ai", median = median, min = min),
+                Widths::Csv => t!("track.check.d_width", source = "side_l/side_r.csv", median = median, min = min),
+                Widths::None => t!("track.check.d_width_unknown").into(),
             });
-            out.push(format!(
-                "Bochten: {} (waarvan {} krap < 30 m), langste recht stuk {:.0} m, straal wijkt af op {:.1}%",
-                s.corners, s.tight_corners, s.longest_straight_m, s.radius_mismatch_pct
+            out.push(t!(
+                "track.check.d_corners",
+                corners = s.corners,
+                tight = s.tight_corners,
+                straight = format!("{:.0}", s.longest_straight_m),
+                mismatch = format!("{:.1}", s.radius_mismatch_pct),
             ));
-            out.push(format!(
-                "Extra lijnen ({CHECK_LANES} op {CHECK_SPACING} m): {}; buurlijnen < {SIDE_GAP} m op {:.0}% van de ronde",
-                s.lanes.iter().map(|(o, p)| format!("{o:+.0} m {p:.0}% ingeschoven")).collect::<Vec<_>>().join(", "),
-                s.lanes_too_close_pct
+            out.push(t!(
+                "track.check.d_lanes",
+                lanes = CHECK_LANES,
+                spacing = CHECK_SPACING,
+                list = s.lanes.iter().map(|(o, p)| t!("track.check.d_lane", offset = format!("{o:+.0}"), pct = format!("{p:.0}"))).collect::<Vec<_>>().join(", "),
+                gap = SIDE_GAP,
+                pct = format!("{:.0}", s.lanes_too_close_pct),
             ));
-            out.push(format!(
-                "Aanbevolen voor deze baan: {} extra lijn(en) op {:.1} m (buurlijnen te dicht op {:.0}%), wisselduur {} s",
-                s.rec_lanes,
-                s.rec_spacing_m,
-                s.rec_close_pct,
-                s.rec_lane_change_s.iter().map(|t| format!("{t}")).collect::<Vec<_>>().join(" / ")
+            out.push(t!(
+                "track.check.d_recommended",
+                lanes = s.rec_lanes,
+                spacing = format!("{:.1}", s.rec_spacing_m),
+                pct = format!("{:.0}", s.rec_close_pct),
+                times = s.rec_lane_change_s.iter().map(|t| format!("{t}")).collect::<Vec<_>>().join(" / "),
             ));
         }
     }
-    out.push(format!("AI-hints: {}", r.hints.clone().unwrap_or_else(|| "geen ai_hints.ini".into())));
+    out.push(t!("track.check.d_hints", hints = r.hints.clone().unwrap_or_else(|| t!("track.check.d_no_hints").into())));
     out
 }
 

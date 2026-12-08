@@ -133,18 +133,18 @@ pub fn write_for_server(server: &Path, track_dir: &Path, layout: &str) -> Result
     // Altijd eerst het oude bestand weg: een fout of een baan zonder hints mag nooit oude hints achterlaten.
     let _ = std::fs::remove_file(&out);
     let Some(path) = first_file(track_dir, layout, "ai_hints.ini") else {
-        return Ok("geen hints voor deze baan (geen ai_hints.ini)".into());
+        return Ok(t!("track.hints.none_no_file").into());
     };
     let text = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     let hints = parse_ai_hints(&String::from_utf8_lossy(&text));
     if hints.is_empty() {
-        return Ok("geen hints voor deze baan (ai_hints.ini is leeg of onleesbaar)".into());
+        return Ok(t!("track.hints.none_empty").into());
     }
     let spline_path = ai_lanes::base_spline(&track_dir.join("ai"));
     let pts = ai_lanes::read_spline(&spline_path)?;
     let lines = to_lines(&hints, &pts);
     if lines.is_empty() {
-        return Ok(format!("geen bruikbare hints voor deze baan ({})", summary(&hints)));
+        return Ok(t!("track.hints.none_usable_for_track", summary = summary(&hints)));
     }
     let mut body = format!("# Gemaakt door de wrapper uit {} (niet met de hand aanpassen)\n", path.display());
     for l in &lines {
@@ -169,7 +169,7 @@ pub fn write_room_for_server(server: &Path, track_dir: &Path, layout: &str) -> R
     } else if fill_room_from_csv(&mut pts, track_dir, layout) {
         "side_l/side_r.csv"
     } else {
-        return Ok("geen baanbreedte bekend (zijpositie max 1 m)".into());
+        return Ok(t!("track.hints.no_width").into());
     };
     // Onze `room_right` ligt langs (tz, -tx): dat is de echte linkerkant (zie ai_lanes::SIDE_*_FIELD).
     // Zelfde voor de dwarshelling: die geldt langs (tz, -tx), dus naar de echte rechterkant is het min daarvan.
@@ -187,22 +187,23 @@ pub fn write_room_for_server(server: &Path, track_dir: &Path, layout: &str) -> R
     let sloped = slopes.iter().filter(|s| s.abs() > 0.001).count();
     Ok(if sloped > 0 {
         let max = slopes.iter().fold(0f32, |m, s| m.max(s.abs()));
-        format!("baanranden uit {source}, dwarshelling uit de wegdeknormaal (max {:.0} %)", max * 100.0)
+        t!("track.hints.edges_sloped", source = source, max = format!("{:.0}", max * 100.0))
     } else {
-        format!("baanranden uit {source}, geen dwarshelling bekend (vlak)")
+        t!("track.hints.edges_flat", source = source)
     })
 }
 
 pub fn summary(hints: &[RawHint]) -> String {
     if hints.is_empty() {
-        return "geen bruikbare hints".into();
+        return t!("track.hints.none_usable").into();
     }
     let speed = hints.iter().filter(|h| matches!(h.kind, Kind::Speed { .. })).count();
     let skipped = hints.iter().filter(|h| !usable(h)).count();
     let danger = hints.len() - speed - skipped;
-    let mut s = format!("{speed} snelheidshint(s), {danger} gevaarzone(s)");
+    let mut s = t!("track.hints.summary", speed = speed, danger = danger);
     if skipped > 0 {
-        s.push_str(&format!(", {skipped} gevaarzone(s) genegeerd (te breed of te zwak)"));
+        s.push_str(", ");
+        s.push_str(&t!("track.hints.skipped", n = skipped));
     }
     s
 }

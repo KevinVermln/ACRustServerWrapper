@@ -14,16 +14,16 @@ impl WrapperApp {
         let mut create = false;
         let mut pick = false;
         let mut wiz_car_pick: Option<CarPickTarget> = None;
-        egui::Window::new("Nieuwe server").open(&mut open).default_width(680.0).collapsible(false).show(ctx, |ui| {
+        egui::Window::new(t!("wiz.title")).id(egui::Id::new("wizard_window")).open(&mut open).default_width(680.0).collapsible(false).show(ctx, |ui| {
             egui::Grid::new("wizard_grid").num_columns(2).spacing([8.0, 8.0]).show(ui, |ui| {
-                ui.label("Naam:");
+                ui.label(t!("wiz.name"));
                 ui.text_edit_singleline(&mut wz.name);
                 ui.end_row();
 
-                ui.label("Hier komt de server:");
+                ui.label(t!("wiz.location"));
                 ui.horizontal(|ui| {
                     ui.add(egui::TextEdit::singleline(&mut wz.parent).desired_width(420.0));
-                    if ui.button("Bladeren…").clicked() {
+                    if ui.button(t!("common.browse")).clicked() {
                         if let Some(p) = rfd::FileDialog::new().pick_folder() {
                             wz.parent = p.to_string_lossy().to_string();
                         }
@@ -35,17 +35,17 @@ impl WrapperApp {
                 ui.label(RichText::new(format!("→ {}", target.display())).weak());
                 ui.end_row();
 
-                ui.label("Track:");
+                ui.label(t!("wiz.track"));
                 ui.vertical(|ui| {
                     let card = self.ac.card(&wz.track, &wz.layout);
                     track_summary(ui, card, &wz.track, &mut self.thumbs);
-                    if ui.button("🗺 Track kiezen…").clicked() {
+                    if ui.button(t!("srv.pick_track")).clicked() {
                         pick = true;
                     }
                 });
                 ui.end_row();
 
-                ui.label("Speler-slots:");
+                ui.label(t!("wiz.player_slots"));
                 ui.horizontal(|ui| {
                     ui.add(egui::DragValue::new(&mut wz.player_slots).clamp_range(0..=200));
                     if car_button(ui, &self.ac, &wz.player_model, 260.0).clicked() {
@@ -57,7 +57,7 @@ impl WrapperApp {
                 });
                 ui.end_row();
 
-                ui.label("AI-slots:");
+                ui.label(t!("wiz.ai_slots"));
                 ui.horizontal(|ui| {
                     ui.add(egui::DragValue::new(&mut wz.ai_slots).clamp_range(0..=200));
                     if car_button(ui, &self.ac, &wz.ai_model, 260.0).clicked() {
@@ -73,19 +73,19 @@ impl WrapperApp {
             if let Some(card) = self.ac.card(&wz.track, &wz.layout) {
                 let total = wz.player_slots + wz.ai_slots;
                 if let Some(p) = card.pitboxes.filter(|p| total > *p) {
-                    ui.colored_label(WARN, format!("⚠ {total} slots, maar deze layout heeft {p} pitboxen."));
+                    ui.colored_label(WARN, t!("wiz.too_many_slots", total = total, pits = p));
                 }
                 if wz.ai_slots > 0 && card.spline != SplineStatus::Ok {
-                    ui.colored_label(WARN, "⚠ Deze layout heeft geen bruikbare AI-spline; AI-verkeer werkt dan niet.");
+                    ui.colored_label(WARN, t!("wiz.no_spline"));
                 }
             }
             ui.add_space(4.0);
-            ui.label(RichText::new("Bij aanmaken: AssettoServer.exe + dll's + plugins worden gekopieerd, cfg/ wordt gegenereerd en track- en autodata komen uit je AC-installatie.").weak());
+            ui.label(RichText::new(t!("wiz.create_info")).weak());
             if let Some(e) = &wz.error {
                 ui.colored_label(Color32::from_rgb(230, 90, 90), e);
             }
             ui.add_space(4.0);
-            if ui.button(RichText::new("Server aanmaken").strong()).clicked() {
+            if ui.button(RichText::new(t!("wiz.create")).strong()).clicked() {
                 create = true;
             }
         });

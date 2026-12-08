@@ -32,6 +32,17 @@ pub(crate) enum Fix {
 impl Fix {
     pub(crate) fn label(self) -> &'static str {
         match self {
+            Fix::InstallPlugins => t!("val.fix.install_plugins"),
+            Fix::Sync => t!("val.fix.sync"),
+            Fix::IgnoreCarChecksums => t!("val.fix.ignore_checksums"),
+            Fix::MaxClientsToSlots => t!("val.fix.max_clients"),
+            Fix::EditTrackParams => t!("val.fix.edit_params"),
+        }
+    }
+
+    /// Vaste, niet-vertaalde naam (de oude NL-tekst) voor demo-markeringen.
+    pub(crate) fn id(self) -> &'static str {
+        match self {
             Fix::InstallPlugins => "Plugins installeren",
             Fix::Sync => "Content synchroniseren",
             Fix::IgnoreCarChecksums => "Checksums negeren",
@@ -64,66 +75,54 @@ fn validate_server(
     let template_ok = provision::is_valid_template(template);
 
     if !f.exe_path().is_file() && !template_ok {
-        e("AssettoServer.exe ontbreekt in de servermap en er is geen geldige bronmap ingesteld (Instellingen).".into());
+        e(t!("val.exe_missing_no_template").into());
     }
     if f.settings.track.is_empty() {
-        e("Geen track gekozen.".into());
+        e(t!("val.no_track").into());
     }
     if crate::server::strip_server_details_id(&f.settings.name).is_some() {
-        e("De servernaam eindigt op een CM server-details-ID (x:…). Haal dat weg; AssettoServer start daar niet mee.".into());
+        e(t!("val.name_details_id").into());
     } else if crate::server::assetto_reads_details_id(&f.settings.name) {
         let tail = &f.settings.name[f.settings.name.rfind("x:").unwrap_or(0)..];
-        e(format!(
-            "De servernaam eindigt op '{tail}'. AssettoServer leest dat als CM server-details-ID en start niet; pas de naam aan."
-        ));
+        e(t!("val.name_reads_as_id", tail = tail));
     }
     if f.settings.admin_password.trim().is_empty() {
-        e("Admin-wachtwoord is leeg; AssettoServer start dan niet. Vul het in op de tab Server.".into());
+        e(t!("val.admin_pw_empty").into());
     }
     if f.entries.is_empty() {
-        e("De entry list is leeg. Voeg minimaal één slot toe.".into());
+        e(t!("val.entry_list_empty").into());
     }
     if f.entries.len() as u32 > f.settings.max_clients {
         fixable.push(Issue {
             level: Level::Error,
-            msg: format!(
-                "Entry list heeft {} slots maar MAX_CLIENTS is {}.",
-                f.entries.len(),
-                f.settings.max_clients
-            ),
+            msg: t!("val.slots_over_max_clients", slots = f.entries.len(), max = f.settings.max_clients),
             fix: Some(Fix::MaxClientsToSlots),
         });
     }
     if f.entries.iter().any(|s| s.model.is_empty()) {
-        e("Er zijn slots zonder automodel.".into());
+        e(t!("val.slots_without_model").into());
     }
     let missing_plugins = crate::server::plugins::missing(f);
     if !missing_plugins.is_empty() {
         let all_in_template = missing_plugins.iter().all(|p| crate::server::plugins::is_installed(template, p));
-        let msg = format!(
-            "Ingeschakelde plugin(s) {} staan niet in plugins/ van de server; AssettoServer start dan niet.",
-            missing_plugins.join(", ")
-        );
+        let msg = t!("val.plugins_missing", plugins = missing_plugins.join(", "));
         if all_in_template {
             fixable.push(Issue { level: Level::Error, msg, fix: Some(Fix::InstallPlugins) });
         } else {
-            e(format!("{msg} Ze staan ook niet in de bronmap; zet ze uit op de tab Plugins."));
+            e(t!("val.plugins_missing_not_in_template", msg = msg));
         }
     }
     let outdated_plugins = crate::server::plugins::outdated(f, template);
     if !outdated_plugins.is_empty() {
         fixable.push(Issue {
             level: Level::Error,
-            msg: format!(
-                "Plugin(s) {} in de servermap zijn een oudere versie dan in de bronmap. De config past daar niet bij en de server start dan niet. 'Start' werkt ze automatisch bij.",
-                outdated_plugins.join(", ")
-            ),
+            msg: t!("val.plugins_outdated", plugins = outdated_plugins.join(", ")),
             fix: Some(Fix::InstallPlugins),
         });
     }
     if let Ok(ac_root) = PathBuf::from(ac_folder).canonicalize() {
         if folder.canonicalize().map(|p| p == ac_root).unwrap_or(false) {
-            e("De servermap is de AC-hoofdmap. Dat geeft Steam-dll-conflicten; kies een eigen map.".into());
+            e(t!("val.folder_is_ac_root").into());
         }
     }
     if f.ai.enable_ai && !f.settings.track.is_empty() && (!f.has_ai_spline() || f.ai_spline_stale()) {
@@ -134,14 +133,11 @@ fn validate_server(
         if layout_has {
             fixable.push(Issue {
                 level: Level::Error,
-                msg: format!(
-                    "De AI-spline van deze layout staat nog niet in {} (AssettoServer zoekt alleen daar).",
-                    f.ai_spline_dir().display()
-                ),
+                msg: t!("val.spline_not_synced", dir = f.ai_spline_dir().display()),
                 fix: Some(Fix::Sync),
             });
         } else {
-            e("AI staat aan, maar deze track/layout heeft geen fast_lane.ai(p). Kies een layout met 'AI ✔' of zet AI uit.".into());
+            e(t!("val.ai_no_spline").into());
         }
     }
     if !f.settings.track.is_empty()
@@ -156,23 +152,20 @@ fn validate_server(
         fixable.push(if can_suggest {
             Issue {
                 level: Level::Error,
-                msg: format!("Track params (coördinaten/tijdzone) voor '{name}' ontbreken nog in cfg/data_track_params.ini."),
+                msg: t!("val.params_missing", name = name),
                 fix: Some(Fix::Sync),
             }
         } else {
             Issue {
                 level: Level::Error,
-                msg: format!("'{name}' heeft geen geotags en geen bekend land in ui_track.json; track params moet je zelf invullen."),
+                msg: t!("val.params_unknown", name = name),
                 fix: Some(Fix::EditTrackParams),
             }
         });
     }
     let aip = f.ai_spline_dir().join("fast_lane.aip");
     if f.ai.enable_ai && aip.is_file() && !provision::is_valid_aip(&aip) {
-        e(format!(
-            "{} is geen geldig AIP-bestand; de server crasht daarop. Klik 'Content synchroniseren' om het uit te schakelen.",
-            aip.display()
-        ));
+        e(t!("val.aip_invalid", path = aip.display()));
     }
     if !f.ai.ignore_missing_car_checksums {
         let mut unpacked = Vec::new();
@@ -191,17 +184,14 @@ fn validate_server(
         if !unpacked.is_empty() {
             fixable.push(Issue {
                 level: Level::Error,
-                msg: format!(
-                    "Geen ingepakte data.acd voor {} (alleen een data-map). AssettoServer controleert bij het starten de data.acd van elke auto (anti-cheat) en weigert anders. Pak de auto in via Content Manager, of negeer checksums.",
-                    unpacked.join(", ")
-                ),
+                msg: t!("val.acd_unpacked", cars = unpacked.join(", ")),
                 fix: Some(Fix::IgnoreCarChecksums),
             });
         }
         if !not_synced.is_empty() {
             fixable.push(Issue {
                 level: Level::Error,
-                msg: format!("data.acd van {} staat nog niet in de servermap.", not_synced.join(", ")),
+                msg: t!("val.acd_not_synced", cars = not_synced.join(", ")),
                 fix: Some(Fix::Sync),
             });
         }
@@ -211,40 +201,37 @@ fn validate_server(
     let mut w = |msg: String| issues.push(Issue { level: Level::Warning, msg, fix: None });
     if dirty {
         for fix in &f.fixes {
-            w(format!("{fix} Klik 'Opslaan' of 'Start' om dit weg te schrijven."));
+            w(t!("val.load_fix", fix = fix));
         }
     }
     if !f.exe_path().is_file() && template_ok {
-        w("AssettoServer.exe ontbreekt nog. Die wordt bij 'Start' automatisch uit de bronmap gekopieerd.".into());
+        w(t!("val.exe_missing_template").into());
     }
     if !f.settings.track.is_empty() && !f.track_content_dir().is_dir() && !f.ai.enable_ai {
-        w("Track-content ontbreekt in de servermap (geen checksums). Klik 'Content synchroniseren'.".into());
+        w(t!("val.track_content_missing").into());
     }
     let ai_slots = f.entries.iter().filter(|s| s.ai != AiMode::None).count();
     if f.ai.enable_ai && ai_slots == 0 {
-        w("AI staat aan, maar geen enkel slot heeft AI=auto of AI=fixed.".into());
+        w(t!("val.ai_no_slots").into());
     }
     if !f.ai.enable_ai && ai_slots > 0 {
-        w(format!("{ai_slots} slots hebben een AI-modus, maar EnableAi staat uit."));
+        w(t!("val.ai_slots_but_disabled", n = ai_slots));
     }
     if f.ai.enable_ai && f.entries.iter().any(|s| s.ai == AiMode::Auto) && f.ai.max_player_count == 0 {
-        w("Slots met AI=auto zonder MaxPlayerCount: spelers kunnen dan alle AI-plekken innemen.".into());
+        w(t!("val.ai_auto_no_max_players").into());
     }
     if f.ai.enable_ai && f.ai.min_ai_safety_distance < 12.0 {
-        w("MinAiSafetyDistanceMeters lager dan 12 m geeft vaak botsingen tussen AI-auto's.".into());
+        w(t!("val.ai_safety_distance").into());
     }
     if f.settings.locked_entry_list && f.settings.pickup_mode {
-        w("Locked entry list hoort uit te staan in pickup mode.".into());
+        w(t!("val.locked_pickup").into());
     }
     if let Some(pits) = ac
         .card(track_folder_name(&f.settings.track), &f.settings.config_track)
         .and_then(|c| c.pitboxes)
     {
         if f.entries.len() as u32 > pits {
-            w(format!(
-                "{} slots, maar deze layout heeft {pits} pitboxen. Meer auto's dan pits geeft spawnproblemen.",
-                f.entries.len()
-            ));
+            w(t!("val.too_many_slots_for_pits", slots = f.entries.len(), pits = pits));
         }
     }
 
@@ -253,11 +240,11 @@ fn validate_server(
         let b = other.settings;
         let clash = a.tcp_port == b.tcp_port || a.udp_port == b.udp_port || a.http_port == b.http_port;
         if clash {
-            let msg = format!("Poorten overlappen met server '{}'.", other.name);
+            let msg = t!("val.port_clash", name = other.name);
             if other.running {
                 issues.push(Issue {
                     level: Level::Error,
-                    msg: format!("{msg} Die draait nu."),
+                    msg: t!("val.port_clash_running", msg = msg),
                     fix: None,
                 });
             } else {

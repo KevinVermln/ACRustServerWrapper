@@ -82,3 +82,1019 @@ share.dropbox_step2 = 2. Paste the code:
 share.dropbox_connect = Link
 share.dropbox_done = Dropbox linked
 share.other_services = Google Drive, MEGA or OneDrive: upload yourself and paste the share link per item; CM can download those links itself.
+
+# ---- c ----
+# Pre-start checks (validate.rs)
+val.fix.install_plugins = Install plugins
+val.fix.sync = Sync content
+val.fix.ignore_checksums = Ignore checksums
+val.fix.max_clients = MAX_CLIENTS = number of slots
+val.fix.edit_params = Fill in params
+val.exe_missing_no_template = AssettoServer.exe is missing from the server folder and no valid source folder is set (Settings).
+val.no_track = No track selected.
+val.name_details_id = The server name ends with a CM server details ID (x:…). Remove it; AssettoServer won't start with it.
+val.name_reads_as_id = The server name ends with '{tail}'. AssettoServer reads that as a CM server details ID and won't start; change the name.
+val.admin_pw_empty = Admin password is empty; AssettoServer won't start. Fill it in on the Server tab.
+val.entry_list_empty = The entry list is empty. Add at least one slot.
+val.slots_over_max_clients = Entry list has {slots} slots but MAX_CLIENTS is {max}.
+val.slots_without_model = Some slots have no car model.
+val.plugins_missing = Enabled plugin(s) {plugins} are not in the server's plugins/ folder; AssettoServer won't start.
+val.plugins_missing_not_in_template = {msg} They're not in the source folder either; disable them on the Plugins tab.
+val.plugins_outdated = Plugin(s) {plugins} in the server folder are older than in the source folder. The config doesn't match them and the server won't start. 'Start' updates them automatically.
+val.folder_is_ac_root = The server folder is the AC root folder. That causes Steam DLL conflicts; pick a separate folder.
+val.spline_not_synced = This layout's AI spline isn't in {dir} yet (AssettoServer only looks there).
+val.ai_no_spline = AI is on, but this track/layout has no fast_lane.ai(p). Pick a layout with 'AI ✔' or turn AI off.
+val.params_missing = Track params (coordinates/time zone) for '{name}' are still missing from cfg/data_track_params.ini.
+val.params_unknown = '{name}' has no geotags and no known country in ui_track.json; fill in the track params yourself.
+val.aip_invalid = {path} is not a valid AIP file; the server crashes on it. Click 'Sync content' to disable it.
+val.acd_unpacked = No packed data.acd for {cars} (only a data folder). AssettoServer checks every car's data.acd at startup (anti-cheat) and refuses otherwise. Pack the car in Content Manager, or ignore checksums.
+val.acd_not_synced = data.acd for {cars} is not in the server folder yet.
+val.load_fix = {fix} Click 'Save' or 'Start' to write this.
+val.exe_missing_template = AssettoServer.exe is still missing. 'Start' copies it from the source folder automatically.
+val.track_content_missing = Track content is missing from the server folder (no checksums). Click 'Sync content'.
+val.ai_no_slots = AI is on, but no slot has AI=auto or AI=fixed.
+val.ai_slots_but_disabled = {n} slots have an AI mode, but EnableAi is off.
+val.ai_auto_no_max_players = Slots with AI=auto without MaxPlayerCount: players can take all AI spots.
+val.ai_safety_distance = MinAiSafetyDistanceMeters below 12 m often causes collisions between AI cars.
+val.locked_pickup = Locked entry list should be off in pickup mode.
+val.too_many_slots_for_pits = {slots} slots, but this layout has {pits} pit boxes. More cars than pits causes spawn problems.
+val.port_clash = Ports overlap with server '{name}'.
+val.port_clash_running = {msg} It's running now.
+
+# Central panel (central.rs)
+central.empty_hint = Create a new server on the left or add an existing server folder.
+central.tab.ai = AI traffic
+central.tab.advanced = Advanced
+central.remove.title = Remove server from list?
+central.remove.body = '{name}' will be removed from the wrapper.
+central.remove.files_stay = The files in the server folder stay where they are.
+central.remove.confirm = Remove from list
+central.online = ● Online · {min}m {sec}s
+central.stopped = Stopped
+central.unsaved = Unsaved
+central.list_name = Name in list
+central.stop = ⏹  Stop server
+central.start = ▶  Start server
+central.save = 💾 Save
+central.save_dirty = 💾 Save *
+central.save_hover = Writes cfg/ and copies missing content
+central.reload = ↻ Reload
+central.reload_hover = Re-read cfg/ (changes are lost)
+central.sync = 📦 Sync content
+central.sync_hover = Copies track and car data from your AC install
+central.install_exe = ⬇ Install/update exe
+central.install_exe_hover = Copies AssettoServer.exe, DLLs and plugins from the source folder
+central.open_folder = 📁 Open folder
+central.remove_btn = 🗑 Remove
+central.invite = Invite link
+central.copy = 📋 Copy
+central.invite_copied = Invite link copied
+central.invite_password = server has a password; share it separately
+central.invite_pending = appears once the server is online…
+
+# Server folder setup (provision.rs)
+prov.no_exe_in_template = No {exe} found in source folder {dir}
+prov.same_dir = Source folder and server folder are the same folder
+prov.cannot_create = Can't create {path}: {err}
+prov.cannot_replace = Can't replace {path}: {err}
+prov.cannot_read = Can't read {path}: {err}
+prov.copy_failed = Copying {path} failed: {err}
+prov.no_content_dir = No content folder in {dir}
+prov.track_not_found = Track '{name}' not found in {dir}
+prov.car_not_found = Car '{model}' not found in the AC install
+prov.car_no_acd = Car '{model}' has no data.acd. Turn on 'Ignore MissingCarChecksums' or pack the car with CM.
+prov.layout_spline_copied = AI spline of layout '{layout}' copied to {dir} (this AssettoServer version only looks there).
+prov.aip_disabled = {path} is not a valid AIP file and has been disabled; fast_lane.ai is used instead.
+prov.link.no_sample = No file found in the AC install to test with. Check the Assetto Corsa folder.
+prov.link.ok = {label}: hardlinks work ({dir})
+prov.link.fail = {label}: {why} ({dir}). Files are copied there instead.
+prov.link.other_drive = different drive than the AC install; hardlinks only work within one drive
+prov.link.unsupported = this drive doesn't support hardlinks (e.g. FAT32/exFAT or a network drive)
+prov.link.no_write = no write permission in this folder
+
+# Actions and status messages (actions.rs, mod.rs, process.rs)
+act.reloaded = Config reloaded
+act.stopped = Server stopped
+act.started = Server started
+act.start_failed = Start failed: {err}
+act.not_started = Not started: {errors}
+act.config_not_loaded = Config not loaded
+act.saved = Config saved to cfg/
+act.no_ac_folder = No valid Assetto Corsa folder set (Settings).
+act.plugin_files = {plugin} ({n} files)
+act.plugins_updated = Plugins updated: {list}
+act.fill_params = Fill in the track params under 'Track' and click 'Save params'.
+act.sync.fallback = , {n} copied (hardlink failed)
+act.sync.linked = {copied} files updated: {linked} as hardlink ({mb} MB without extra disk space){fallback}
+act.sync.copied = {n} files copied
+act.sync.done = Saved. Content updated ({how}).
+act.sync.done_warnings = Content updated ({how}), with warnings: {warnings}
+act.binaries_installed = AssettoServer.exe and {n} files installed
+act.already_listed = This folder is already in the list
+act.no_server_cfg = No cfg/server_cfg.ini found in this folder
+act.existing_added = Existing server added
+act.wizard.default_name = New server
+act.wizard.no_name = Give the server a name
+act.wizard.no_parent = Choose where the server should go
+act.wizard.no_track = Pick a track
+act.wizard.no_slots = Add at least one slot
+act.wizard.no_model = Pick a car model
+act.wizard.no_template = No valid source folder with AssettoServer.exe (Settings)
+act.wizard.exists = There's already a server in {dir}
+act.scan_failed = Reading the AC install failed.
+act.loading.ac_folder = AC install: {dir}  ·  {secs} s
+act.loading.not_set = not set
+act.log.stopped_by_user = --- Server stopped by user ---
+act.log.server_exited = --- Server stopped ({status}) ---
+act.log.spawned = > {exe} (working dir: {dir})
+act.log.plugins_updated = [setup] plugins updated: {list}
+act.log.binaries_copied = [setup] {n} server files copied from {dir}
+act.log.hints_failed = [hints] not created: {err}
+act.log.room_ok = [side position] {msg}
+act.log.room_failed = [side position] no track edges: {err}
+act.log.no_public_ip = [content] {err}; set a fixed address in Settings → Content sharing.
+act.log.downloads_ready = [content] {n} download(s) available via {base}/… (TCP port {port} must be open)
+
+# ---- d ----
+# Server tab (main settings)
+srv.general = General
+srv.name = Server name:
+srv.capacity = Capacity:
+srv.capacity_entries = entry list: {slots} slots
+srv.capacity_pits = · track: {pits} pits
+srv.password = Password:
+srv.password_hint = empty = open server
+srv.admin_password = Admin password:
+srv.generate = Generate
+srv.public = Public (visible in the lobby)
+srv.network = Network
+srv.udp_port = UDP port:
+srv.tcp_port = TCP port:
+srv.http_port = HTTP port:
+srv.http_port_hover = Also used for direct content downloads
+srv.cars = Cars
+srv.no_cars = No cars yet; add them on the Entry list tab.
+srv.track = Track
+srv.pick_track = 🗺 Choose track…
+srv.manual = Manual:
+srv.manual_track_hint = track (or csp/…)
+srv.csp_required = CSP required to join
+srv.csp_required_hover = Sets the track as csp/<version>/../<track>; players without CSP (or with an older one) cannot join
+srv.csp_min_version = Minimum version:
+srv.csp_min_version_hover = CSP build number, e.g. 2144 = 0.1.79
+srv.welcome_card = Welcome message and description
+srv.welcome = Welcome message (shown after joining):
+srv.welcome_hint = Welcome! Rules: …
+srv.description = Description in Content Manager (BB codes and emoji allowed):
+srv.description_hover = ServerDescription in extra_cfg.yml; EnableServerDetails must be on
+srv.description_hint = E.g. [b]Mettet[/b] with AI traffic, open to everyone
+
+# Track params
+srv.params.label = Track params:
+srv.params.saved_in_server = saved in server
+srv.params.from_geotags = suggested from geotags
+srv.params.by_country = estimated by country
+srv.params.missing = missing
+srv.params.purpose = sets sun position and time zone
+srv.params.timezone = Time zone
+srv.params.timezone_hint = e.g. Asia/Tokyo
+srv.params.save = Save params
+srv.params.saved = Saved to cfg/data_track_params.ini
+
+# Server config: AI mode, fixes and errors
+srv.ai_mode.none = none (player)
+srv.ai_mode.auto = auto (AI until a player joins)
+srv.ai_mode.fixed = fixed (always AI)
+srv.fix.details_id = Removed server details ID from the name: '{old}' → '{new}' (AssettoServer won't start with it).
+srv.fix.admin_password = ADMIN_PASSWORD was empty; a random password has been filled in.
+srv.err.read = Cannot read {path}: {err}
+srv.err.write = Cannot write {path}: {err}
+srv.err.mkdir_cfg = Cannot create cfg folder: {err}
+
+# CM forms: sub tabs
+form.tab.rules = Rules
+form.tab.conditions = Conditions
+form.tab.sessions = Sessions
+form.tab.other = Other
+form.tab.content = Content sharing
+
+# CM forms: general
+form.off = Off
+form.laps_unit = laps
+form.assist.denied = Not allowed
+form.assist.factory = Factory setting
+form.assist.forced = Forced on
+
+# CM forms: Rules
+form.rules.assists = Assists
+form.rules.tc = Traction control:
+form.rules.stability = Stability control
+form.rules.autoclutch = Automatic clutch
+form.rules.tyre_blankets = Tyre blankets
+form.rules.virtual_mirror = Force virtual mirror
+form.rules.voting = Voting and bans
+form.rules.kick_quorum = Kick quorum:
+form.rules.kick_quorum_hover = KICK_QUORUM: percentage of votes needed to kick someone
+form.rules.voting_quorum = Session quorum:
+form.rules.voting_quorum_hover = VOTING_QUORUM: percentage to restart/skip a session
+form.rules.vote_duration = Vote duration:
+form.rules.vote_duration_hover = VOTE_DURATION in seconds
+form.rules.after_kick = After a kick:
+form.rules.kick_rejoin = Can rejoin right away
+form.rules.kick_until_restart = Banned until restart
+form.rules.kick_blacklist = Permanently blacklisted
+form.rules.max_contacts = Max. contacts per km:
+form.rules.max_contacts_hover = MAX_CONTACTS_PER_KM; Off = no limit
+form.rules.realism = Realism
+form.rules.fuel_rate = Fuel rate:
+form.rules.damage = Damage:
+form.rules.tyre_wear = Tyre wear:
+form.rules.tyres_out = Tyres off track:
+form.rules.tyres_out_hover = ALLOWED_TYRES_OUT: how many wheels may be outside the lines before it counts as a cut
+form.rules.no_penalty = No penalty
+form.rules.n_tyres = {n} tyres
+form.rules.max_ballast = Max. ballast:
+form.rules.jump_start = Jump start:
+form.rules.start_locked = Car locked until the start
+form.rules.start_teleport = Back to the pits
+form.rules.start_drive_through = Drive-through
+form.rules.no_gas_penalty = No gas penalty after a cut
+
+# CM forms: Conditions
+form.cond.time = Time
+form.cond.time_of_day = Time of day:
+form.cond.time_of_day_hover = SUN_ANGLE, converted to a clock
+form.cond.time_mult = Time multiplier:
+form.cond.dynamic_track = Dynamic track
+form.cond.dynamic_track_toggle = Grip builds up while driving
+form.cond.session_start = Start value:
+form.cond.session_start_hover = SESSION_START: grip at the start of the session
+form.cond.randomness = Randomness:
+form.cond.transfer = Transferred:
+form.cond.transfer_hover = SESSION_TRANSFER: how much grip carries over to the next session
+form.cond.lap_gain = Laps per improvement:
+form.cond.weather = Weather
+form.cond.weather_intro = Each session randomly gets one of these weather types. Road temperature is added on top of the air temperature.
+form.cond.weather_remove = Remove weather type
+form.cond.weather_add = ＋ Weather type
+form.cond.ambient = Air:
+form.cond.road = Road +:
+form.cond.road_hover = Total on the road: {total} °C
+form.cond.wind_min = Wind min:
+form.cond.wind_max = Wind max:
+form.cond.wind_direction = Direction:
+form.cond.kmh_unit = km/h
+
+# CM forms: Sessions
+form.sess.general = General
+form.sess.locked_entry_list = Locked entry list (known GUIDs only)
+form.sess.loop_mode = Loop mode (repeat sessions)
+form.sess.booking_pickup_warning = ⚠ Booking does not work together with pickup mode.
+form.sess.duration = Duration:
+form.sess.duration_hover = TIME in minutes
+form.sess.can_join = Players can join
+form.sess.qualify = Qualifying
+form.sess.qualify_limit = Qualifying limit:
+form.sess.qualify_limit_hover = QUALIFY_MAX_WAIT_PERC: how long players may finish their lap after the time is up
+
+# CM forms: Race
+form.race.limited_by = Limited by:
+form.race.limited_by_hover = LAPS or TIME
+form.race.laps = Laps
+form.race.time = Time
+form.race.duration = Race duration:
+form.race.extra_lap = Extra lap after the time
+form.race.lap_count = Number of laps:
+form.race.wait_time = Wait time before the start:
+form.race.wait_time_hover = WAIT_TIME in seconds
+form.race.over_time = Over time after the winner:
+form.race.over_time_hover = RACE_OVER_TIME in seconds
+form.race.result_screen = Result screen:
+form.race.result_screen_hover = RESULT_SCREEN_TIME in seconds
+form.race.joining = Joining:
+form.race.closed = Closed
+form.race.open = Open
+form.race.close_at_start = Close at the start
+form.race.mandatory_pit = Mandatory pit stop
+form.race.pit_window_start = Pit window from lap:
+form.race.pit_window_end = Pit window until lap:
+form.race.reversed_grid = Reversed grid:
+form.race.reversed_grid_hover = REVERSED_GRID_RACE_POSITIONS: 0 = off, -1 = whole field, n = reverse top n (second race)
+form.race.whole_field = Whole field
+form.race.top_n = Top {n}
+
+# CM forms: Other
+form.other.tyres = Tyres
+form.other.legal_tyres = Allowed tyres:
+form.other.legal_tyres_hover = LEGAL_TYRES: short names separated by ';', e.g. SM;SS. Empty = all.
+form.other.legal_tyres_hint = empty = all tyres allowed (e.g. SM;SS)
+form.net.title = Network
+form.net.packets = Packets:
+form.net.packets_hover = CLIENT_SEND_INTERVAL_HZ: updates per second to players
+form.net.threads = Threads:
+form.other.plugin = Server plugin (UDP)
+form.other.plugin_intro = For external tools such as stracker or a timing app. Leave empty if you don't use one.
+form.other.address = Address:
+form.other.address_hover = UDP_PLUGIN_ADDRESS, e.g. 127.0.0.1:12000
+form.other.local_port = Local port:
+
+# Small UI parts
+wid.acd_ok_hover = Packed data.acd present; anti-cheat checksums work.
+wid.acd_missing_hover = No packed data.acd (only a data folder). AssettoServer will then only start with 'Ignore checksums'. You can pack it in Content Manager.
+wid.spline_ok_hover = fast_lane AI spline present
+wid.spline_invalid = AI ✖ (.aip broken)
+wid.spline_invalid_hover = Only an invalid fast_lane.aip; AI traffic won't work
+wid.spline_missing_hover = No fast_lane.ai(p); AI traffic won't work
+wid.params_geotags_hover = Coordinates from the geotags in ui_track.json
+wid.params_country_hover = No geotags; coordinates and time zone are estimated from the country
+wid.params_none_hover = No geotags and no known country; you need to fill in the params yourself
+wid.pits = {n} pits
+wid.pits_hover = Number of pit boxes: maximum number of slots
+wid.no_preview = no preview
+wid.loading = loading…
+wid.no_track = No track chosen yet
+wid.track_not_found = Not found in the AC installation
+wid.choose_car = Choose a car…
+wid.choose_car_hover = Choose a car from tiles
+wid.change_car_hover = {model}\nClick to choose a different car
+wid.no_skin = (no skin)
+
+# Log tab
+wid.log.clear = Clear log
+wid.log.copy = Copy
+
+# New server wizard
+wiz.title = New server
+wiz.name = Name:
+wiz.location = Server location:
+wiz.track = Track:
+wiz.player_slots = Player slots:
+wiz.ai_slots = AI slots:
+wiz.too_many_slots = ⚠ {total} slots, but this layout has {pits} pit boxes.
+wiz.no_spline = ⚠ This layout has no usable AI spline; AI traffic won't work.
+wiz.create_info = On create: AssettoServer.exe + DLLs + plugins are copied, cfg/ is generated and track and car data come from your AC installation.
+wiz.create = Create server
+
+# ---- e ----
+# Entry list, car picker, track picker, AI tab and checks (prefixes entry., car., track., ai.)
+
+# Entry list
+entry.add_slots = Add slots
+entry.n_cars_chosen = 🚗  {n} cars selected
+entry.add_n_slots = ➕ Add ({total} slots)
+entry.add = ➕ Add
+entry.per_car_hint = {n} × each selected car. Click the cars button to change the selection.
+entry.n_slots = {n} slots
+entry.n_players = {n} player
+entry.n_fixed = {n} fixed
+entry.n_auto = {n} auto
+entry.max_clients_to_slots = MAX_CLIENTS = number of slots
+entry.view_table = ☰ Table
+entry.view_tiles = ▦ Tiles
+entry.select = Select:
+entry.select_all = All
+entry.select_none = None
+entry.select_players = Players
+entry.select_no_acd = Without data.acd
+entry.select_invert = Invert
+entry.n_selected = {k} selected
+entry.other_car = 🚗 Change car
+entry.spread_skins = 🎨 Spread skins
+entry.spread_skins_hover = Give each selected car a different skin
+entry.duplicate_btn = 📋 Duplicate
+entry.delete_n = 🗑 Delete ({k})
+entry.select_hint = Tick slots (or click a preview) to change or delete them all at once.
+entry.col_car = Car
+entry.col_ballast = Ballast
+entry.col_restrictor = Restr.
+entry.col_driver = Driver
+entry.col_team = Team
+entry.no_slots = No slots yet. Use 'Add slots' above.
+entry.move_up = Move up
+entry.move_down = Move down
+entry.duplicate = Duplicate
+entry.delete = Delete
+entry.tile_player = player
+entry.tile_ai_auto = AI auto
+entry.tile_ai_fixed = AI fixed
+entry.acd_ok_hover = Packed data.acd present
+entry.acd_missing_hover = No packed data.acd; only starts with 'Ignore checksums'.
+
+# Car picker
+car.facet_class = Class
+car.facet_source = DLC / source
+car.facet_brand = Brand
+car.facet_country = Country
+car.facet_tags = Tags
+car.unknown = (unknown)
+car.filters = Filters:
+car.search_hint_short = search…
+car.clear = Clear
+car.tags_all_hint = car must have all selected tags
+car.clear_all_filters = Clear all filters
+car.remove_filter = Remove filter
+car.n_skins = {n} skins
+car.title_multi = Choose cars (multiple allowed)
+car.title_row = Choose car for CAR_{row}
+car.title_selection = Choose car for {n} selected slots
+car.title = Choose car
+car.search = Search:
+car.search_hint = name, folder, brand, class or tag
+car.only_acd = Only with data.acd
+car.n_cars = {n} cars
+car.n_chosen = {n} selected
+car.pick_visible = Select all shown
+car.pick_visible_hover = Adds every car currently shown by search and filters
+car.unpick_visible = Deselect all shown
+car.clear_choice = Clear selection
+car.done = Done ({n})
+car.multi_hint = Click tiles to toggle them. Each selected car gets the number of slots from 'Add slots'.
+car.source_base_game = Base game
+car.scan_cars = Reading cars
+
+# Car check (RubberbandPlugin)
+car.check.no_ui_json = no ui/ui_car.json
+car.check.power_odd = power {power} hp looks wrong
+car.check.power_missing = power missing (uses an average car)
+car.check.weight_missing = weight missing (uses an average car)
+car.check.weight_odd = weight {weight} kg looks wrong
+car.check.pw_odd = hp/kg {pw} outside 0.03..1.5 (will be clamped)
+car.check.top_missing = top speed missing (will be estimated)
+car.check.top_odd = top speed {top} km/h looks wrong
+car.check.no_acd_no_dir = no data.acd and no data folder
+car.check.no_acd = no data.acd (only a data folder): checksum not possible
+car.check.no_collider = no collider.kn5
+
+# Track picker
+track.title = Choose track
+track.search = Search:
+track.search_hint = name, folder or country
+track.only_ai = Only with AI spline
+track.legend = Legend:
+track.legend_ai = fast_lane found
+track.legend_geotags = geotags
+track.legend_country = estimated from country
+track.legend_missing = missing
+track.location = Location
+track.pin_n_tracks = {place} · {n} tracks
+track.pin_estimated = Location estimated from the country (no geotags)
+track.pin_n_layouts = {n} layouts
+track.pin_n_layouts_ai = {n} layouts, with AI spline
+track.show_globe = 🌍 Show globe
+track.map_filter = Filter: {tracks}
+track.clear_map_filter = ✕ Clear map filter
+track.map_title = Search the map
+track.map_help = Drag to rotate, scroll to zoom and click a pin to show the tracks at that spot. Green = at least one layout with an AI spline. Searching turns the globe to the first match.
+track.map_counts = {places} locations, {tracks} tracks with coordinates
+track.n_layouts = {n} layouts
+track.scan_folders = Reading the AC install folders
+track.scan_tracks = Reading tracks
+
+# Track check
+track.check.aip_present = fast_lane.aip present: AssettoServer then ignores extra lanes
+track.check.only_aip = only fast_lane.aip
+track.check.no_ai = no fast_lane.ai
+track.check.too_short = spline too short ({n} points)
+track.check.no_width = no track width (not in fast_lane.ai, no usable side_l/side_r.csv): extra lanes not limited
+track.check.width_from_csv = track width from side_l/side_r.csv
+track.check.radius_mismatch = corner radius in fast_lane.ai differs from the shape on {pct}% of the lap: AI may brake needlessly
+track.check.no_radius = no corner radii in the spline (v-1 without radius?)
+track.check.lanes_too_close = {lanes} extra lanes at {spacing} m are closer than {gap} m to each other on {pct}% of the lap; recommended: {rec_lanes} at {rec_spacing} m ({rec_pct}%)
+track.check.point_to_point = point to point (not a loop)
+track.check.narrow = narrow track (median {width} m): better use 1 extra lane
+track.check.coarse = coarse spline ({spacing} m per point)
+track.check.d_spline_err = Spline: {e}
+track.check.d_spline = Spline: version {version}, {points} points ({spacing} m per point), {km} km, {shape}
+track.check.d_closed = loop
+track.check.d_point_to_point = point to point
+track.check.d_width = Track width: from {source}, median {median} m, narrowest {min} m
+track.check.d_width_unknown = Track width: unknown
+track.check.d_corners = Corners: {corners} ({tight} tight < 30 m), longest straight {straight} m, radius differs on {mismatch}%
+track.check.d_lanes = Extra lanes ({lanes} at {spacing} m): {list}; neighbouring lanes < {gap} m on {pct}% of the lap
+track.check.d_lane = {offset} m {pct}% pulled in
+track.check.d_recommended = Recommended for this track: {lanes} extra lane(s) at {spacing} m (lanes too close on {pct}%), lane change time {times} s
+track.check.d_hints = AI hints: {hints}
+track.check.d_no_hints = no ai_hints.ini
+
+# Hints and track edges for the plugin
+track.hints.none_no_file = no hints for this track (no ai_hints.ini)
+track.hints.none_empty = no hints for this track (ai_hints.ini is empty or unreadable)
+track.hints.none_usable_for_track = no usable hints for this track ({summary})
+track.hints.no_width = no track width known (side position max 1 m)
+track.hints.edges_sloped = track edges from {source}, camber from the road surface normal (max {max} %)
+track.hints.edges_flat = track edges from {source}, no camber known (flat)
+track.hints.none_usable = no usable hints
+track.hints.summary = {speed} speed hint(s), {danger} danger zone(s)
+track.hints.skipped = {n} danger zone(s) ignored (too wide or too weak)
+
+# Track params
+track.params.from_geotags = from the geotags
+track.params.from_country = estimated from the country (adjust on the Server tab if you know the exact spot)
+track.params.added = Track params for '{name}' added {how}: {lat}, {lon}, {tz}
+track.params.none = '{name}' has no geotags and no known country in ui_track.json. Fill in the track params on the Server tab.
+track.params.write_failed = Cannot write {path}: {e}
+
+# AI tab
+ai.preset = Driving preset:
+ai.preset_traffic = 🚗 Traffic (default)
+ai.preset_traffic_hover = Resets speed, cornering, distances and spawning to the AssettoServer defaults
+ai.preset_race = 🏁 Race-like
+ai.preset_race_hover = Faster (160 km/h), quicker through corners, brakes later and harder, accelerates faster, spawns closer ahead of you and stays nearby longer. Fine-tune on the Advanced tab.
+ai.note_traffic = Note: AssettoServer AI is traffic on the spline. Real rubber banding (AI matching the player's speed) is not possible with settings; that needs a custom server plugin.
+ai.enable = Enable AI traffic (EnableAi)
+ai.spline_found = ✔ AI spline found in {dir}
+ai.spline_missing = ⚠ No fast_lane.ai(p) in {dir}
+ai.slots_help = Which slots are AI is set on the Entry list tab:\n• fixed: always AI, players cannot pick this slot\n• auto: AI while no player is in it (then use MaxPlayerCount)\n• none: players only\nMore slots in the entry list means busier traffic.
+ai.max_player_count_hover = Soft player limit; keeps auto slots free for AI. 0 = off.
+ai.per_player = AI per player:
+ai.max_total = Max AI total:
+ai.safety_distance = Distance between AI (min / max m):
+ai.max_speed = Max speed (km/h):
+ai.right_lane_offset = Extra speed right lane:
+ai.traffic_density = Traffic density:
+ai.name_prefix = AI name prefix:
+ai.options = Options:
+ai.two_way = Two-way traffic
+ai.hide_ai = Hide AI on minimap/nametags
+ai.ignore_checksums = Ignore missing data.acd (less anti-cheat)
+ai.ignore_track_params = Ignore missing track params
+
+# ---- rb ----
+# Rubberband AI (tab) and AI character, English
+
+rb.cat.race = Race car
+rb.cat.street = Street car
+rb.cat.drift = Drift car
+rb.cat.vintage = Classic
+rb.diff.easy = Easy
+rb.diff.medium = Medium
+rb.diff.hard = Hard
+rb.diff.expert = Expert
+rb.diff.impossible = Impossible
+rb.diff.custom = Custom
+rb.diff.explain_easy = AI drives calmer than you and waits for you. Easy to overtake, even in a slightly slower car.
+rb.diff.explain_medium = AI drives just below your pace. In an equal car you can overtake them with good driving.
+rb.diff.explain_hard = AI is a bit faster than you and brakes later. Overtaking takes a clean lap.
+rb.diff.explain_expert = AI is clearly faster, barely waits and hunts you down when you lead.
+rb.diff.explain_impossible = AI never waits and drives above the realistic maximum. Keeping up is practically impossible.
+rb.diff.explain_custom = Set everything yourself.
+rb.profile.track_day = Track day
+rb.profile.race = Race
+rb.profile.hotlap = Hotlap
+rb.profile.explain_track_day = Relaxed driving with others on track: Easy, low aggression, AI makes plenty of room when you are faster, spawns at 150 m.
+rb.profile.explain_race = Battle for positions: Medium, normal rubber band, character differences, slipstream, overtaking and mistakes. No blue flag.
+rb.profile.explain_hotlap = You set lap times, AI is scenery: AI always backs off for players behind, moves aside, makes no mistakes and spawns far away (300 m).
+rb.experimental = experimental
+rb.mode.title = Mode
+rb.mode.free_roam = Free roam (traffic)
+rb.mode.race = Race (rubber band)
+rb.mode.plugin_installed = RubberbandPlugin installed ({n} files)
+rb.mode.free_roam_explain = AI traffic the way AssettoServer does it by default. The plugin is off; your own traffic settings (AI traffic tab) apply.
+rb.mode.race_explain = Plugin on + race AiParams (faster, later braking, spawning closer to you). AI adapts its pace to the players. Switching back to free roam restores your old traffic settings.
+rb.mode.badge_installed = plugin installed
+rb.mode.badge_not_installed = plugin not yet in server folder
+rb.mode.badge_ai_off = AI traffic is off (AI traffic tab)
+rb.profile.title = Profile
+rb.profile.active = active
+rb.profile.modified = modified
+rb.profile.custom_explain = Custom combination. Pick a profile to set difficulty, drivers, blue flag, mistakes, overtaking and spawn distance in one go.
+rb.diff.title = Difficulty
+rb.diff.sharpness = sharpness
+rb.diff.sharpness_hover = Turns every level up (or down): faster, more catch-up boost, later braking, quicker through corners, more aggressive and fewer mistakes. +100 % is roughly one level higher.
+rb.diff.tempo_summary = Pace {skill}% of your pace (equal car) · up to +{boost}% when AI is behind · up to -{slow}% when AI is ahead · follows your speed {blend}% · corners ×{corner} · acceleration ×{accel} · braking ×{brake}
+rb.custom.skill = Pace vs player
+rb.custom.boost = Max faster (AI behind)
+rb.custom.slowdown = Max slower (AI ahead)
+rb.custom.blend = Follows player speed
+rb.custom.cornering = Corner speed ×
+rb.custom.accel = Acceleration ×
+rb.custom.braking = Braking ×
+rb.chase.title = Pressure after overtake
+rb.chase.enable = AI you just overtook chases you down hard
+rb.chase.seconds = keep it up for
+rb.chase.boost = extra catch-up boost
+rb.chase.corner = faster through corners
+rb.chase.gap = gives up at a gap of
+rb.chase.explain = Overtake an AI and it sticks to your bumper: a bit faster than you while there is a gap, later braking, quicker through corners and more eager to attack. That keeps the pressure on, so you have to stay mistake free. Within 80 m it keeps going; once the gap grows to the set distance, it gives up.
+rb.drivers.title = Drivers
+rb.drivers.global_badge = applies to all servers
+rb.drivers.global_note = AI character is stored in the wrapper, the rest of this tab per server.
+rb.drivers.spread = difference between drivers
+rb.drivers.spread_none = everyone equal
+rb.drivers.aggression = aggression ×
+rb.drivers.types = Driver types (late braker, smooth, cautious, aggressive)
+rb.drivers.explain = Every AI gets its own pace (±{spread}%), aggression (average {aggr}) and caution (average {caution}) when it spawns, plus the character of its car below. Aggressive: brakes less for you, backs off later when leading and overtakes sooner. Cautious: looks wider and further ahead and makes fewer mistakes.
+rb.drivers.per_category = Per car type
+rb.col.kind = Type
+rb.col.aggression = Aggression
+rb.col.caution = Caution
+rb.col.pace = Pace
+rb.drivers.reset_categories = Default values per type
+rb.drivers.per_car = Per car on this server
+rb.col.car = Car
+rb.col.own_character = Own character
+rb.drivers.own_hover = Off = follows the car type
+rb.drivers.per_car_note = Type comes from ui_car.json (tags/class). A car's own character applies on every server with that car. Pace adds to the difficulty.
+rb.spawn.title = Spawning
+rb.spawn.distance = AI appears this many meters ahead of you
+rb.spawn.per_player = AI cars per player
+rb.spawn.per_player_hover = AiPerPlayerTargetCount: the number of AI cars AssettoServer tries to keep around each player. 5 to 10 gives a full track without it getting crowded.
+rb.spawn.ai_slots = {ai_slots} AI slots in the entry list
+rb.spawn.overbooking = More AI per player than AI slots: AssettoServer then lets several AI cars share one slot (overbooking). That works, but those cars are the same model. Add AI slots for more variety.
+rb.spawn.behind = AI behind you disappears after
+rb.spawn.behind_hover = You won't come back to what's behind you, so AI there can go sooner. That brings new cars ahead of you faster. A few cars behind you do stay, so they can still pass you back.
+rb.spawn.behind_default = Default ({m} m)
+rb.spawn.old_round = This server still uses a round zone (as far ahead as behind you). Move the slider or click Default to clean up behind you sooner.
+rb.spawn.zone = Zone where AI keeps existing: {ahead} m ahead of you and {behind} m behind you (PlayerRadiusMeters {radius} with PlayerPositionOffsetMeters {offset} in your driving direction).
+rb.spawn.points = Sets MinSpawnDistancePoints {min} / MaxSpawnDistancePoints {max} / SpawnSafetyDistanceToPlayerMeters {safety} (spline: {spacing} m per point{estimated}). Default traffic only spawns after 100–400 points and 150 m.
+rb.spawn.estimated = , estimated: no fast_lane.ai found
+rb.aware.title = Watching the player
+rb.aware.enable = AI brakes for players beside and diagonally ahead of it
+rb.aware.width = width left/right
+rb.aware.lookahead = look ahead
+rb.aware.explain = AssettoServer only sees a player in a narrow cone straight ahead (±14°). Take the inside line and the AI drives into you. This zone looks wider and accounts for closing speed; the AI then brakes straight down to your speed. Moving aside only works with extra lanes (blue flag below).
+rb.yield.title = Blue flag
+rb.yield.enable = AI makes way for faster players from behind
+rb.yield.distance = from distance behind the AI
+rb.yield.speed_diff = if you are this much faster
+rb.yield.slowdown = AI backs off the whole time
+rb.yield.close = lift off within
+rb.yield.off = off
+rb.yield.close_factor = down to × your speed
+rb.yield.min_speed = but not below
+rb.yield.clear_ahead = done once you are this far past
+rb.yield.lane_change = Also move aside to a free lane (needs extra lanes)
+rb.yield.side = Move aside to:
+rb.yield.side_optimal = Optimal
+rb.yield.side_left = Left
+rb.yield.side_right = Right
+rb.yield.side_away = Away from the player
+rb.yield.side_left_explain = AI always moves to the left.
+rb.yield.side_right_explain = AI always moves to the right.
+rb.yield.side_away_explain = AI picks the lane furthest from your current lane.
+rb.yield.side_optimal_explain = AI moves to the inside of the next corner. With a right-hander coming, it goes right and you keep the racing line on the left. No corner in sight: away from your line.
+rb.yield.corner_lookahead = corner look ahead
+rb.yield.defaults = Default values (AssettoCorsaRealisticTrackday)
+rb.yield.explain = Default like AssettoCorsaRealisticTrackday: a faster player within 50 m behind the AI, the AI moves aside and only lifts off once you are within 10 m (down to 70% of your speed, not below 60 km/h). Done once you are 10 m past. Aggressive drivers back off less. The AI only switches to a lane with no player on it and never drives alongside a player.
+rb.yield.no_lanes = no extra lanes: backing off only
+rb.lane.title = Lane changes and braking
+rb.lane.smooth = Smooth lane changes: AI glides to the other lane and steers along
+rb.lane.band_0 = up to 100 km/h
+rb.lane.band_1 = 100–200 km/h
+rb.lane.band_2 = 200–300 km/h
+rb.lane.band_3 = above 300 km/h
+rb.lane.duration = Duration {label}
+rb.lane.default = Default (AssettoCorsaRealisticTrackday)
+rb.lane.short_track = Short track (3 / 3.5 / 5 / 6 s)
+rb.lane.indicators = Indicators on while changing lanes
+rb.lane.explain = One lane at a time. The faster, the slower the sideways movement. With long times (12.8 s above 200 km/h) a lane change on a short track may only finish after the corner; pick 'Short track' then.
+rb.lane.free_lateral = Free lateral position: AI can drive beside its lane
+rb.lane.yield_offset = aside for the blue flag
+rb.lane.edge_margin = minimum from the track edge
+rb.lane.free_lateral_explain = Even without extra lanes the AI moves aside a bit for a faster player, and shifts away from a car driving too close beside it. Always within the track edges (the wrapper prepares them on Start; without track width max 1 m).
+rb.lane.separation = Keep side-by-side AI apart where lanes merge
+rb.lane.side_gap = minimum side gap
+rb.lane.corner_braking = Brake in time for corners (braking curve)
+rb.lane.brake_safety = share of braking force (lower = brake earlier)
+rb.lane.corner_braking_explain = AssettoServer brakes too late on its own and enters corners almost flat out. The braking curve works out per corner when the AI has to start braking.
+rb.lane.ignore_obstacles = AI only drives through a stopped car after
+rb.lane.ignore_obstacles_explain = After this time AssettoServer lets AI drive through an obstacle to clear traffic jams. For racing 20 s: long enough to wait politely or overtake via another lane.
+rb.lane.track_hints = Use the track's AI hints (data/ai_hints.ini)
+rb.lane.hints_summary = this track: {sum}
+rb.lane.no_hints = this track has no ai_hints.ini
+rb.lane.hints_explain = In ai_hints.ini Kunos sets a speed factor per track section (e.g. 0.8 on a tricky section) and danger zones left/right. AssettoServer ignores this file. With this option the AI takes corners on such a section slower by that factor and won't move to the dangerous side in a danger zone. The wrapper converts the hints on every Start (rubberband_hints.txt in the server folder).
+rb.extend.title = AI extend (experimental)
+rb.extend.enable = AI extend on
+rb.extend.explain = Experimental layer on top of the plugin. Off = the plugin works exactly as always. All settings below only apply when this is on.
+rb.extend.safe = Safe driving
+rb.extend.anti_rear_end = Never rear-end
+rb.extend.closing = intervene when closing faster than
+rb.extend.within = within
+rb.extend.anti_rear_end_explain = If the AI closes in too fast on a car in its lane, it brakes straight down to that car's speed.
+rb.extend.follow = following distance
+rb.extend.follow_explain = Gap behind a car in seconds; aggressive drivers follow closer.
+rb.extend.spawn = Spawning and approaching
+rb.extend.spawn_at_speed = Spawn at player speed
+rb.extend.spawn_match = match speed for
+rb.extend.spawn_at_speed_explain = A new AI first drives at roughly the same speed as the nearest player.
+rb.extend.no_slowdown = don't slow down for the player within
+rb.extend.max_approach = max speed difference when approaching
+rb.extend.approach_explain = An AI ahead of you doesn't wait for you and is never much slower than you on straights.
+rb.extend.racing = Racing
+rb.extend.side_clearance = side gap at which a car is no obstacle
+rb.extend.side_clearance_explain = If the AI is this far beside a car, it won't brake for it and can move aside to overtake (needs free lateral position).
+rb.extend.side_attack = extra speed while overtaking on the side
+rb.extend.players_track_space = Include players in the beside-the-track check
+rb.extend.require_overlap = Inside move only with overlap
+rb.extend.require_overlap_explain = If its nose isn't alongside the other car's mirror before turn-in, the AI aborts.
+rb.extend.no_move_braking = No sideways movement in the braking zone
+rb.extend.no_move_braking_explain = Like the racing rules: no changing direction under braking, and leave a car's width of room.
+rb.extend.line_discipline = line discipline
+rb.extend.line_discipline_explain = 100% = stay on the racing line and only move aside to overtake, defend or avoid.
+rb.extend.drivers = Drivers
+rb.extend.mistake_recovery = Mistakes with recovery
+rb.extend.mistake_recovery_explain = After a braking mistake the AI runs wide and exits the corner slower, then returns to its line.
+rb.extend.driver_types_note = Driver types are under Drivers (applies to all servers).
+rb.extend.skill_rubberband = Rubber band via skill
+rb.extend.visibility = visibility (subtle to strong)
+rb.extend.skill_rubberband_explain = First faster or slower through corners and braking, only then at top speed; full effect at 150 m.
+rb.extend.director_title = Race director and overtaking spots
+rb.extend.director = Race director
+rb.extend.director_explain = The AI agrees among itself who attacks and who defends: one attacker per car, and only the car actually under attack defends.
+rb.extend.max_attackers = attackers at once per group
+rb.extend.group_gap = group: cars within this gap
+rb.extend.pressure_cars = AI pressuring you at once
+rb.extend.pressure_explain = More AI behind you follows calmly instead of attacking like a swarm.
+rb.extend.cohesion = keep the group together
+rb.extend.cohesion_explain = Only in an AI group with no player right behind: a straggler a bit faster, the leader a bit slower.
+rb.extend.learn_spots = Learn overtaking spots
+rb.extend.learn_spots_explain = Remembers per track where overtaking works (per 10 m, decided per corner) and attacks there sooner. Players who overtake count too. Stored in rubberband_learned when 'Save per track' is on.
+rb.extend.spot_influence = how much that knowledge counts
+rb.extend.spot_explore = try a bad spot anyway
+rb.extend.no_spots = no overtaking spots learned yet
+rb.extend.spots_learned = overtaking spots learned on {n} track(s)
+rb.extend.clear_spots = Clear learned overtaking spots
+rb.extend.spots_cleared = Overtaking spots moved to the Recycle Bin. Stop the server first, or it will write them again.
+rb.clear_failed = Clearing failed: {error}
+rb.extend.event_log = Log every overtake straight to the server log
+rb.extend.event_log_explain = For testing: time, who, whom, corner, side and success or failure.
+rb.extend.debug_overlay = Debug overlay (state above every AI)
+rb.extend.debug_overlay_explain = Only for testing with CSP; also turn on client messages in the server settings.
+rb.smart.title = Smarter AI
+rb.smart.overtaking = Overtake via another lane
+rb.smart.overtake_players = Overtake players too (only when the AI is clearly faster and the other lane is free)
+rb.smart.overtaking_explain = Like a racing driver: attacks when close enough (aggressive drivers sooner) and clearly faster, takes the inside of the next corner and brakes a bit later. If it fails, it waits a few seconds. One lane at a time (duration: see Lane changes). Only works with extra lanes (below).
+rb.smart.defending = Defending
+rb.smart.defend_players = against players
+rb.smart.defend_players_hover = 0 = never. 50 = now and then, calmly. 100 = every corner, early and firmly to the inside.
+rb.smart.defend_ai = against other AI
+rb.smart.defend_ai_hover = Chance per corner that an AI shuts the door on another AI. Keep it low: they still race each other, but without constantly weaving.
+rb.smart.defending_explain = With a faster car right behind, the AI moves to the inside once before the corner: via a lane or by shifting aside itself. Never twice per corner and never when the attacker is already there (like the 'one defensive move' rule in racing). Against players the slider sets how early, how often and how far; aggressive drivers do it more often.
+rb.smart.yellow_flags = Yellow flag
+rb.smart.yellow_flags_explain = If a car is (nearly) stopped on track, the AI won't overtake or change lanes within 350 m, and lifts off a bit within 150 m.
+rb.smart.no_lanes = no extra lanes: overtaking does nothing now
+rb.smart.preferred_lanes = Own lane per driver
+rb.smart.return_to_lane = back to own lane after
+rb.smart.preferred_lanes_explain = Every AI picks a preferred lane (the base lane or an extra lane) and returns to it after overtaking or moving aside when it's clear and no corner is coming. Does nothing without extra lanes.
+rb.smart.slipstream = Slipstream
+rb.smart.slipstream_boost = extra speed
+rb.smart.slipstream_distance = up to distance
+rb.smart.slipstream_explain = On straights (corner radius > 250 m) close behind another car. Without extra lanes the AI does close in, but brakes behind the car ahead.
+rb.smart.mistakes = Make mistakes
+rb.smart.mistake_frequency = more / less often
+rb.smart.brake_mistakes = Braking mistake
+rb.smart.traction_mistakes = Traction mistake
+rb.smart.mistakes_explain = Braking mistake: only before corners that really need braking; the AI slows down 1–1.5 s too much, to 78–90% of the corner speed. Traction mistake: wheelspin on corner exit, 1.5–3 s at a quarter to half the normal acceleration. Chance now ≈ {chance}% per corner per type ({difficulty}, average driver; cautious drivers less). Going off track or spinning can't happen: AI has no physics.
+rb.learn.title = Learning from players
+rb.learn.enable = AI learns per track section how fast players drive there
+rb.learn.persist = Save per track and car, so the AI already knows it at the next start
+rb.learn.headroom = margin above learned speed
+rb.learn.max_distance = only learn within distance of an AI lane
+rb.learn.corner_boost = Faster through corners where players show it's possible
+rb.learn.corner_boost_max = maximum above its own corner speed
+rb.learn.explain = Only on track (close to an AI lane). On every section the AI never goes faster than the fastest player there, times the difficulty. An AI prefers what was learned with its own car (if that covers half the track), otherwise everything players drove here.
+rb.learn.profile_files = {name} ({n} file(s))
+rb.learn.nothing = nothing learned yet
+rb.learn.learned = learned: {list}
+rb.learn.clear = Clear learned profiles
+rb.learn.cleared = Learned profiles cleared. Stop the server first, or it will write them again.
+rb.lanes.title = Extra lanes
+rb.lanes.subtitle = Lanes beside the AI spline
+rb.lanes.count = Count
+rb.lanes.spacing = spacing
+rb.lanes.remove = Remove lanes
+rb.lanes.generate = Generate lanes
+rb.lanes.existing = {n} lane(s) present
+rb.lanes.none = no extra lanes
+rb.lanes.explain = Makes copies of fast_lane.ai at ±{spacing} m (fast_lane_rbN.ai in {dir}) and sets LaneWidthMeters to the spacing, so AssettoServer sees them as neighbouring lanes. AI can then drive side by side and overtake. Note: the lanes follow the racing line, also where the track is narrow (grass/gravel), and they can deform in tight corners. Restart the server after generating. Doesn't work with a fast_lane.aip.
+rb.check.button = Check track
+rb.check.explain = Spline, track width, corners, hints and whether 3 extra lanes at 3 m fit within the track.
+rb.check.ok = ok
+rb.check.warning = warning
+rb.check.no_spline = no AI spline
+rb.check.open_plot = Open plot
+rb.check.apply_recommended = Apply recommended values
+rb.check.apply_recommended_hover = Sets the number of extra lanes, the spacing and the lane change duration. Then press 'Generate lanes'.
+rb.check.already_recommended = recommended values are already set
+rb.check.spline_from = Spline read from {dir}
+rb.cars.title = Cars
+rb.cars.weight = Difference between cars counts:
+rb.cars.weight_none = no (all cars equal)
+rb.cars.weight_realistic = realistic
+rb.cars.adjust_physics = Adjust acceleration, braking and corner speed per car (power/weight and grip)
+rb.cars.explain = Pace scales with the cube root of power/weight (air drag) and the square root of grip. So an AI in a faster car stays faster on the straight even on Easy; top speed is capped per car.
+rb.cars.refetch = ↻ Fetch data from AC again
+rb.cars.updated = Car data updated for {n} cars
+rb.cars.no_ac = No AC folder set; fill in the values yourself.
+rb.col.role = Role
+rb.col.hp = hp
+rb.col.hp_kg = hp/kg
+rb.col.top_speed = Top km/h
+rb.col.grip = Grip
+rb.cars.unknown = unknown
+rb.cars.top_speed_hover = 0 = estimate ({kph} km/h)
+rb.cars.grip_hover = 1.0 = street tyres, 1.15 = semi-slicks/race car, 1.3 = slicks/downforce
+rb.cars.matrix_title = Expected AI pace
+rb.cars.matrix_explain = AI pace as a percentage of your pace, per combination (without rubber band correction). Above 100% = AI is faster.
+rb.cars.matrix_corner = AI ↓ / you →
+rb.adv.title = Advanced
+rb.adv.follows = Follows
+rb.adv.nearest = nearest player
+rb.adv.average = average of nearby players
+rb.adv.strength = Correction strength
+rb.adv.deadzone = No correction within
+rb.adv.full_effect = Full correction from
+rb.adv.max_range = Ignore players further than
+rb.adv.speed_range = AI speed between
+rb.adv.and = and
+rb.adv.max_change = Max change
+rb.adv.overtake = Overtaking: cooldown / clear space
+rb.adv.corner_radius = Corner = radius smaller than
+rb.adv.log_interval = Log line every
+rb.adv.only_upwards = Only follow player speed when the player is faster
+rb.adv.ignore_oncoming = Ignore oncoming traffic
+rb.adv.enabled = Effect active (off = plugin loads but changes nothing)
+rb.role.both = AI + player
+rb.role.ai = AI
+rb.role.player = player
+
+# ---- cs ----
+# Content sharing (src/content/content_share.rs, src/content/file_host.rs)
+cs.mode_off = Don't share
+cs.mode_direct = Direct via the wrapper
+cs.mode_link = Download link
+cs.err_remove = Can't delete {path}: {e}
+cs.err_write = Can't write {path}: {e}
+cs.err_create = Can't create {path}: {e}
+cs.err_rename = Can't rename zip: {e}
+cs.err_empty = {path} is empty
+cs.err_source_missing = folder not found in your AC install: {path}
+cs.err_no_provider = No upload service set (Settings → Content sharing).
+cs.err_dropbox_not_linked = Dropbox isn't linked yet (Settings → Content sharing).
+cs.err_catbox_too_big = catbox.moe accepts max 200 MB and this zip is {size}. Choose 'Direct via the wrapper' or Dropbox.
+cs.err_catbox_no_link = catbox.moe didn't return a link: {text}
+cs.err_no_refresh_token = No refresh token received: {v}
+cs.err_dropbox_expired = Dropbox login expired or revoked; link again. ({e})
+cs.err_no_access_token = No access token: {v}
+cs.err_no_upload_session = No upload session from Dropbox
+cs.err_no_share_link = Dropbox didn't return a share link
+cs.job_uploaded = {label}: uploaded and link filled in
+cs.job_zip_ready = {label}: zip ready
+cs.phase_dropbox_login = Dropbox login…
+cs.phase_pack = Packing
+cs.phase_upload_catbox = Uploading to catbox.moe
+cs.phase_upload_dropbox = Uploading to Dropbox
+cs.phase_share_link = Creating share link
+cs.how_title = How does this work?
+cs.how_intro = Players with Content Manager who are missing a car or the track get a download button when joining. Per item you choose how:
+cs.how_direct = •  Direct via the wrapper: free and no account. The wrapper zips the folder and serves it itself on TCP port {port}. Forward that port in your router. Downloads work while the wrapper and the server are running, and use your upload speed.
+cs.how_link = •  Download link: your own link (CM recognises Google Drive, Dropbox, MEGA and OneDrive) or an automatic upload to the service from Settings.
+cs.how_restart = AssettoServer only reads this at startup: restart the server after a change.
+cs.last_address = Last download address:
+cs.details_off = ⚠ EnableServerDetails is off; CM won't see any downloads.
+cs.details_enable = Turn on
+cs.dl_settings_title = Download settings
+cs.speed_limit = Direct download speed limit:
+cs.speed_limit_hint = 0 = unlimited. Useful if your upload would otherwise fill up while racing.
+cs.speed_unlimited = 0 = unlimited
+cs.items_title = Track and cars
+cs.all_direct = 📦 Set everything to 'direct'
+cs.all_direct_hint = Sets every item to 'Direct via the wrapper' and packs whatever has no up-to-date zip yet
+cs.delete_all = 🗑 Delete all zips ({size})
+cs.delete_all_hint = Deletes all zips in cfg/cm_content of this server
+cs.delete_all_confirm = Yes, delete {n} zips ({size})
+cs.delete_all_done = {n} zips deleted
+cs.delete_all_failed = {n} zips could not be deleted (in use?)
+cs.upload_no_provider = Uploading: first set up a service in Settings → Content sharing.
+cs.upload_provider = Upload service: {provider}
+cs.zip_delete = 🗑 Delete zip
+cs.zip_delete_hint = Deletes the local zip. With 'direct' the item drops out of content.json until you pack it again.
+cs.row_track = Track: {title}
+cs.row_car = Car: {title}
+cs.not_in_ac = not in your AC folder
+cs.zip_outdated = outdated
+cs.zip_missing = not packed yet
+cs.pack = 📦 Pack
+cs.link_hint = https://… (Drive, Dropbox, MEGA, direct link)
+cs.upload_to = ⬆ Upload to {provider}
+cs.zip_too_big = zip is larger than 200 MB
+cs.local_zip = local zip {size}
+cs.zip_deleted = Zip of {title} deleted
+cs.zip_delete_failed = Zip of {title} not deleted: {e}
+cs.cm_version = Version for CM:
+cs.cm_version_hint = CM compares this with the local version and offers an update if that one is older
+cs.host_port_busy = The download server is already running on port {old}; restart the wrapper to use port {port}.
+cs.host_bind_failed = Download server can't open port {port}: {e}
+cs.ip_not_found = Public IP address not found: {e}
+cs.ip_unexpected = Unexpected response from IP check: {ip}
+
+# ---- adv ----
+# Advanced tab (src/server/advanced.rs)
+adv.search = Search:
+adv.search_hint = key or description
+adv.only_changed = Only values that differ from default
+adv.open_notepad = Open in Notepad (save in the wrapper first)
+adv.intro = Changes go into the config files as soon as you click Save. Lists and blocks (such as CarSpecificOverrides) are edited in the file itself.
+adv.not_a_number = not a number
+adv.reset_default = Back to default: {value}
+adv.remove_section = 🗑 Remove [{name}]
+adv.add_section = Add section:
+adv.weather_hint = Extra weather type; AssettoServer picks one per session
+# Groups
+adv.group.server_info = Server info in Content Manager
+adv.group.players = Players, AFK and ping
+adv.group.security = Security and access
+adv.group.weather = Weather, time and lighting
+adv.group.network = Network
+adv.group.csp = CSP and client
+adv.group.plugins = Plugins
+adv.group.ignore_errors = Ignore configuration errors
+adv.group.ai_onoff = AI: on/off
+adv.group.ai_spawn = AI: count and spawning
+adv.group.ai_speed = AI: speed and driving
+adv.group.ai_distance = AI: distances and lanes
+adv.group.ai_collision = AI: collisions and obstacles
+adv.group.ai_other = AI: other
+adv.group.other = Other
+adv.group.general = General
+adv.group.track_cars = Track and cars
+adv.group.rules = Rules and assists
+adv.group.voting = Voting and kicks
+adv.group.time = Time
+adv.group.sessions = Sessions
+# Help for keys in [SERVER]
+adv.key.name = Server name in the lobby
+adv.key.password = Password to join (empty = open)
+adv.key.admin_password = Password for /admin in the chat (required)
+adv.key.welcome_message = Path to a text file with the welcome message
+adv.key.register_to_lobby = Register with the Kunos lobby (1 = yes)
+adv.key.max_clients = Maximum number of cars; at least the number of slots
+adv.key.managed = Managed via the Server and Entry list tabs
+adv.key.udp_port = UDP port for the game (forward in your router)
+adv.key.tcp_port = TCP port for the game (forward in your router)
+adv.key.http_port = HTTP port for server info and the share link
+adv.key.send_interval = Updates per second to clients (default 18)
+adv.key.num_threads = Number of threads (ignored by AssettoServer)
+adv.key.buffer = Socket buffer (0 = default)
+adv.key.legacy_plugin = Legacy plugin interface of acServer
+adv.key.abs_tc = 0 = off, 1 = factory setting, 2 = always allowed
+adv.key.allowed = 1 = allowed / on
+adv.key.percentage = Percentage (100 = realistic)
+adv.key.tyres_out = Tyres off track before a penalty (-1 = off)
+adv.key.ballast = Maximum ballast via admin command
+adv.key.legal_tyres = Allowed tyre types, e.g. SM;S;H (empty = all)
+adv.key.contacts = Maximum number of contacts per km (-1 = off)
+adv.key.start_rule = 0 = auto lock, 1 = teleport, 2 = drive-through
+adv.key.gas_penalty = 1 = no penalty for throttle on a false start
+adv.key.voting = Percentage / seconds / 1 = kicked player stays banned
+adv.key.sun = Sun angle and time multiplier
+adv.key.session = Session setting
+
+# ---- plug ----
+# Plugins (src/server/plugins.rs)
+plug.desc.rubberband = AI adapts its pace to the players, with difficulty levels and realistic differences between cars.
+plug.desc.random_weather = Changes the weather at random.
+plug.desc.time_dilation = Makes time run faster depending on the sun position.
+plug.desc.voting_weather = Players vote on the weather.
+plug.desc.auto_moderation = Kicks players who stand still, drive the wrong way or drive without lights.
+plug.desc.live_weather = Real weather via OpenWeatherMap.
+plug.desc.discord_audit = Sends kicks/bans to a Discord webhook.
+plug.desc.report = Players can report others (Discord webhook).
+plug.desc.geoip = Player country via a MaxMind database.
+plug.desc.race_challenge = Challenge others with a light signal (Shutoko style).
+plug.desc.word_filter = Filters swear words in the chat.
+plug.desc.sample = Sample plugin, does nothing useful.
+plug.err_not_in_template = {name} is not in the template folder ({path}).
+plug.err_create = Can't create {path}: {e}
+plug.err_copy = Copying to {path} failed: {e}
+plug.intro = Turn plugins on or off. Enabled plugins are listed in EnablePlugins in extra_cfg.yml and must be in the server's plugins/ folder.
+plug.toggle_hint = On/off (EnablePlugins)
+plug.installed_msg = {name} installed ({n} files)
+plug.copied_msg = {name} copied ({n} files)
+plug.badge_on = on
+plug.needs_config = Requires its own config in extra_cfg.yml.
+plug.settings = Settings →
+plug.update = Update
+plug.install = Install
+plug.badge_installed = installed
+plug.badge_not_in_server = not in server folder yet
+plug.badge_not_found = not found
+plug.none_found = No plugins found in the server folder or the template folder.
+plug.template_dir = Template folder for plugins: {path}
+
+# ---- lanes ----
+# Extra AI lanes (src/ai/ai_lanes.rs)
+lanes.err_too_short = file too short
+lanes.err_read = Can't read {path}: {e}
+lanes.err_write = Can't write {path}: {e}
+lanes.err_extra_count = Number of extra points doesn't match
+lanes.err_version = Unknown spline version {v}
+lanes.err_aip = {path} contains a fast_lane.aip; AssettoServer then only uses that package and ignores extra .ai files.
+lanes.err_no_base = No fast_lane.ai in {path} (sync content first).
+lanes.removed = Extra lanes removed.
+# {csv} is empty or lanes.note_csv (with a leading space)
+lanes.note_limited = Kept within the track limits{csv} (min. {margin} m from the edge); part of the lap squeezed in: {list}.
+lanes.note_csv = (edges from side_l/side_r.csv)
+lanes.note_unlimited = Note: this track has no track widths (not in fast_lane.ai, no side_l/side_r.csv), the lanes are not limited.
+# {note} starts with a space
+lanes.done = {count} lane(s) created at {offsets} ({points} points per lane).{note} Restart the server; AssettoServer rebuilds the spline cache.

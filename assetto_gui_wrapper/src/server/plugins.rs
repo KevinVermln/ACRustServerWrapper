@@ -18,7 +18,6 @@ use std::path::{Path, PathBuf};
 pub struct PluginInfo {
     pub name: &'static str,
     pub title: &'static str,
-    pub description: &'static str,
     /// De plugin start niet zonder eigen config (die de wrapper niet invult).
     pub needs_config: bool,
     pub has_tab: bool,
@@ -30,88 +29,97 @@ const KNOWN: &[PluginInfo] = &[
     PluginInfo {
         name: RUBBERBAND,
         title: "Rubberband AI",
-        description: "AI past tempo aan op de spelers, met moeilijkheidsgraad en realistische verschillen tussen auto's.",
         needs_config: false,
         has_tab: true,
     },
     PluginInfo {
         name: "RandomWeatherPlugin",
         title: "Random Weather",
-        description: "Wisselt het weer willekeurig.",
         needs_config: false,
         has_tab: false,
     },
     PluginInfo {
         name: "TimeDilationPlugin",
         title: "Time Dilation",
-        description: "Laat de tijd sneller lopen afhankelijk van de zonnestand.",
         needs_config: false,
         has_tab: false,
     },
     PluginInfo {
         name: "VotingWeatherPlugin",
         title: "Voting Weather",
-        description: "Spelers stemmen over het weer.",
         needs_config: false,
         has_tab: false,
     },
     PluginInfo {
         name: "AutoModerationPlugin",
         title: "Auto Moderation",
-        description: "Kickt spelers die stilstaan, spookrijden of zonder licht rijden.",
         needs_config: false,
         has_tab: false,
     },
     PluginInfo {
         name: "LiveWeatherPlugin",
         title: "Live Weather",
-        description: "Echt weer via OpenWeatherMap.",
         needs_config: true,
         has_tab: false,
     },
     PluginInfo {
         name: "DiscordAuditPlugin",
         title: "Discord Audit",
-        description: "Stuurt kicks/bans naar een Discord-webhook.",
         needs_config: true,
         has_tab: false,
     },
     PluginInfo {
         name: "ReportPlugin",
         title: "Report",
-        description: "Spelers kunnen anderen rapporteren (Discord-webhook).",
         needs_config: true,
         has_tab: false,
     },
     PluginInfo {
         name: "GeoIPPlugin",
         title: "GeoIP",
-        description: "Land van spelers via een MaxMind-database.",
         needs_config: true,
         has_tab: false,
     },
     PluginInfo {
         name: "RaceChallengePlugin",
         title: "Race Challenge",
-        description: "Uitdagen met lichtsignaal (Shutoko-stijl).",
         needs_config: false,
         has_tab: false,
     },
     PluginInfo {
         name: "WordFilterPlugin",
         title: "Word Filter",
-        description: "Filtert scheldwoorden in de chat.",
         needs_config: true,
         has_tab: false,
     },
     PluginInfo {
         name: "SamplePlugin",
         title: "Sample",
-        description: "Voorbeeldplugin, doet niets nuttigs.",
         needs_config: false,
         has_tab: false,
     },
 ];
+
+impl PluginInfo {
+    /// Korte uitleg in de huidige taal.
+    pub fn description(&self) -> &'static str {
+        match self.name {
+            RUBBERBAND => t!("plug.desc.rubberband"),
+            "RandomWeatherPlugin" => t!("plug.desc.random_weather"),
+            "TimeDilationPlugin" => t!("plug.desc.time_dilation"),
+            "VotingWeatherPlugin" => t!("plug.desc.voting_weather"),
+            "AutoModerationPlugin" => t!("plug.desc.auto_moderation"),
+            "LiveWeatherPlugin" => t!("plug.desc.live_weather"),
+            "DiscordAuditPlugin" => t!("plug.desc.discord_audit"),
+            "ReportPlugin" => t!("plug.desc.report"),
+            "GeoIPPlugin" => t!("plug.desc.geoip"),
+            "RaceChallengePlugin" => t!("plug.desc.race_challenge"),
+            "WordFilterPlugin" => t!("plug.desc.word_filter"),
+            "SamplePlugin" => t!("plug.desc.sample"),
+            _ => "",
+        }
+    }
+}
 
 pub fn info(name: &str) -> Option<&'static PluginInfo> {
     KNOWN.iter().find(|p| p.name.eq_ignore_ascii_case(name))
@@ -325,13 +333,13 @@ pub fn is_installed(server: &Path, name: &str) -> bool {
 pub fn install(template: &Path, server: &Path, name: &str) -> Result<usize, String> {
     let src = template.join("plugins").join(name);
     if !src.join(format!("{name}.dll")).is_file() {
-        return Err(format!("{name} staat niet in de bronmap ({}).", src.display()));
+        return Err(t!("plug.err_not_in_template", name = name, path = src.display()));
     }
     copy_dir(&src, &server.join("plugins").join(name))
 }
 
 fn copy_dir(src: &Path, dst: &Path) -> Result<usize, String> {
-    std::fs::create_dir_all(dst).map_err(|e| format!("Kan {} niet maken: {e}", dst.display()))?;
+    std::fs::create_dir_all(dst).map_err(|e| t!("plug.err_create", path = dst.display(), e = e))?;
     let mut n = 0;
     for e in std::fs::read_dir(src).map_err(|e| e.to_string())?.flatten() {
         let p = e.path();
@@ -339,7 +347,7 @@ fn copy_dir(src: &Path, dst: &Path) -> Result<usize, String> {
         if p.is_dir() {
             n += copy_dir(&p, &target)?;
         } else {
-            std::fs::copy(&p, &target).map_err(|e| format!("Kopiëren naar {} mislukt: {e}", target.display()))?;
+            std::fs::copy(&p, &target).map_err(|e| t!("plug.err_copy", path = target.display(), e = e))?;
             n += 1;
         }
     }
@@ -423,7 +431,7 @@ pub struct TabResult {
 
 pub fn plugins_tab(ui: &mut egui::Ui, f: &mut ServerFiles, template: &Path) -> TabResult {
     let mut res = TabResult::default();
-    ui.label(RichText::new("Zet plugins aan of uit. Ingeschakelde plugins staan in EnablePlugins in extra_cfg.yml en moeten in de map plugins/ van de server staan.").weak());
+    ui.label(RichText::new(t!("plug.intro")).weak());
     ui.add_space(6.0);
 
     let mut names: Vec<String> = available_in(&f.folder);
@@ -444,10 +452,10 @@ pub fn plugins_tab(ui: &mut egui::Ui, f: &mut ServerFiles, template: &Path) -> T
             let in_template = is_installed(template, name);
             crate::theme::card(ui, "", |ui| {
                 ui.horizontal(|ui| {
-                    if ui.checkbox(&mut on, "").on_hover_text("Aan/uit (EnablePlugins)").changed() {
+                    if ui.checkbox(&mut on, "").on_hover_text(t!("plug.toggle_hint")).changed() {
                         if on && !installed {
                             match install(template, &f.folder, name) {
-                                Ok(n) => res.message = Some((format!("{name} geïnstalleerd ({n} bestanden)"), true)),
+                                Ok(n) => res.message = Some((t!("plug.installed_msg", name = name, n = n), true)),
                                 Err(e) => res.message = Some((e, false)),
                             }
                         }
@@ -460,31 +468,32 @@ pub fn plugins_tab(ui: &mut egui::Ui, f: &mut ServerFiles, template: &Path) -> T
                         ui.horizontal(|ui| {
                             ui.label(RichText::new(meta.map(|m| m.title).unwrap_or(name)).font(crate::theme::semibold(15.0)));
                             if on {
-                                crate::theme::badge(ui, "aan", p.success);
+                                crate::theme::badge(ui, t!("plug.badge_on"), p.success);
                             }
                         });
-                        let mut d = meta.map(|m| m.description.to_string()).unwrap_or_else(|| name.clone());
+                        let mut d = meta.map(|m| m.description().to_string()).unwrap_or_else(|| name.clone());
                         if meta.map(|m| m.needs_config).unwrap_or(false) {
-                            d.push_str(" Vereist een eigen config in extra_cfg.yml.");
+                            d.push(' ');
+                            d.push_str(t!("plug.needs_config"));
                         }
                         ui.add(egui::Label::new(RichText::new(d).color(p.muted_fg)).wrap(true));
                     });
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if meta.map(|m| m.has_tab).unwrap_or(false) && ui.add(crate::theme::outline_button("Instellingen →")).clicked() {
+                        if meta.map(|m| m.has_tab).unwrap_or(false) && ui.add(crate::theme::outline_button(t!("plug.settings"))).clicked() {
                             res.open_tab = Some(meta.unwrap().name);
                         }
-                        if in_template && ui.add(crate::theme::outline_button(if installed { "Bijwerken" } else { "Installeren" })).clicked() {
+                        if in_template && ui.add(crate::theme::outline_button(if installed { t!("plug.update") } else { t!("plug.install") })).clicked() {
                             match install(template, &f.folder, name) {
-                                Ok(n) => res.message = Some((format!("{name} gekopieerd ({n} bestanden)"), true)),
+                                Ok(n) => res.message = Some((t!("plug.copied_msg", name = name, n = n), true)),
                                 Err(e) => res.message = Some((e, false)),
                             }
                         }
                         if installed {
-                            crate::theme::badge(ui, "geïnstalleerd", p.success);
+                            crate::theme::badge(ui, t!("plug.badge_installed"), p.success);
                         } else if in_template {
-                            crate::theme::badge(ui, "nog niet in servermap", p.warning);
+                            crate::theme::badge(ui, t!("plug.badge_not_in_server"), p.warning);
                         } else {
-                            crate::theme::badge(ui, "niet gevonden", p.destructive);
+                            crate::theme::badge(ui, t!("plug.badge_not_found"), p.destructive);
                         }
                     });
                 });
@@ -492,10 +501,10 @@ pub fn plugins_tab(ui: &mut egui::Ui, f: &mut ServerFiles, template: &Path) -> T
             ui.add_space(6.0);
         }
         if names.is_empty() {
-            ui.label("Geen plugins gevonden in de servermap of de bronmap.");
+            ui.label(t!("plug.none_found"));
         }
         ui.add_space(8.0);
-        ui.label(RichText::new(format!("Bronmap voor plugins: {}", PathBuf::from(template).join("plugins").display())).weak());
+        ui.label(RichText::new(t!("plug.template_dir", path = PathBuf::from(template).join("plugins").display())).weak());
     });
     res
 }

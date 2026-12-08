@@ -40,16 +40,12 @@ pub fn is_valid_template(dir: &Path) -> bool {
 /// Bestaande bestanden worden overschreven (zo werkt het ook als update).
 pub fn install_server_binaries(template: &Path, target: &Path) -> Result<usize, String> {
     if !is_valid_template(template) {
-        return Err(format!(
-            "Geen {} gevonden in bronmap {}",
-            SERVER_EXE,
-            template.display()
-        ));
+        return Err(t!("prov.no_exe_in_template", exe = SERVER_EXE, dir = template.display()));
     }
     if same_dir(template, target) {
-        return Err("Bronmap en servermap zijn dezelfde map".into());
+        return Err(t!("prov.same_dir").into());
     }
-    std::fs::create_dir_all(target).map_err(|e| format!("Kan {} niet maken: {e}", target.display()))?;
+    std::fs::create_dir_all(target).map_err(|e| t!("prov.cannot_create", path = target.display(), err = e))?;
 
     let mut count = 0;
     let rd = std::fs::read_dir(template).map_err(|e| e.to_string())?;
@@ -121,7 +117,7 @@ pub fn check_hardlinks(ac_root: &Path, targets: &[(String, PathBuf)]) -> LinkChe
     });
     let Some(sample) = sample else {
         return LinkCheck {
-            lines: vec![(false, "Geen bestand gevonden in de AC-installatie om mee te testen. Controleer de Assetto Corsa-map.".into())],
+            lines: vec![(false, t!("prov.link.no_sample").into())],
         };
     };
     for (label, dir) in targets {
@@ -138,16 +134,16 @@ pub fn check_hardlinks(ac_root: &Path, targets: &[(String, PathBuf)]) -> LinkChe
         match std::fs::hard_link(&sample, &probe) {
             Ok(()) => {
                 let _ = std::fs::remove_file(&probe);
-                lines.push((true, format!("{label}: hardlinks werken ({})", dir.display())));
+                lines.push((true, t!("prov.link.ok", label = label, dir = dir.display())));
             }
             Err(e) => {
                 let why = match e.raw_os_error() {
-                    Some(17) => "andere schijf dan de AC-installatie; hardlinks kunnen alleen binnen één schijf".to_string(),
-                    Some(1) | Some(50) => "deze schijf ondersteunt geen hardlinks (bijv. FAT32/exFAT of een netwerkschijf)".to_string(),
-                    Some(5) => "geen schrijfrechten in deze map".to_string(),
+                    Some(17) => t!("prov.link.other_drive").to_string(),
+                    Some(1) | Some(50) => t!("prov.link.unsupported").to_string(),
+                    Some(5) => t!("prov.link.no_write").to_string(),
                     _ => e.to_string(),
                 };
-                lines.push((false, format!("{label}: {why} ({}). Daar wordt gewoon gekopieerd.", dir.display())));
+                lines.push((false, t!("prov.link.fail", label = label, why = why, dir = dir.display())));
             }
         }
     }
@@ -157,16 +153,16 @@ pub fn check_hardlinks(ac_root: &Path, targets: &[(String, PathBuf)]) -> LinkChe
 /// Zet `src` op `dst`: als hardlink als dat mag en kan, anders als kopie. Geeft true bij een link.
 fn place(src: &Path, dst: &Path, link: bool) -> Result<bool, String> {
     if let Some(parent) = dst.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| format!("Kan {} niet maken: {e}", parent.display()))?;
+        std::fs::create_dir_all(parent).map_err(|e| t!("prov.cannot_create", path = parent.display(), err = e))?;
     }
     // Nooit over een bestaand bestand heen schrijven: dat kan een link naar de AC-installatie zijn.
     if dst.exists() {
-        std::fs::remove_file(dst).map_err(|e| format!("Kan {} niet vervangen: {e}", dst.display()))?;
+        std::fs::remove_file(dst).map_err(|e| t!("prov.cannot_replace", path = dst.display(), err = e))?;
     }
     if link && std::fs::hard_link(src, dst).is_ok() {
         return Ok(true);
     }
-    std::fs::copy(src, dst).map_err(|e| format!("Kopiëren van {} mislukt: {e}", src.display()))?;
+    std::fs::copy(src, dst).map_err(|e| t!("prov.copy_failed", path = src.display(), err = e))?;
     // De kopie krijgt de wijzigingsdatum van de bron, zodat de volgende sync hem als gelijk ziet.
     // Dit is een nieuwe kopie (geen link), dus schrijven raakt de bron niet.
     if let Ok(t) = std::fs::metadata(src).and_then(|m| m.modified()) {
@@ -249,7 +245,7 @@ pub fn sync_content(
     };
     let ac_content = ac_root.join("content");
     if !ac_content.is_dir() {
-        return Err(format!("Geen content-map in {}", ac_root.display()));
+        return Err(t!("prov.no_content_dir", dir = ac_root.display()));
     }
 
     // system/data/surfaces.ini hoort bij de checksums.
@@ -279,7 +275,7 @@ pub fn sync_content(
         } else {
             report
                 .warnings
-                .push(format!("Track '{name}' niet gevonden in {}", ac_content.display()));
+                .push(t!("prov.track_not_found", name = name, dir = ac_content.display()));
         }
     }
 
@@ -288,7 +284,7 @@ pub fn sync_content(
         if !src.is_dir() {
             report
                 .warnings
-                .push(format!("Auto '{model}' niet gevonden in de AC-installatie"));
+                .push(t!("prov.car_not_found", model = model));
             continue;
         }
         let dst = server.join("content").join("cars").join(model);
@@ -306,9 +302,7 @@ pub fn sync_content(
             }
         }
         if !found_acd {
-            report.warnings.push(format!(
-                "Auto '{model}' heeft geen data.acd. Zet 'MissingCarChecksums negeren' aan of pak de auto in met CM."
-            ));
+            report.warnings.push(t!("prov.car_no_acd", model = model));
         }
     }
     Ok(report)
@@ -394,7 +388,7 @@ pub fn mirror_layout_ai(track_dst: &Path, layout: &str) -> Result<Option<String>
         return Ok(None);
     }
     let dst = track_dst.join("ai");
-    std::fs::create_dir_all(&dst).map_err(|e| format!("Kan {} niet maken: {e}", dst.display()))?;
+    std::fs::create_dir_all(&dst).map_err(|e| t!("prov.cannot_create", path = dst.display(), err = e))?;
     if let Ok(rd) = std::fs::read_dir(&dst) {
         for e in rd.flatten() {
             if is_spline_file(&e.file_name().to_string_lossy()) {
@@ -405,10 +399,7 @@ pub fn mirror_layout_ai(track_dst: &Path, layout: &str) -> Result<Option<String>
     for f in &files {
         copy_file(f, &dst.join(f.file_name().unwrap()))?;
     }
-    Ok(Some(format!(
-        "AI-spline van layout '{layout}' gekopieerd naar {} (deze AssettoServer-versie zoekt alleen daar).",
-        dst.display()
-    )))
+    Ok(Some(t!("prov.layout_spline_copied", layout = layout, dir = dst.display())))
 }
 
 /// `true` als `<track>/ai/` niet dezelfde fast_lane-bestanden heeft als `<track>/<layout>/ai/`.
@@ -457,10 +448,7 @@ fn disable_invalid_aip(track_dst: &Path, warnings: &mut Vec<String>) {
         let aip = dir.join("fast_lane.aip");
         if aip.is_file() && !is_valid_aip(&aip) {
             let _ = std::fs::rename(&aip, dir.join("fast_lane.aip.invalid"));
-            warnings.push(format!(
-                "{} is geen geldig AIP-bestand en is uitgeschakeld; fast_lane.ai wordt gebruikt.",
-                aip.display()
-            ));
+            warnings.push(t!("prov.aip_disabled", path = aip.display()));
         }
     }
 }
@@ -484,7 +472,7 @@ fn sync_tree(
     link: bool,
     rep: &mut SyncReport,
 ) -> Result<(), String> {
-    let rd = std::fs::read_dir(src).map_err(|e| format!("Kan {} niet lezen: {e}", src.display()))?;
+    let rd = std::fs::read_dir(src).map_err(|e| t!("prov.cannot_read", path = src.display(), err = e))?;
     for entry in rd.flatten() {
         let path = entry.path();
         if !filter(&path) {

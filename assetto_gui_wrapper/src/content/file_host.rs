@@ -34,15 +34,12 @@ impl FileHost {
     pub fn ensure_started(&mut self, port: u16) -> Result<(), String> {
         if self.running {
             if self.port != port {
-                return Err(format!(
-                    "De downloadserver draait al op poort {}; herstart de wrapper om poort {port} te gebruiken.",
-                    self.port
-                ));
+                return Err(t!("cs.host_port_busy", old = self.port, port = port));
             }
             return Ok(());
         }
         let listener = TcpListener::bind(("0.0.0.0", port))
-            .map_err(|e| format!("Downloadserver kan poort {port} niet openen: {e}"))?;
+            .map_err(|e| t!("cs.host_bind_failed", port = port, e = e))?;
         self.port = port;
         self.running = true;
         let files = self.files.clone();
@@ -155,14 +152,14 @@ pub fn detect_public_ip() -> Result<String, String> {
     let ip = agent
         .get("https://api.ipify.org")
         .call()
-        .map_err(|e| format!("Publiek IP-adres niet gevonden: {e}"))?
+        .map_err(|e| t!("cs.ip_not_found", e = e))?
         .into_string()
         .map_err(|e| e.to_string())?;
     let ip = ip.trim().to_string();
     if ip.parse::<std::net::Ipv4Addr>().is_ok() {
         Ok(ip)
     } else {
-        Err(format!("Onverwacht antwoord bij IP-check: {ip}"))
+        Err(t!("cs.ip_unexpected", ip = ip))
     }
 }
 

@@ -33,7 +33,7 @@ impl RunningServer {
         }
 
         let mut child = cmd.spawn()?;
-        push(&log, format!("> {} (werkmap: {})", exe.display(), folder.display()));
+        push(&log, t!("act.log.spawned", exe = exe.display(), dir = folder.display()));
         if let Some(out) = child.stdout.take() {
             pipe_to_log(out, log.clone(), "");
         }

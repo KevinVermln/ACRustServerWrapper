@@ -22,11 +22,11 @@ impl ServerSub {
     pub fn items() -> Vec<(ServerSub, String)> {
         vec![
             (ServerSub::Main, "Main".into()),
-            (ServerSub::Rules, "Regels".into()),
-            (ServerSub::Conditions, "Condities".into()),
-            (ServerSub::Sessions, "Sessies".into()),
-            (ServerSub::Other, "Overig".into()),
-            (ServerSub::Content, "Content delen".into()),
+            (ServerSub::Rules, t!("form.tab.rules").into()),
+            (ServerSub::Conditions, t!("form.tab.conditions").into()),
+            (ServerSub::Sessions, t!("form.tab.sessions").into()),
+            (ServerSub::Other, t!("form.tab.other").into()),
+            (ServerSub::Content, t!("form.tab.content").into()),
         ]
     }
 }
@@ -230,7 +230,9 @@ fn section_toggle(ui: &mut egui::Ui, ini: &mut Ini, sec: &str, title: &str, defa
     changed
 }
 
-const ASSIST: [(i64, &str); 3] = [(0, "Niet toegestaan"), (1, "Fabrieksinstelling"), (2, "Verplicht aan")];
+fn assist() -> [(i64, &'static str); 3] {
+    [(0, t!("form.assist.denied")), (1, t!("form.assist.factory")), (2, t!("form.assist.forced"))]
+}
 
 // ---------- Regels ----------
 
@@ -239,47 +241,47 @@ pub fn rules(ui: &mut egui::Ui, ini: &mut Ini) -> bool {
     let s = "SERVER";
     two_cols(ui, |ui, col| {
         if col == 0 {
-        theme::card(ui, "Rijhulp", |ui| {
+        theme::card(ui, t!("form.rules.assists"), |ui| {
             grid(ui, "cm_assists", |ui| {
                 label(ui, "ABS:", "ABS_ALLOWED");
-                c |= choice(ui, ini, s, "ABS_ALLOWED", 1, &ASSIST);
+                c |= choice(ui, ini, s, "ABS_ALLOWED", 1, &assist());
                 ui.end_row();
-                label(ui, "Tractiecontrole:", "TC_ALLOWED");
-                c |= choice(ui, ini, s, "TC_ALLOWED", 1, &ASSIST);
+                label(ui, t!("form.rules.tc"), "TC_ALLOWED");
+                c |= choice(ui, ini, s, "TC_ALLOWED", 1, &assist());
                 ui.end_row();
                 ui.label("");
                 ui.vertical(|ui| {
-                    c |= check(ui, ini, s, "STABILITY_ALLOWED", false, "Stability control");
-                    c |= check(ui, ini, s, "AUTOCLUTCH_ALLOWED", false, "Automatische koppeling");
-                    c |= check(ui, ini, s, "TYRE_BLANKETS_ALLOWED", false, "Bandenwarmers");
-                    c |= check(ui, ini, s, "FORCE_VIRTUAL_MIRROR", true, "Virtuele spiegel verplicht");
+                    c |= check(ui, ini, s, "STABILITY_ALLOWED", false, t!("form.rules.stability"));
+                    c |= check(ui, ini, s, "AUTOCLUTCH_ALLOWED", false, t!("form.rules.autoclutch"));
+                    c |= check(ui, ini, s, "TYRE_BLANKETS_ALLOWED", false, t!("form.rules.tyre_blankets"));
+                    c |= check(ui, ini, s, "FORCE_VIRTUAL_MIRROR", true, t!("form.rules.virtual_mirror"));
                 });
                 ui.end_row();
             });
         });
         ui.add_space(10.0);
-        theme::card(ui, "Stemmen en bannen", |ui| {
+        theme::card(ui, t!("form.rules.voting"), |ui| {
             grid(ui, "cm_voting", |ui| {
-                label(ui, "Kick-quorum:", "KICK_QUORUM: percentage stemmen nodig om iemand te kicken");
+                label(ui, t!("form.rules.kick_quorum"), t!("form.rules.kick_quorum_hover"));
                 c |= num(ui, ini, s, "KICK_QUORUM", 80, 0..=100, " %");
                 ui.end_row();
-                label(ui, "Sessie-quorum:", "VOTING_QUORUM: percentage voor sessie herstarten/overslaan");
+                label(ui, t!("form.rules.voting_quorum"), t!("form.rules.voting_quorum_hover"));
                 c |= num(ui, ini, s, "VOTING_QUORUM", 70, 0..=100, " %");
                 ui.end_row();
-                label(ui, "Stemduur:", "VOTE_DURATION in seconden");
+                label(ui, t!("form.rules.vote_duration"), t!("form.rules.vote_duration_hover"));
                 c |= num_fmt(ui, ini, s, "VOTE_DURATION", 20, 5..=300, SliderText::secs());
                 ui.end_row();
-                label(ui, "Na een kick:", "BLACKLIST_MODE");
+                label(ui, t!("form.rules.after_kick"), "BLACKLIST_MODE");
                 c |= choice(
                     ui,
                     ini,
                     s,
                     "BLACKLIST_MODE",
                     1,
-                    &[(0, "Mag direct terugkomen"), (1, "Geweerd tot herstart"), (2, "Permanent op blacklist")],
+                    &[(0, t!("form.rules.kick_rejoin")), (1, t!("form.rules.kick_until_restart")), (2, t!("form.rules.kick_blacklist"))],
                 );
                 ui.end_row();
-                label(ui, "Max. contacten per km:", "MAX_CONTACTS_PER_KM; Uit = geen limiet");
+                label(ui, t!("form.rules.max_contacts"), t!("form.rules.max_contacts_hover"));
                 c |= num_fmt(
                     ui,
                     ini,
@@ -288,8 +290,8 @@ pub fn rules(ui: &mut egui::Ui, ini: &mut Ini) -> bool {
                     -1,
                     -1..=20,
                     SliderText::new(
-                        |v| if v < 0 { "Uit".into() } else { v.to_string() },
-                        |t| if t.trim().eq_ignore_ascii_case("uit") { Some(-1) } else { parse_leading_int(t) },
+                        |v| if v < 0 { t!("form.off").into() } else { v.to_string() },
+                        |t| if t.trim().to_lowercase() == t!("form.off").to_lowercase() { Some(-1) } else { parse_leading_int(t) },
                     ),
                 );
                 ui.end_row();
@@ -297,18 +299,18 @@ pub fn rules(ui: &mut egui::Ui, ini: &mut Ini) -> bool {
         });
 
         } else {
-        theme::card(ui, "Realisme", |ui| {
+        theme::card(ui, t!("form.rules.realism"), |ui| {
             grid(ui, "cm_realism", |ui| {
-                label(ui, "Brandstofverbruik:", "FUEL_RATE");
+                label(ui, t!("form.rules.fuel_rate"), "FUEL_RATE");
                 c |= num(ui, ini, s, "FUEL_RATE", 100, 0..=500, " %");
                 ui.end_row();
-                label(ui, "Schade:", "DAMAGE_MULTIPLIER");
+                label(ui, t!("form.rules.damage"), "DAMAGE_MULTIPLIER");
                 c |= num(ui, ini, s, "DAMAGE_MULTIPLIER", 100, 0..=100, " %");
                 ui.end_row();
-                label(ui, "Bandenslijtage:", "TYRE_WEAR_RATE");
+                label(ui, t!("form.rules.tyre_wear"), "TYRE_WEAR_RATE");
                 c |= num(ui, ini, s, "TYRE_WEAR_RATE", 100, 0..=500, " %");
                 ui.end_row();
-                label(ui, "Banden buiten de baan:", "ALLOWED_TYRES_OUT: hoeveel wielen buiten de lijnen mogen voor een cut");
+                label(ui, t!("form.rules.tyres_out"), t!("form.rules.tyres_out_hover"));
                 c |= num_fmt(
                     ui,
                     ini,
@@ -317,26 +319,26 @@ pub fn rules(ui: &mut egui::Ui, ini: &mut Ini) -> bool {
                     2,
                     -1..=4,
                     SliderText::new(
-                        |v| if v < 0 { "Geen straf".into() } else { format!("{v} banden") },
-                        |t| if t.to_lowercase().starts_with("geen") { Some(-1) } else { parse_leading_int(t) },
+                        |v| if v < 0 { t!("form.rules.no_penalty").into() } else { t!("form.rules.n_tyres", n = v) },
+                        |t| if t.trim().to_lowercase() == t!("form.rules.no_penalty").to_lowercase() { Some(-1) } else { parse_leading_int(t) },
                     ),
                 );
                 ui.end_row();
-                label(ui, "Max. ballast:", "MAX_BALLAST_KG");
+                label(ui, t!("form.rules.max_ballast"), "MAX_BALLAST_KG");
                 c |= num(ui, ini, s, "MAX_BALLAST_KG", 0, 0..=300, " kg");
                 ui.end_row();
-                label(ui, "Valse start:", "START_RULE");
+                label(ui, t!("form.rules.jump_start"), "START_RULE");
                 c |= choice(
                     ui,
                     ini,
                     s,
                     "START_RULE",
                     1,
-                    &[(0, "Auto vast tot de start"), (1, "Terug naar de pits"), (2, "Drive-through")],
+                    &[(0, t!("form.rules.start_locked")), (1, t!("form.rules.start_teleport")), (2, t!("form.rules.start_drive_through"))],
                 );
                 ui.end_row();
                 ui.label("");
-                c |= check(ui, ini, s, "RACE_GAS_PENALTY_DISABLED", false, "Geen gas-straf na een cut");
+                c |= check(ui, ini, s, "RACE_GAS_PENALTY_DISABLED", false, t!("form.rules.no_gas_penalty"));
                 ui.end_row();
             });
         });
@@ -409,9 +411,9 @@ fn renumber_weather(ini: &mut Ini) {
 pub fn conditions(ui: &mut egui::Ui, ini: &mut Ini, weathers: &[String]) -> bool {
     let mut c = false;
     let s = "SERVER";
-    theme::card(ui, "Tijd", |ui| {
+    theme::card(ui, t!("form.cond.time"), |ui| {
         grid(ui, "cm_time", |ui| {
-            label(ui, "Tijd van de dag:", "SUN_ANGLE, omgerekend naar een klok");
+            label(ui, t!("form.cond.time_of_day"), t!("form.cond.time_of_day_hover"));
             let sun: f64 = ini.get_or(s, "SUN_ANGLE", 0.0);
             let mut hours = sun / 16.0 + 13.0;
             let r = ui.add(
@@ -431,45 +433,43 @@ pub fn conditions(ui: &mut egui::Ui, ini: &mut Ini, weathers: &[String]) -> bool
                 c = true;
             }
             ui.end_row();
-            label(ui, "Tijdsversnelling:", "TIME_OF_DAY_MULT");
+            label(ui, t!("form.cond.time_mult"), "TIME_OF_DAY_MULT");
             c |= num(ui, ini, s, "TIME_OF_DAY_MULT", 1, 0..=60, "×");
             ui.end_row();
         });
     });
 
     ui.add_space(10.0);
-    theme::card(ui, "Dynamische baan", |ui| {
+    theme::card(ui, t!("form.cond.dynamic_track"), |ui| {
         c |= section_toggle(
             ui,
             ini,
             "DYNAMIC_TRACK",
-            "Grip bouwt op tijdens het rijden",
+            t!("form.cond.dynamic_track_toggle"),
             &[("SESSION_START", "95"), ("RANDOMNESS", "2"), ("SESSION_TRANSFER", "90"), ("LAP_GAIN", "10")],
         );
         if ini.has_section("DYNAMIC_TRACK") {
             let d = "DYNAMIC_TRACK";
             grid(ui, "cm_dyn", |ui| {
-                label(ui, "Startwaarde:", "SESSION_START: grip bij het begin van de sessie");
+                label(ui, t!("form.cond.session_start"), t!("form.cond.session_start_hover"));
                 c |= num(ui, ini, d, "SESSION_START", 95, 0..=100, " %");
                 ui.end_row();
-                label(ui, "Willekeur:", "RANDOMNESS");
+                label(ui, t!("form.cond.randomness"), "RANDOMNESS");
                 c |= num(ui, ini, d, "RANDOMNESS", 2, 0..=10, " %");
                 ui.end_row();
-                label(ui, "Overgedragen:", "SESSION_TRANSFER: hoeveel grip naar de volgende sessie gaat");
+                label(ui, t!("form.cond.transfer"), t!("form.cond.transfer_hover"));
                 c |= num(ui, ini, d, "SESSION_TRANSFER", 90, 0..=100, " %");
                 ui.end_row();
-                label(ui, "Ronden tot verbetering:", "LAP_GAIN");
-                c |= num(ui, ini, d, "LAP_GAIN", 10, 1..=100, " ronden");
+                label(ui, t!("form.cond.lap_gain"), "LAP_GAIN");
+                c |= num(ui, ini, d, "LAP_GAIN", 10, 1..=100, &format!(" {}", t!("form.laps_unit")));
                 ui.end_row();
             });
         }
     });
 
     ui.add_space(10.0);
-    theme::card(ui, "Weer", |ui| {
-        ui.label(theme::muted(
-            "Elke sessie krijgt willekeurig één van deze weertypes. Wegtemperatuur komt bovenop de luchttemperatuur.",
-        ));
+    theme::card(ui, t!("form.cond.weather"), |ui| {
+        ui.label(theme::muted(t!("form.cond.weather_intro")));
         ui.add_space(6.0);
         let names = weather_sections(ini);
         let mut remove: Option<String> = None;
@@ -492,13 +492,13 @@ pub fn conditions(ui: &mut egui::Ui, ini: &mut Ini, weathers: &[String]) -> bool
                                     }
                                 }
                             });
-                        if names.len() > 1 && ui.small_button("🗑").on_hover_text("Weertype verwijderen").clicked() {
+                        if names.len() > 1 && ui.small_button("🗑").on_hover_text(t!("form.cond.weather_remove")).clicked() {
                             remove = Some(sec.clone());
                         }
                     });
                     egui::Grid::new(format!("wgrid_{sec}")).num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
                         let amb = get_i(ini, sec, "BASE_TEMPERATURE_AMBIENT", 18);
-                        ui.label("Lucht:");
+                        ui.label(t!("form.cond.ambient"));
                         ui.horizontal(|ui| {
                             c |= num(ui, ini, sec, "BASE_TEMPERATURE_AMBIENT", 18, -10..=45, " °C");
                             ui.label("±");
@@ -506,20 +506,20 @@ pub fn conditions(ui: &mut egui::Ui, ini: &mut Ini, weathers: &[String]) -> bool
                         });
                         ui.end_row();
                         let road = get_i(ini, sec, "BASE_TEMPERATURE_ROAD", 6);
-                        ui.label("Weg +:").on_hover_text(format!("Totaal op de weg: {} °C", amb + road));
+                        ui.label(t!("form.cond.road")).on_hover_text(t!("form.cond.road_hover", total = amb + road));
                         ui.horizontal(|ui| {
                             c |= num(ui, ini, sec, "BASE_TEMPERATURE_ROAD", 6, -10..=30, " °C");
                             ui.label("±");
                             c |= drag(ui, ini, sec, "VARIATION_ROAD", 1, 0..=10);
                         });
                         ui.end_row();
-                        ui.label("Wind min:");
-                        c |= num(ui, ini, sec, "WIND_BASE_SPEED_MIN", 0, 0..=40, " km/u");
+                        ui.label(t!("form.cond.wind_min"));
+                        c |= num(ui, ini, sec, "WIND_BASE_SPEED_MIN", 0, 0..=40, &format!(" {}", t!("form.cond.kmh_unit")));
                         ui.end_row();
-                        ui.label("Wind max:");
-                        c |= num(ui, ini, sec, "WIND_BASE_SPEED_MAX", 0, 0..=40, " km/u");
+                        ui.label(t!("form.cond.wind_max"));
+                        c |= num(ui, ini, sec, "WIND_BASE_SPEED_MAX", 0, 0..=40, &format!(" {}", t!("form.cond.kmh_unit")));
                         ui.end_row();
-                        ui.label("Richting:");
+                        ui.label(t!("form.cond.wind_direction"));
                         ui.horizontal(|ui| {
                             c |= num(ui, ini, sec, "WIND_BASE_DIRECTION", 0, 0..=359, "°");
                             ui.label("±");
@@ -529,7 +529,7 @@ pub fn conditions(ui: &mut egui::Ui, ini: &mut Ini, weathers: &[String]) -> bool
                     });
                 });
             }
-            if ui.add_sized([120.0, 60.0], egui::Button::new("＋ Weertype")).clicked() {
+            if ui.add_sized([120.0, 60.0], egui::Button::new(t!("form.cond.weather_add"))).clicked() {
                 let n = names.len();
                 let sec = format!("WEATHER_{n}");
                 for (k, v) in [
@@ -571,14 +571,14 @@ fn drag(ui: &mut egui::Ui, ini: &mut Ini, sec: &str, key: &str, default: i64, ra
 pub fn sessions(ui: &mut egui::Ui, ini: &mut Ini) -> bool {
     let mut c = false;
     let s = "SERVER";
-    theme::card(ui, "Algemeen", |ui| {
+    theme::card(ui, t!("form.sess.general"), |ui| {
         ui.horizontal_wrapped(|ui| {
             c |= check(ui, ini, s, "PICKUP_MODE_ENABLED", true, "Pickup mode");
-            c |= check(ui, ini, s, "LOCKED_ENTRY_LIST", false, "Entry list op slot (alleen bekende GUID's)");
-            c |= check(ui, ini, s, "LOOP_MODE", true, "Loop mode (sessies herhalen)");
+            c |= check(ui, ini, s, "LOCKED_ENTRY_LIST", false, t!("form.sess.locked_entry_list"));
+            c |= check(ui, ini, s, "LOOP_MODE", true, t!("form.sess.loop_mode"));
         });
         if ini.get_bool(s, "PICKUP_MODE_ENABLED", true) && ini.has_section("BOOK") {
-            ui.colored_label(theme::palette().warning, "⚠ Booking werkt niet samen met pickup mode.");
+            ui.colored_label(theme::palette().warning, t!("form.sess.booking_pickup_warning"));
         }
     });
     ui.add_space(10.0);
@@ -591,7 +591,7 @@ pub fn sessions(ui: &mut egui::Ui, ini: &mut Ini) -> bool {
             c |= section_toggle(ui, ini, "BOOK", "Booking", &[("NAME", "Booking"), ("TIME", "10")]);
             if ini.has_section("BOOK") {
                 grid(ui, "cm_book", |ui| {
-                    label(ui, "Duur:", "TIME in minuten");
+                    label(ui, t!("form.sess.duration"), t!("form.sess.duration_hover"));
                     c |= num(ui, ini, "BOOK", "TIME", 10, 1..=120, " min");
                     ui.end_row();
                 });
@@ -602,27 +602,27 @@ pub fn sessions(ui: &mut egui::Ui, ini: &mut Ini) -> bool {
             c |= section_toggle(ui, ini, "PRACTICE", "Practice", &[("NAME", "Practice"), ("TIME", "10"), ("IS_OPEN", "1")]);
             if ini.has_section("PRACTICE") {
                 grid(ui, "cm_prac", |ui| {
-                    label(ui, "Duur:", "TIME in minuten");
+                    label(ui, t!("form.sess.duration"), t!("form.sess.duration_hover"));
                     c |= num(ui, ini, "PRACTICE", "TIME", 10, 1..=1440, " min");
                     ui.end_row();
                     ui.label("");
-                    c |= check(ui, ini, "PRACTICE", "IS_OPEN", true, "Spelers kunnen joinen");
+                    c |= check(ui, ini, "PRACTICE", "IS_OPEN", true, t!("form.sess.can_join"));
                     ui.end_row();
                 });
             }
         });
         ui.add_space(10.0);
-        theme::card(ui, "Kwalificatie", |ui| {
-            c |= section_toggle(ui, ini, "QUALIFY", "Kwalificatie", &[("NAME", "Qualify"), ("TIME", "10"), ("IS_OPEN", "1")]);
+        theme::card(ui, t!("form.sess.qualify"), |ui| {
+            c |= section_toggle(ui, ini, "QUALIFY", t!("form.sess.qualify"), &[("NAME", "Qualify"), ("TIME", "10"), ("IS_OPEN", "1")]);
             if ini.has_section("QUALIFY") {
                 grid(ui, "cm_qual", |ui| {
-                    label(ui, "Duur:", "TIME in minuten");
+                    label(ui, t!("form.sess.duration"), t!("form.sess.duration_hover"));
                     c |= num(ui, ini, "QUALIFY", "TIME", 10, 1..=1440, " min");
                     ui.end_row();
                     ui.label("");
-                    c |= check(ui, ini, "QUALIFY", "IS_OPEN", true, "Spelers kunnen joinen");
+                    c |= check(ui, ini, "QUALIFY", "IS_OPEN", true, t!("form.sess.can_join"));
                     ui.end_row();
-                    label(ui, "Kwalificatielimiet:", "QUALIFY_MAX_WAIT_PERC: hoe lang na de tijd nog uitrijden");
+                    label(ui, t!("form.sess.qualify_limit"), t!("form.sess.qualify_limit_hover"));
                     c |= num(ui, ini, s, "QUALIFY_MAX_WAIT_PERC", 120, 100..=300, " %");
                     ui.end_row();
                 });
@@ -650,15 +650,15 @@ fn race_card(ui: &mut egui::Ui, ini: &mut Ini, out: &mut bool) {
             let r = "RACE";
             grid(ui, "cm_race", |ui| {
                 let by_time = get_i(ini, r, "LAPS", 0) == 0 && get_i(ini, r, "TIME", 0) > 0;
-                label(ui, "Beperkt op:", "LAPS of TIME");
+                label(ui, t!("form.race.limited_by"), t!("form.race.limited_by_hover"));
                 let mut t = by_time;
                 ui.horizontal(|ui| {
-                    if ui.selectable_value(&mut t, false, "Ronden").clicked() && by_time {
+                    if ui.selectable_value(&mut t, false, t!("form.race.laps")).clicked() && by_time {
                         ini.set(r, "LAPS", "5");
                         ini.set(r, "TIME", "0");
                         c = true;
                     }
-                    if ui.selectable_value(&mut t, true, "Tijd").clicked() && !by_time {
+                    if ui.selectable_value(&mut t, true, t!("form.race.time")).clicked() && !by_time {
                         ini.set(r, "LAPS", "0");
                         ini.set(r, "TIME", "15");
                         c = true;
@@ -666,54 +666,54 @@ fn race_card(ui: &mut egui::Ui, ini: &mut Ini, out: &mut bool) {
                 });
                 ui.end_row();
                 if t {
-                    label(ui, "Raceduur:", "TIME in minuten");
+                    label(ui, t!("form.race.duration"), t!("form.sess.duration_hover"));
                     c |= num(ui, ini, r, "TIME", 15, 1..=480, " min");
                     ui.end_row();
                     ui.label("");
-                    c |= check(ui, ini, s, "RACE_EXTRA_LAP", false, "Extra ronde na de tijd");
+                    c |= check(ui, ini, s, "RACE_EXTRA_LAP", false, t!("form.race.extra_lap"));
                     ui.end_row();
                 } else {
-                    label(ui, "Aantal ronden:", "LAPS");
-                    c |= num(ui, ini, r, "LAPS", 5, 1..=200, " ronden");
+                    label(ui, t!("form.race.lap_count"), "LAPS");
+                    c |= num(ui, ini, r, "LAPS", 5, 1..=200, &format!(" {}", t!("form.laps_unit")));
                     ui.end_row();
                 }
-                label(ui, "Wachttijd voor de start:", "WAIT_TIME in seconden");
+                label(ui, t!("form.race.wait_time"), t!("form.race.wait_time_hover"));
                 c |= num_fmt(ui, ini, r, "WAIT_TIME", 60, 0..=600, SliderText::secs());
                 ui.end_row();
-                label(ui, "Uitrijtijd na de winnaar:", "RACE_OVER_TIME in seconden");
+                label(ui, t!("form.race.over_time"), t!("form.race.over_time_hover"));
                 c |= num_fmt(ui, ini, s, "RACE_OVER_TIME", 60, 0..=600, SliderText::secs());
                 ui.end_row();
-                label(ui, "Uitslagscherm:", "RESULT_SCREEN_TIME in seconden");
+                label(ui, t!("form.race.result_screen"), t!("form.race.result_screen_hover"));
                 c |= num_fmt(ui, ini, s, "RESULT_SCREEN_TIME", 60, 0..=600, SliderText::secs());
                 ui.end_row();
-                label(ui, "Joinen:", "IS_OPEN");
+                label(ui, t!("form.race.joining"), "IS_OPEN");
                 c |= choice(
                     ui,
                     ini,
                     r,
                     "IS_OPEN",
                     2,
-                    &[(0, "Gesloten"), (1, "Open"), (2, "Sluit bij de start")],
+                    &[(0, t!("form.race.closed")), (1, t!("form.race.open")), (2, t!("form.race.close_at_start"))],
                 );
                 ui.end_row();
 
                 let mut pit = get_i(ini, s, "RACE_PIT_WINDOW_END", 0) > 0;
                 ui.label("");
-                if ui.checkbox(&mut pit, "Verplichte pitstop").changed() {
+                if ui.checkbox(&mut pit, t!("form.race.mandatory_pit")).changed() {
                     ini.set(s, "RACE_PIT_WINDOW_START", if pit { "1" } else { "0" });
                     ini.set(s, "RACE_PIT_WINDOW_END", if pit { "5" } else { "0" });
                     c = true;
                 }
                 ui.end_row();
                 if pit {
-                    label(ui, "Pitvenster vanaf ronde:", "RACE_PIT_WINDOW_START");
+                    label(ui, t!("form.race.pit_window_start"), "RACE_PIT_WINDOW_START");
                     c |= num(ui, ini, s, "RACE_PIT_WINDOW_START", 1, 0..=200, "");
                     ui.end_row();
-                    label(ui, "Pitvenster tot ronde:", "RACE_PIT_WINDOW_END");
+                    label(ui, t!("form.race.pit_window_end"), "RACE_PIT_WINDOW_END");
                     c |= num(ui, ini, s, "RACE_PIT_WINDOW_END", 5, 1..=200, "");
                     ui.end_row();
                 }
-                label(ui, "Omgekeerde grid:", "REVERSED_GRID_RACE_POSITIONS: 0 = uit, -1 = hele veld, n = top n omdraaien (tweede race)");
+                label(ui, t!("form.race.reversed_grid"), t!("form.race.reversed_grid_hover"));
                 c |= num_fmt(
                     ui,
                     ini,
@@ -723,18 +723,19 @@ fn race_card(ui: &mut egui::Ui, ini: &mut Ini, out: &mut bool) {
                     -1..=24,
                     SliderText::new(
                         |v| match v {
-                            0 => "Uit".into(),
-                            -1 => "Hele veld".into(),
-                            n => format!("Top {n}"),
+                            0 => t!("form.off").into(),
+                            -1 => t!("form.race.whole_field").into(),
+                            n => t!("form.race.top_n", n = n),
                         },
                         |t| {
                             let t = t.trim().to_lowercase();
-                            if t == "uit" {
+                            let top = t!("form.race.top_n", n = "").trim().to_lowercase();
+                            if t == t!("form.off").to_lowercase() {
                                 Some(0)
-                            } else if t.starts_with("hele") {
+                            } else if t == t!("form.race.whole_field").to_lowercase() {
                                 Some(-1)
                             } else {
-                                parse_leading_int(t.trim_start_matches("top").trim())
+                                parse_leading_int(t.trim_start_matches(top.as_str()).trim())
                             }
                         },
                     ),
@@ -750,32 +751,32 @@ fn race_card(ui: &mut egui::Ui, ini: &mut Ini, out: &mut bool) {
 pub fn other(ui: &mut egui::Ui, ini: &mut Ini) -> bool {
     let mut c = false;
     let s = "SERVER";
-    theme::card(ui, "Banden", |ui| {
+    theme::card(ui, t!("form.other.tyres"), |ui| {
         grid(ui, "cm_tyres", |ui| {
-            label(ui, "Toegestane banden:", "LEGAL_TYRES: korte namen gescheiden door ';', bijv. SM;SS. Leeg = alles.");
-            c |= text(ui, ini, s, "LEGAL_TYRES", "leeg = alle banden toegestaan (bijv. SM;SS)");
+            label(ui, t!("form.other.legal_tyres"), t!("form.other.legal_tyres_hover"));
+            c |= text(ui, ini, s, "LEGAL_TYRES", t!("form.other.legal_tyres_hint"));
             ui.end_row();
         });
     });
     ui.add_space(10.0);
-    theme::card(ui, "Netwerk", |ui| {
+    theme::card(ui, t!("form.net.title"), |ui| {
         grid(ui, "cm_net", |ui| {
-            label(ui, "Pakketten:", "CLIENT_SEND_INTERVAL_HZ: updates per seconde naar spelers");
+            label(ui, t!("form.net.packets"), t!("form.net.packets_hover"));
             c |= num(ui, ini, s, "CLIENT_SEND_INTERVAL_HZ", 18, 10..=60, " Hz");
             ui.end_row();
-            label(ui, "Threads:", "NUM_THREADS");
+            label(ui, t!("form.net.threads"), "NUM_THREADS");
             c |= num(ui, ini, s, "NUM_THREADS", 2, 1..=16, "");
             ui.end_row();
         });
     });
     ui.add_space(10.0);
-    theme::card(ui, "Serverplugin (UDP)", |ui| {
-        ui.label(theme::muted("Voor externe tools zoals stracker of een timing-app. Leeg laten als je dat niet gebruikt."));
+    theme::card(ui, t!("form.other.plugin"), |ui| {
+        ui.label(theme::muted(t!("form.other.plugin_intro")));
         grid(ui, "cm_plugin", |ui| {
-            label(ui, "Adres:", "UDP_PLUGIN_ADDRESS, bijv. 127.0.0.1:12000");
+            label(ui, t!("form.other.address"), t!("form.other.address_hover"));
             c |= text(ui, ini, s, "UDP_PLUGIN_ADDRESS", "127.0.0.1:12000");
             ui.end_row();
-            label(ui, "Lokale poort:", "UDP_PLUGIN_LOCAL_PORT");
+            label(ui, t!("form.other.local_port"), "UDP_PLUGIN_LOCAL_PORT");
             c |= text(ui, ini, s, "UDP_PLUGIN_LOCAL_PORT", "11000");
             ui.end_row();
             label(ui, "Auth:", "AUTH_PLUGIN_ADDRESS");

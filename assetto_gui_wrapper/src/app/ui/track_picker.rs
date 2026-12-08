@@ -58,27 +58,28 @@ impl WrapperApp {
         };
         let mut open = true;
         let mut chosen: Option<(String, String)> = None;
-        egui::Window::new("Track kiezen")
+        egui::Window::new(t!("track.title"))
+            .id(egui::Id::new("track_picker"))
             .open(&mut open)
             .default_size([1100.0, 820.0])
             .collapsible(false)
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label("Zoeken:");
-                    let search = ui.add(egui::TextEdit::singleline(&mut self.picker_filter).desired_width(240.0).hint_text("naam, map of land"));
+                    ui.label(t!("track.search"));
+                    let search = ui.add(egui::TextEdit::singleline(&mut self.picker_filter).desired_width(240.0).hint_text(t!("track.search_hint")));
                     crate::app::demo::mark_resp("track_search", &search);
-                    ui.checkbox(&mut self.picker_only_ai, "Alleen met AI-spline");
+                    ui.checkbox(&mut self.picker_only_ai, t!("track.only_ai"));
                 });
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new("Legenda:").weak());
+                    ui.label(RichText::new(t!("track.legend")).weak());
                     pill(ui, "AI ✔", GOOD);
-                    ui.label(RichText::new("fast_lane gevonden").weak());
+                    ui.label(RichText::new(t!("track.legend_ai")).weak());
                     pill(ui, "Params ✔", GOOD);
-                    ui.label(RichText::new("geotags").weak());
+                    ui.label(RichText::new(t!("track.legend_geotags")).weak());
                     pill(ui, "Params ~", WARN);
-                    ui.label(RichText::new("schatting op land").weak());
+                    ui.label(RichText::new(t!("track.legend_country")).weak());
                     pill(ui, "✖", BAD);
-                    ui.label(RichText::new("ontbreekt").weak());
+                    ui.label(RichText::new(t!("track.legend_missing")).weak());
                 });
                 ui.separator();
 
@@ -110,16 +111,18 @@ impl WrapperApp {
                     let label = if tracks.len() == 1 {
                         cs[0].title.clone()
                     } else {
-                        format!("{} · {} tracks", cs[0].country.clone().unwrap_or_else(|| "Locatie".into()), tracks.len())
+                        t!("track.pin_n_tracks", place = cs[0].country.clone().unwrap_or_else(|| t!("track.location").into()), n = tracks.len())
                     };
                     let mut detail = tracks.iter().take(6).cloned().collect::<Vec<_>>().join(", ");
                     if tracks.len() > 6 {
                         detail.push_str(&format!(" … (+{})", tracks.len() - 6));
                     }
                     if estimated {
-                        detail.push_str("\nLocatie geschat op het land (geen geotags)");
+                        detail.push('\n');
+                        detail.push_str(t!("track.pin_estimated"));
                     }
-                    detail.push_str(&format!("\n{} layouts{}", cs.len(), if any_ai { ", met AI-spline" } else { "" }));
+                    detail.push('\n');
+                    detail.push_str(&if any_ai { t!("track.pin_n_layouts_ai", n = cs.len()) } else { t!("track.pin_n_layouts", n = cs.len()) });
                     pins.push(crate::content::geo::Pin {
                         lat: cs[0].coords.unwrap().0,
                         lon: cs[0].coords.unwrap().1,
@@ -142,11 +145,11 @@ impl WrapperApp {
                 }
 
                 ui.horizontal(|ui| {
-                    ui.checkbox(&mut self.show_map, "🌍 Wereldbol tonen");
+                    ui.checkbox(&mut self.show_map, t!("track.show_globe"));
                     if let Some(tracks) = &self.map_tracks {
                         ui.separator();
-                        ui.label(theme::muted(format!("Filter: {}", tracks.join(", "))));
-                        if ui.add(theme::outline_button("✕ Kaartfilter wissen").small()).clicked() {
+                        ui.label(theme::muted(t!("track.map_filter", tracks = tracks.join(", "))));
+                        if ui.add(theme::outline_button(t!("track.clear_map_filter")).small()).clicked() {
                             self.map_tracks = None;
                             self.map_pick = None;
                         }
@@ -175,13 +178,10 @@ impl WrapperApp {
                                     }
                                 }
                                 None => {
-                                    ui.label(RichText::new("Zoek op de kaart").font(theme::semibold(16.0)));
-                                    ui.label(theme::muted(
-                                        "Sleep om te draaien, scroll om te zoomen en klik op een pin om de tracks op die plek te tonen. \
-                                         Groen = minstens één layout met AI-spline. Zoeken draait de bol naar de eerste treffer.",
-                                    ));
+                                    ui.label(RichText::new(t!("track.map_title")).font(theme::semibold(16.0)));
+                                    ui.label(theme::muted(t!("track.map_help")));
                                     ui.add_space(6.0);
-                                    ui.label(theme::muted(format!("{} locaties, {} tracks met coördinaten", pins.len(), pin_tracks.iter().map(|t| t.len()).sum::<usize>())).size(12.0));
+                                    ui.label(theme::muted(t!("track.map_counts", places = pins.len(), tracks = pin_tracks.iter().map(|t| t.len()).sum::<usize>())).size(12.0));
                                 }
                             });
                         });
@@ -197,7 +197,7 @@ impl WrapperApp {
                     .filter(|c| matches(c))
                     .filter(|c| map_filter.as_ref().map(|t| t.contains(&c.track)).unwrap_or(true))
                     .collect();
-                ui.label(theme::muted(format!("{} layouts", cards.len())).size(12.0));
+                ui.label(theme::muted(t!("track.n_layouts", n = cards.len())).size(12.0));
 
                 let (card_w, card_h) = (240.0, 236.0);
                 let gap = ui.spacing().item_spacing.x;

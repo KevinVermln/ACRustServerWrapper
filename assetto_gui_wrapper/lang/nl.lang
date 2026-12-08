@@ -82,3 +82,1019 @@ share.dropbox_step2 = 2. Plak de code:
 share.dropbox_connect = Koppelen
 share.dropbox_done = Dropbox gekoppeld
 share.other_services = Google Drive, MEGA of OneDrive: upload zelf en plak de deellink per item; CM kan die links zelf downloaden.
+
+# ---- c ----
+# Controles voor het starten (validate.rs)
+val.fix.install_plugins = Plugins installeren
+val.fix.sync = Content synchroniseren
+val.fix.ignore_checksums = Checksums negeren
+val.fix.max_clients = MAX_CLIENTS = aantal slots
+val.fix.edit_params = Params invullen
+val.exe_missing_no_template = AssettoServer.exe ontbreekt in de servermap en er is geen geldige bronmap ingesteld (Instellingen).
+val.no_track = Geen track gekozen.
+val.name_details_id = De servernaam eindigt op een CM server-details-ID (x:…). Haal dat weg; AssettoServer start daar niet mee.
+val.name_reads_as_id = De servernaam eindigt op '{tail}'. AssettoServer leest dat als CM server-details-ID en start niet; pas de naam aan.
+val.admin_pw_empty = Admin-wachtwoord is leeg; AssettoServer start dan niet. Vul het in op de tab Server.
+val.entry_list_empty = De entry list is leeg. Voeg minimaal één slot toe.
+val.slots_over_max_clients = Entry list heeft {slots} slots maar MAX_CLIENTS is {max}.
+val.slots_without_model = Er zijn slots zonder automodel.
+val.plugins_missing = Ingeschakelde plugin(s) {plugins} staan niet in plugins/ van de server; AssettoServer start dan niet.
+val.plugins_missing_not_in_template = {msg} Ze staan ook niet in de bronmap; zet ze uit op de tab Plugins.
+val.plugins_outdated = Plugin(s) {plugins} in de servermap zijn een oudere versie dan in de bronmap. De config past daar niet bij en de server start dan niet. 'Start' werkt ze automatisch bij.
+val.folder_is_ac_root = De servermap is de AC-hoofdmap. Dat geeft Steam-dll-conflicten; kies een eigen map.
+val.spline_not_synced = De AI-spline van deze layout staat nog niet in {dir} (AssettoServer zoekt alleen daar).
+val.ai_no_spline = AI staat aan, maar deze track/layout heeft geen fast_lane.ai(p). Kies een layout met 'AI ✔' of zet AI uit.
+val.params_missing = Track params (coördinaten/tijdzone) voor '{name}' ontbreken nog in cfg/data_track_params.ini.
+val.params_unknown = '{name}' heeft geen geotags en geen bekend land in ui_track.json; track params moet je zelf invullen.
+val.aip_invalid = {path} is geen geldig AIP-bestand; de server crasht daarop. Klik 'Content synchroniseren' om het uit te schakelen.
+val.acd_unpacked = Geen ingepakte data.acd voor {cars} (alleen een data-map). AssettoServer controleert bij het starten de data.acd van elke auto (anti-cheat) en weigert anders. Pak de auto in via Content Manager, of negeer checksums.
+val.acd_not_synced = data.acd van {cars} staat nog niet in de servermap.
+val.load_fix = {fix} Klik 'Opslaan' of 'Start' om dit weg te schrijven.
+val.exe_missing_template = AssettoServer.exe ontbreekt nog. Die wordt bij 'Start' automatisch uit de bronmap gekopieerd.
+val.track_content_missing = Track-content ontbreekt in de servermap (geen checksums). Klik 'Content synchroniseren'.
+val.ai_no_slots = AI staat aan, maar geen enkel slot heeft AI=auto of AI=fixed.
+val.ai_slots_but_disabled = {n} slots hebben een AI-modus, maar EnableAi staat uit.
+val.ai_auto_no_max_players = Slots met AI=auto zonder MaxPlayerCount: spelers kunnen dan alle AI-plekken innemen.
+val.ai_safety_distance = MinAiSafetyDistanceMeters lager dan 12 m geeft vaak botsingen tussen AI-auto's.
+val.locked_pickup = Locked entry list hoort uit te staan in pickup mode.
+val.too_many_slots_for_pits = {slots} slots, maar deze layout heeft {pits} pitboxen. Meer auto's dan pits geeft spawnproblemen.
+val.port_clash = Poorten overlappen met server '{name}'.
+val.port_clash_running = {msg} Die draait nu.
+
+# Middenpaneel (central.rs)
+central.empty_hint = Maak links een nieuwe server aan of voeg een bestaande servermap toe.
+central.tab.ai = AI-verkeer
+central.tab.advanced = Geavanceerd
+central.remove.title = Server uit lijst halen?
+central.remove.body = '{name}' verdwijnt uit de wrapper.
+central.remove.files_stay = De bestanden in de servermap blijven staan.
+central.remove.confirm = Uit lijst halen
+central.online = ● Online · {min}m {sec}s
+central.stopped = Gestopt
+central.unsaved = Niet opgeslagen
+central.list_name = Naam in lijst
+central.stop = ⏹  Stop server
+central.start = ▶  Start server
+central.save = 💾 Opslaan
+central.save_dirty = 💾 Opslaan *
+central.save_hover = Schrijft cfg/ en kopieert ontbrekende content
+central.reload = ↻ Herladen
+central.reload_hover = Lees cfg/ opnieuw in (wijzigingen gaan verloren)
+central.sync = 📦 Content synchroniseren
+central.sync_hover = Kopieert track- en autodata uit je AC-installatie
+central.install_exe = ⬇ Exe installeren/updaten
+central.install_exe_hover = Kopieert AssettoServer.exe, dll's en plugins uit de bronmap
+central.open_folder = 📁 Map openen
+central.remove_btn = 🗑 Uit lijst
+central.invite = Deellink
+central.copy = 📋 Kopieer
+central.invite_copied = Deellink gekopieerd
+central.invite_password = server heeft een wachtwoord; deel dat apart
+central.invite_pending = verschijnt zodra de server online is…
+
+# Servermap klaarzetten (provision.rs)
+prov.no_exe_in_template = Geen {exe} gevonden in bronmap {dir}
+prov.same_dir = Bronmap en servermap zijn dezelfde map
+prov.cannot_create = Kan {path} niet maken: {err}
+prov.cannot_replace = Kan {path} niet vervangen: {err}
+prov.cannot_read = Kan {path} niet lezen: {err}
+prov.copy_failed = Kopiëren van {path} mislukt: {err}
+prov.no_content_dir = Geen content-map in {dir}
+prov.track_not_found = Track '{name}' niet gevonden in {dir}
+prov.car_not_found = Auto '{model}' niet gevonden in de AC-installatie
+prov.car_no_acd = Auto '{model}' heeft geen data.acd. Zet 'MissingCarChecksums negeren' aan of pak de auto in met CM.
+prov.layout_spline_copied = AI-spline van layout '{layout}' gekopieerd naar {dir} (deze AssettoServer-versie zoekt alleen daar).
+prov.aip_disabled = {path} is geen geldig AIP-bestand en is uitgeschakeld; fast_lane.ai wordt gebruikt.
+prov.link.no_sample = Geen bestand gevonden in de AC-installatie om mee te testen. Controleer de Assetto Corsa-map.
+prov.link.ok = {label}: hardlinks werken ({dir})
+prov.link.fail = {label}: {why} ({dir}). Daar wordt gewoon gekopieerd.
+prov.link.other_drive = andere schijf dan de AC-installatie; hardlinks kunnen alleen binnen één schijf
+prov.link.unsupported = deze schijf ondersteunt geen hardlinks (bijv. FAT32/exFAT of een netwerkschijf)
+prov.link.no_write = geen schrijfrechten in deze map
+
+# Acties en statusmeldingen (actions.rs, mod.rs, process.rs)
+act.reloaded = Config opnieuw ingelezen
+act.stopped = Server gestopt
+act.started = Server gestart
+act.start_failed = Starten mislukt: {err}
+act.not_started = Niet gestart: {errors}
+act.config_not_loaded = Config niet geladen
+act.saved = Config opgeslagen in cfg/
+act.no_ac_folder = Geen geldige Assetto Corsa-map ingesteld (Instellingen).
+act.plugin_files = {plugin} ({n} bestanden)
+act.plugins_updated = Plugins bijgewerkt: {list}
+act.fill_params = Vul de track params in onder 'Track' en klik 'Params opslaan'.
+act.sync.fallback = , {n} gekopieerd (hardlink lukte niet)
+act.sync.linked = {copied} bestanden bijgewerkt: {linked} als hardlink ({mb} MB zonder extra schijfruimte){fallback}
+act.sync.copied = {n} bestanden gekopieerd
+act.sync.done = Opgeslagen. Content bijgewerkt ({how}).
+act.sync.done_warnings = Content bijgewerkt ({how}), met waarschuwingen: {warnings}
+act.binaries_installed = AssettoServer.exe en {n} bestanden geïnstalleerd
+act.already_listed = Deze map staat al in de lijst
+act.no_server_cfg = Geen cfg/server_cfg.ini gevonden in deze map
+act.existing_added = Bestaande server toegevoegd
+act.wizard.default_name = Nieuwe server
+act.wizard.no_name = Geef de server een naam
+act.wizard.no_parent = Kies waar de server moet komen
+act.wizard.no_track = Kies een track
+act.wizard.no_slots = Voeg minimaal één slot toe
+act.wizard.no_model = Kies een automodel
+act.wizard.no_template = Geen geldige bronmap met AssettoServer.exe (Instellingen)
+act.wizard.exists = Er staat al een server in {dir}
+act.scan_failed = Inlezen van de AC-installatie is mislukt.
+act.loading.ac_folder = AC-installatie: {dir}  ·  {secs} s
+act.loading.not_set = niet ingesteld
+act.log.stopped_by_user = --- Server gestopt door gebruiker ---
+act.log.server_exited = --- Server gestopt ({status}) ---
+act.log.spawned = > {exe} (werkmap: {dir})
+act.log.plugins_updated = [setup] plugins bijgewerkt: {list}
+act.log.binaries_copied = [setup] {n} serverbestanden gekopieerd uit {dir}
+act.log.hints_failed = [hints] niet gemaakt: {err}
+act.log.room_ok = [zijpositie] {msg}
+act.log.room_failed = [zijpositie] geen baanranden: {err}
+act.log.no_public_ip = [content] {err}; vul een vast adres in bij Instellingen → Content delen.
+act.log.downloads_ready = [content] {n} download(s) beschikbaar via {base}/… (TCP-poort {port} moet open staan)
+
+# ---- d ----
+# Tab Server (hoofdinstellingen)
+srv.general = Algemeen
+srv.name = Servernaam:
+srv.capacity = Capaciteit:
+srv.capacity_entries = entry list: {slots} slots
+srv.capacity_pits = · track: {pits} pits
+srv.password = Wachtwoord:
+srv.password_hint = leeg = open server
+srv.admin_password = Admin-wachtwoord:
+srv.generate = Genereer
+srv.public = Openbaar (zichtbaar in de lobby)
+srv.network = Netwerk
+srv.udp_port = UDP-poort:
+srv.tcp_port = TCP-poort:
+srv.http_port = HTTP-poort:
+srv.http_port_hover = Ook gebruikt voor directe content-downloads
+srv.cars = Auto's
+srv.no_cars = Nog geen auto's; voeg ze toe op het tabblad Entry list.
+srv.track = Track
+srv.pick_track = 🗺 Track kiezen…
+srv.manual = Handmatig:
+srv.manual_track_hint = track (of csp/…)
+srv.csp_required = CSP verplicht om te joinen
+srv.csp_required_hover = Zet de track als csp/<versie>/../<track>; spelers zonder (of met oudere) CSP kunnen niet joinen
+srv.csp_min_version = Minimale versie:
+srv.csp_min_version_hover = CSP-buildnummer, bijv. 2144 = 0.1.79
+srv.welcome_card = Welkomstbericht en beschrijving
+srv.welcome = Welkomstbericht (verschijnt na het joinen):
+srv.welcome_hint = Welkom! Regels: …
+srv.description = Beschrijving in Content Manager (BB-codes en emoji mogen):
+srv.description_hover = ServerDescription in extra_cfg.yml; EnableServerDetails moet aan staan
+srv.description_hint = Bijv. [b]Mettet[/b] met AI-verkeer, open voor iedereen
+
+# Track params
+srv.params.label = Track params:
+srv.params.saved_in_server = opgeslagen in server
+srv.params.from_geotags = voorstel uit geotags
+srv.params.by_country = schatting op land
+srv.params.missing = ontbreekt
+srv.params.purpose = bepaalt zonnestand en tijdzone
+srv.params.timezone = Tijdzone
+srv.params.timezone_hint = bijv. Asia/Tokyo
+srv.params.save = Params opslaan
+srv.params.saved = Opgeslagen in cfg/data_track_params.ini
+
+# Serverconfig: AI-modus, correcties en fouten
+srv.ai_mode.none = none (speler)
+srv.ai_mode.auto = auto (AI tot speler joint)
+srv.ai_mode.fixed = fixed (altijd AI)
+srv.fix.details_id = Server-details-ID uit de naam gehaald: '{old}' → '{new}' (AssettoServer start daar niet mee).
+srv.fix.admin_password = ADMIN_PASSWORD was leeg; er is een willekeurig wachtwoord ingevuld.
+srv.err.read = Kan {path} niet lezen: {err}
+srv.err.write = Kan {path} niet schrijven: {err}
+srv.err.mkdir_cfg = Kan cfg-map niet maken: {err}
+
+# CM-formulieren: subtabbladen
+form.tab.rules = Regels
+form.tab.conditions = Condities
+form.tab.sessions = Sessies
+form.tab.other = Overig
+form.tab.content = Content delen
+
+# CM-formulieren: algemeen
+form.off = Uit
+form.laps_unit = ronden
+form.assist.denied = Niet toegestaan
+form.assist.factory = Fabrieksinstelling
+form.assist.forced = Verplicht aan
+
+# CM-formulieren: Regels
+form.rules.assists = Rijhulp
+form.rules.tc = Tractiecontrole:
+form.rules.stability = Stability control
+form.rules.autoclutch = Automatische koppeling
+form.rules.tyre_blankets = Bandenwarmers
+form.rules.virtual_mirror = Virtuele spiegel verplicht
+form.rules.voting = Stemmen en bannen
+form.rules.kick_quorum = Kick-quorum:
+form.rules.kick_quorum_hover = KICK_QUORUM: percentage stemmen nodig om iemand te kicken
+form.rules.voting_quorum = Sessie-quorum:
+form.rules.voting_quorum_hover = VOTING_QUORUM: percentage voor sessie herstarten/overslaan
+form.rules.vote_duration = Stemduur:
+form.rules.vote_duration_hover = VOTE_DURATION in seconden
+form.rules.after_kick = Na een kick:
+form.rules.kick_rejoin = Mag direct terugkomen
+form.rules.kick_until_restart = Geweerd tot herstart
+form.rules.kick_blacklist = Permanent op blacklist
+form.rules.max_contacts = Max. contacten per km:
+form.rules.max_contacts_hover = MAX_CONTACTS_PER_KM; Uit = geen limiet
+form.rules.realism = Realisme
+form.rules.fuel_rate = Brandstofverbruik:
+form.rules.damage = Schade:
+form.rules.tyre_wear = Bandenslijtage:
+form.rules.tyres_out = Banden buiten de baan:
+form.rules.tyres_out_hover = ALLOWED_TYRES_OUT: hoeveel wielen buiten de lijnen mogen voor een cut
+form.rules.no_penalty = Geen straf
+form.rules.n_tyres = {n} banden
+form.rules.max_ballast = Max. ballast:
+form.rules.jump_start = Valse start:
+form.rules.start_locked = Auto vast tot de start
+form.rules.start_teleport = Terug naar de pits
+form.rules.start_drive_through = Drive-through
+form.rules.no_gas_penalty = Geen gas-straf na een cut
+
+# CM-formulieren: Condities
+form.cond.time = Tijd
+form.cond.time_of_day = Tijd van de dag:
+form.cond.time_of_day_hover = SUN_ANGLE, omgerekend naar een klok
+form.cond.time_mult = Tijdsversnelling:
+form.cond.dynamic_track = Dynamische baan
+form.cond.dynamic_track_toggle = Grip bouwt op tijdens het rijden
+form.cond.session_start = Startwaarde:
+form.cond.session_start_hover = SESSION_START: grip bij het begin van de sessie
+form.cond.randomness = Willekeur:
+form.cond.transfer = Overgedragen:
+form.cond.transfer_hover = SESSION_TRANSFER: hoeveel grip naar de volgende sessie gaat
+form.cond.lap_gain = Ronden tot verbetering:
+form.cond.weather = Weer
+form.cond.weather_intro = Elke sessie krijgt willekeurig één van deze weertypes. Wegtemperatuur komt bovenop de luchttemperatuur.
+form.cond.weather_remove = Weertype verwijderen
+form.cond.weather_add = ＋ Weertype
+form.cond.ambient = Lucht:
+form.cond.road = Weg +:
+form.cond.road_hover = Totaal op de weg: {total} °C
+form.cond.wind_min = Wind min:
+form.cond.wind_max = Wind max:
+form.cond.wind_direction = Richting:
+form.cond.kmh_unit = km/u
+
+# CM-formulieren: Sessies
+form.sess.general = Algemeen
+form.sess.locked_entry_list = Entry list op slot (alleen bekende GUID's)
+form.sess.loop_mode = Loop mode (sessies herhalen)
+form.sess.booking_pickup_warning = ⚠ Booking werkt niet samen met pickup mode.
+form.sess.duration = Duur:
+form.sess.duration_hover = TIME in minuten
+form.sess.can_join = Spelers kunnen joinen
+form.sess.qualify = Kwalificatie
+form.sess.qualify_limit = Kwalificatielimiet:
+form.sess.qualify_limit_hover = QUALIFY_MAX_WAIT_PERC: hoe lang na de tijd nog uitrijden
+
+# CM-formulieren: Race
+form.race.limited_by = Beperkt op:
+form.race.limited_by_hover = LAPS of TIME
+form.race.laps = Ronden
+form.race.time = Tijd
+form.race.duration = Raceduur:
+form.race.extra_lap = Extra ronde na de tijd
+form.race.lap_count = Aantal ronden:
+form.race.wait_time = Wachttijd voor de start:
+form.race.wait_time_hover = WAIT_TIME in seconden
+form.race.over_time = Uitrijtijd na de winnaar:
+form.race.over_time_hover = RACE_OVER_TIME in seconden
+form.race.result_screen = Uitslagscherm:
+form.race.result_screen_hover = RESULT_SCREEN_TIME in seconden
+form.race.joining = Joinen:
+form.race.closed = Gesloten
+form.race.open = Open
+form.race.close_at_start = Sluit bij de start
+form.race.mandatory_pit = Verplichte pitstop
+form.race.pit_window_start = Pitvenster vanaf ronde:
+form.race.pit_window_end = Pitvenster tot ronde:
+form.race.reversed_grid = Omgekeerde grid:
+form.race.reversed_grid_hover = REVERSED_GRID_RACE_POSITIONS: 0 = uit, -1 = hele veld, n = top n omdraaien (tweede race)
+form.race.whole_field = Hele veld
+form.race.top_n = Top {n}
+
+# CM-formulieren: Overig
+form.other.tyres = Banden
+form.other.legal_tyres = Toegestane banden:
+form.other.legal_tyres_hover = LEGAL_TYRES: korte namen gescheiden door ';', bijv. SM;SS. Leeg = alles.
+form.other.legal_tyres_hint = leeg = alle banden toegestaan (bijv. SM;SS)
+form.net.title = Netwerk
+form.net.packets = Pakketten:
+form.net.packets_hover = CLIENT_SEND_INTERVAL_HZ: updates per seconde naar spelers
+form.net.threads = Threads:
+form.other.plugin = Serverplugin (UDP)
+form.other.plugin_intro = Voor externe tools zoals stracker of een timing-app. Leeg laten als je dat niet gebruikt.
+form.other.address = Adres:
+form.other.address_hover = UDP_PLUGIN_ADDRESS, bijv. 127.0.0.1:12000
+form.other.local_port = Lokale poort:
+
+# Kleine UI-onderdelen
+wid.acd_ok_hover = Ingepakte data.acd aanwezig; anti-cheat checksums werken.
+wid.acd_missing_hover = Geen ingepakte data.acd (alleen een data-map). AssettoServer start dan alleen met 'Checksums negeren'. Inpakken kan in Content Manager.
+wid.spline_ok_hover = fast_lane AI-spline aanwezig
+wid.spline_invalid = AI ✖ (.aip kapot)
+wid.spline_invalid_hover = Alleen een ongeldige fast_lane.aip; AI-verkeer werkt niet
+wid.spline_missing_hover = Geen fast_lane.ai(p); AI-verkeer werkt niet
+wid.params_geotags_hover = Coördinaten uit de geotags in ui_track.json
+wid.params_country_hover = Geen geotags; coördinaten en tijdzone worden geschat op het land
+wid.params_none_hover = Geen geotags en geen bekend land; params moet je zelf invullen
+wid.pits = {n} pits
+wid.pits_hover = Aantal pitboxen: maximaal aantal slots
+wid.no_preview = geen preview
+wid.loading = laden…
+wid.no_track = Nog geen track gekozen
+wid.track_not_found = Niet gevonden in de AC-installatie
+wid.choose_car = Kies een auto…
+wid.choose_car_hover = Auto kiezen met tegels
+wid.change_car_hover = {model}\nKlik om een andere auto te kiezen
+wid.no_skin = (geen skin)
+
+# Tab Log
+wid.log.clear = Log wissen
+wid.log.copy = Kopiëren
+
+# Wizard nieuwe server
+wiz.title = Nieuwe server
+wiz.name = Naam:
+wiz.location = Hier komt de server:
+wiz.track = Track:
+wiz.player_slots = Speler-slots:
+wiz.ai_slots = AI-slots:
+wiz.too_many_slots = ⚠ {total} slots, maar deze layout heeft {pits} pitboxen.
+wiz.no_spline = ⚠ Deze layout heeft geen bruikbare AI-spline; AI-verkeer werkt dan niet.
+wiz.create_info = Bij aanmaken: AssettoServer.exe + dll's + plugins worden gekopieerd, cfg/ wordt gegenereerd en track- en autodata komen uit je AC-installatie.
+wiz.create = Server aanmaken
+
+# ---- e ----
+# Entry list, autokiezer, trackkiezer, AI-tab en controles (voorvoegsels entry., car., track., ai.)
+
+# Entry list
+entry.add_slots = Slots toevoegen
+entry.n_cars_chosen = 🚗  {n} auto's gekozen
+entry.add_n_slots = ➕ Toevoegen ({total} slots)
+entry.add = ➕ Toevoegen
+entry.per_car_hint = {n} × elke gekozen auto. Klik op de knop met auto's om de keuze aan te passen.
+entry.n_slots = {n} slots
+entry.n_players = {n} speler
+entry.n_fixed = {n} fixed
+entry.n_auto = {n} auto
+entry.max_clients_to_slots = MAX_CLIENTS = aantal slots
+entry.view_table = ☰ Tabel
+entry.view_tiles = ▦ Tegels
+entry.select = Selecteer:
+entry.select_all = Alles
+entry.select_none = Geen
+entry.select_players = Spelers
+entry.select_no_acd = Zonder data.acd
+entry.select_invert = Omkeren
+entry.n_selected = {k} geselecteerd
+entry.other_car = 🚗 Andere auto
+entry.spread_skins = 🎨 Skins verdelen
+entry.spread_skins_hover = Elke geselecteerde auto een andere skin
+entry.duplicate_btn = 📋 Dupliceren
+entry.delete_n = 🗑 Verwijderen ({k})
+entry.select_hint = Vink slots aan (of klik op een preview) om ze in één keer aan te passen of te verwijderen.
+entry.col_car = Auto
+entry.col_ballast = Ballast
+entry.col_restrictor = Restr.
+entry.col_driver = Coureur
+entry.col_team = Team
+entry.no_slots = Nog geen slots. Gebruik 'Slots toevoegen' hierboven.
+entry.move_up = Naar voren
+entry.move_down = Naar achteren
+entry.duplicate = Dupliceren
+entry.delete = Verwijderen
+entry.tile_player = speler
+entry.tile_ai_auto = AI auto
+entry.tile_ai_fixed = AI fixed
+entry.acd_ok_hover = Ingepakte data.acd aanwezig
+entry.acd_missing_hover = Geen ingepakte data.acd; start alleen met 'Checksums negeren'.
+
+# Autokiezer
+car.facet_class = Klasse
+car.facet_source = DLC / bron
+car.facet_brand = Merk
+car.facet_country = Land
+car.facet_tags = Tags
+car.unknown = (onbekend)
+car.filters = Filters:
+car.search_hint_short = zoeken…
+car.clear = Wissen
+car.tags_all_hint = auto moet alle gekozen tags hebben
+car.clear_all_filters = Alle filters wissen
+car.remove_filter = Filter weghalen
+car.n_skins = {n} skins
+car.title_multi = Auto's kiezen (meerdere mogelijk)
+car.title_row = Auto kiezen voor CAR_{row}
+car.title_selection = Auto kiezen voor {n} geselecteerde slots
+car.title = Auto kiezen
+car.search = Zoeken:
+car.search_hint = naam, map, merk, klasse of tag
+car.only_acd = Alleen met data.acd
+car.n_cars = {n} auto's
+car.n_chosen = {n} gekozen
+car.pick_visible = Alles in beeld kiezen
+car.pick_visible_hover = Voegt alle auto's toe die nu door zoeken en filters zichtbaar zijn
+car.unpick_visible = Alles in beeld weghalen
+car.clear_choice = Keuze wissen
+car.done = Klaar ({n})
+car.multi_hint = Klik op tegels om ze aan of uit te zetten. Elke gekozen auto krijgt het aantal slots uit 'Slots toevoegen'.
+car.source_base_game = Basisspel
+car.scan_cars = Auto's inlezen
+
+# Autocontrole (RubberbandPlugin)
+car.check.no_ui_json = geen ui/ui_car.json
+car.check.power_odd = vermogen {power} pk lijkt niet te kloppen
+car.check.power_missing = vermogen ontbreekt (rekent met gemiddelde auto)
+car.check.weight_missing = gewicht ontbreekt (rekent met gemiddelde auto)
+car.check.weight_odd = gewicht {weight} kg lijkt niet te kloppen
+car.check.pw_odd = pk/kg {pw} buiten 0,03..1,5 (wordt begrensd)
+car.check.top_missing = topsnelheid ontbreekt (wordt geschat)
+car.check.top_odd = topsnelheid {top} km/h lijkt niet te kloppen
+car.check.no_acd_no_dir = geen data.acd en geen data-map
+car.check.no_acd = geen data.acd (alleen een data-map): checksum niet mogelijk
+car.check.no_collider = geen collider.kn5
+
+# Trackkiezer
+track.title = Track kiezen
+track.search = Zoeken:
+track.search_hint = naam, map of land
+track.only_ai = Alleen met AI-spline
+track.legend = Legenda:
+track.legend_ai = fast_lane gevonden
+track.legend_geotags = geotags
+track.legend_country = schatting op land
+track.legend_missing = ontbreekt
+track.location = Locatie
+track.pin_n_tracks = {place} · {n} tracks
+track.pin_estimated = Locatie geschat op het land (geen geotags)
+track.pin_n_layouts = {n} layouts
+track.pin_n_layouts_ai = {n} layouts, met AI-spline
+track.show_globe = 🌍 Wereldbol tonen
+track.map_filter = Filter: {tracks}
+track.clear_map_filter = ✕ Kaartfilter wissen
+track.map_title = Zoek op de kaart
+track.map_help = Sleep om te draaien, scroll om te zoomen en klik op een pin om de tracks op die plek te tonen. Groen = minstens één layout met AI-spline. Zoeken draait de bol naar de eerste treffer.
+track.map_counts = {places} locaties, {tracks} tracks met coördinaten
+track.n_layouts = {n} layouts
+track.scan_folders = Mappen van de AC-installatie lezen
+track.scan_tracks = Banen inlezen
+
+# Baancontrole
+track.check.aip_present = fast_lane.aip aanwezig: AssettoServer negeert dan extra rijlijnen
+track.check.only_aip = alleen fast_lane.aip
+track.check.no_ai = geen fast_lane.ai
+track.check.too_short = spline te kort ({n} punten)
+track.check.no_width = geen baanbreedte (niet in fast_lane.ai, geen bruikbare side_l/side_r.csv): extra rijlijnen niet begrensd
+track.check.width_from_csv = baanbreedte uit side_l/side_r.csv
+track.check.radius_mismatch = bochtstraal in fast_lane.ai wijkt op {pct}% van de ronde af van de vorm: AI kan onnodig remmen
+track.check.no_radius = geen bochtstralen in de spline (v-1 zonder radius?)
+track.check.lanes_too_close = {lanes} extra lijnen op {spacing} m liggen op {pct}% van de ronde dichter dan {gap} m bij elkaar; aanbevolen: {rec_lanes} op {rec_spacing} m ({rec_pct}%)
+track.check.point_to_point = punt-naar-punt (geen rondje)
+track.check.narrow = smalle baan (mediaan {width} m): liever 1 extra lijn
+track.check.coarse = grove spline ({spacing} m per punt)
+track.check.d_spline_err = Spline: {e}
+track.check.d_spline = Spline: versie {version}, {points} punten ({spacing} m per punt), {km} km, {shape}
+track.check.d_closed = rondje
+track.check.d_point_to_point = punt-naar-punt
+track.check.d_width = Baanbreedte: uit {source}, mediaan {median} m, smalst {min} m
+track.check.d_width_unknown = Baanbreedte: onbekend
+track.check.d_corners = Bochten: {corners} (waarvan {tight} krap < 30 m), langste recht stuk {straight} m, straal wijkt af op {mismatch}%
+track.check.d_lanes = Extra lijnen ({lanes} op {spacing} m): {list}; buurlijnen < {gap} m op {pct}% van de ronde
+track.check.d_lane = {offset} m {pct}% ingeschoven
+track.check.d_recommended = Aanbevolen voor deze baan: {lanes} extra lijn(en) op {spacing} m (buurlijnen te dicht op {pct}%), wisselduur {times} s
+track.check.d_hints = AI-hints: {hints}
+track.check.d_no_hints = geen ai_hints.ini
+
+# Hints en baanranden voor de plugin
+track.hints.none_no_file = geen hints voor deze baan (geen ai_hints.ini)
+track.hints.none_empty = geen hints voor deze baan (ai_hints.ini is leeg of onleesbaar)
+track.hints.none_usable_for_track = geen bruikbare hints voor deze baan ({summary})
+track.hints.no_width = geen baanbreedte bekend (zijpositie max 1 m)
+track.hints.edges_sloped = baanranden uit {source}, dwarshelling uit de wegdeknormaal (max {max} %)
+track.hints.edges_flat = baanranden uit {source}, geen dwarshelling bekend (vlak)
+track.hints.none_usable = geen bruikbare hints
+track.hints.summary = {speed} snelheidshint(s), {danger} gevaarzone(s)
+track.hints.skipped = {n} gevaarzone(s) genegeerd (te breed of te zwak)
+
+# Track params
+track.params.from_geotags = uit de geotags
+track.params.from_country = geschat op basis van het land (pas aan op de tab Server als je de exacte plek weet)
+track.params.added = Track params voor '{name}' toegevoegd {how}: {lat}, {lon}, {tz}
+track.params.none = '{name}' heeft geen geotags en geen bekend land in ui_track.json. Vul de track params in op de tab Server.
+track.params.write_failed = Kan {path} niet schrijven: {e}
+
+# AI-tab
+ai.preset = Rijgedrag-preset:
+ai.preset_traffic = 🚗 Verkeer (standaard)
+ai.preset_traffic_hover = Zet snelheid, bochten, afstanden en spawnen terug naar de standaard van AssettoServer
+ai.preset_race = 🏁 Race-achtig
+ai.preset_race_hover = Sneller (160 km/u), sneller door bochten, later en harder remmen, sneller optrekken, spawnt dichter vóór je en blijft langer in de buurt. Fijnafstemmen kan op de tab Geavanceerd.
+ai.note_traffic = Let op: AssettoServer-AI is verkeer op de spline. Echt rubberbanden (AI past snelheid aan de speler aan) kan niet met instellingen; daarvoor is een eigen serverplugin nodig.
+ai.enable = AI-verkeer inschakelen (EnableAi)
+ai.spline_found = ✔ AI-spline gevonden in {dir}
+ai.spline_missing = ⚠ Geen fast_lane.ai(p) in {dir}
+ai.slots_help = Welke slots AI zijn stel je in op de tab Entry list:\n• fixed: altijd AI, spelers kunnen dit slot niet kiezen\n• auto: AI zolang er geen speler in zit (gebruik dan MaxPlayerCount)\n• none: alleen spelers\nMeer slots in de entry list geeft drukker verkeer.
+ai.max_player_count_hover = Zachte spelerlimiet; houdt auto-slots vrij voor AI. 0 = uit.
+ai.per_player = AI per speler:
+ai.max_total = Max AI totaal:
+ai.safety_distance = Afstand tussen AI (min / max m):
+ai.max_speed = Max snelheid (km/u):
+ai.right_lane_offset = Extra snelheid rechterbaan:
+ai.traffic_density = Verkeersdichtheid:
+ai.name_prefix = Naamprefix AI:
+ai.options = Opties:
+ai.two_way = Tweerichtingsverkeer
+ai.hide_ai = AI verbergen op minimap/nametags
+ai.ignore_checksums = Ontbrekende data.acd negeren (minder anti-cheat)
+ai.ignore_track_params = Ontbrekende track params negeren
+
+# ---- rb ----
+# Rubberband AI (tab) en AI-karakter, Nederlands
+
+rb.cat.race = Raceauto
+rb.cat.street = Straatauto
+rb.cat.drift = Driftauto
+rb.cat.vintage = Klassieker
+rb.diff.easy = Easy
+rb.diff.medium = Medium
+rb.diff.hard = Hard
+rb.diff.expert = Expert
+rb.diff.impossible = Impossible
+rb.diff.custom = Custom
+rb.diff.explain_easy = AI rijdt rustiger dan jij en wacht op je. Goed in te halen, ook in een iets tragere auto.
+rb.diff.explain_medium = AI rijdt net iets onder jouw tempo. In een gelijke auto kun je ze met goed rijden inhalen.
+rb.diff.explain_hard = AI rijdt iets sneller dan jij en remt later. Inhalen vraagt een schone ronde.
+rb.diff.explain_expert = AI is duidelijk sneller, wacht nauwelijks en jaagt je op als je voorligt.
+rb.diff.explain_impossible = AI wacht nooit en rijdt boven het realistische maximum. Bijhouden lukt praktisch niet.
+rb.diff.explain_custom = Stel alles zelf in.
+rb.profile.track_day = Track day
+rb.profile.race = Race
+rb.profile.hotlap = Hotlap
+rb.profile.explain_track_day = Rustig rijden met anderen op de baan: Easy, weinig agressie, AI maakt ruim baan als jij sneller bent, spawnt op 150 m.
+rb.profile.explain_race = Gevecht om posities: Medium, normale rubberband, karakterverschillen, slipstream, inhalen en fouten. Geen blauwe vlag.
+rb.profile.explain_hotlap = Jij rijdt tijden, AI is decor: AI houdt altijd in voor spelers achter zich, gaat opzij, maakt geen fouten en spawnt ver weg (300 m).
+rb.experimental = experimenteel
+rb.mode.title = Modus
+rb.mode.free_roam = Free roam (verkeer)
+rb.mode.race = Race (rubberband)
+rb.mode.plugin_installed = RubberbandPlugin geïnstalleerd ({n} bestanden)
+rb.mode.free_roam_explain = AI-verkeer zoals AssettoServer het standaard doet. De plugin staat uit; je eigen verkeersinstellingen (tab AI-verkeer) gelden.
+rb.mode.race_explain = Plugin aan + race-AiParams (sneller, later remmen, dichter bij je spawnen). AI past tempo aan op de spelers. Terug naar free roam zet je oude verkeersinstellingen terug.
+rb.mode.badge_installed = plugin geïnstalleerd
+rb.mode.badge_not_installed = plugin nog niet in servermap
+rb.mode.badge_ai_off = AI-verkeer staat uit (tab AI-verkeer)
+rb.profile.title = Profiel
+rb.profile.active = actief
+rb.profile.modified = aangepast
+rb.profile.custom_explain = Eigen combinatie. Kies een profiel om moeilijkheid, coureurs, blauwe vlag, fouten, inhalen en spawn-afstand in één keer te zetten.
+rb.diff.title = Moeilijkheid
+rb.diff.sharpness = scherpte
+rb.diff.sharpness_hover = Schroeft elk niveau verder op (of terug): sneller, meer inhaalboost, later remmen, sneller door de bocht, agressiever en minder fouten. +100 % is ongeveer één niveau hoger.
+rb.diff.tempo_summary = Tempo {skill}% van jouw tempo (gelijke auto) · tot +{boost}% als AI achter ligt · tot -{slow}% als AI voor ligt · volgt je snelheid {blend}% · bocht ×{corner} · optrekken ×{accel} · remmen ×{brake}
+rb.custom.skill = Tempo t.o.v. speler
+rb.custom.boost = Max sneller (AI achter)
+rb.custom.slowdown = Max langzamer (AI voor)
+rb.custom.blend = Volgt spelersnelheid
+rb.custom.cornering = Bochtsnelheid ×
+rb.custom.accel = Optrekken ×
+rb.custom.braking = Remmen ×
+rb.chase.title = Druk zetten na inhalen
+rb.chase.enable = AI die je net hebt ingehaald, gaat er vol achteraan
+rb.chase.seconds = volhouden
+rb.chase.boost = extra inhaalboost
+rb.chase.corner = sneller door de bocht
+rb.chase.gap = geeft op bij gat van
+rb.chase.explain = Haal je een AI in, dan blijft hij aan je bumper hangen: iets sneller dan jij zolang er een gat is, later remmen, sneller door de bocht en gretiger aanvallen. Zo zet hij je onder druk en moet jij foutloos blijven. Blijft hij binnen 80 m, dan houdt hij vol; loopt het gat op tot de opgegeven afstand, dan geeft hij op.
+rb.drivers.title = Coureurs
+rb.drivers.global_badge = geldt voor alle servers
+rb.drivers.global_note = Karakter van de AI staat in de wrapper, de rest van deze tab per server.
+rb.drivers.spread = verschil tussen coureurs
+rb.drivers.spread_none = iedereen gelijk
+rb.drivers.aggression = agressie ×
+rb.drivers.types = Coureurstypes (late remmer, soepel, voorzichtig, agressief)
+rb.drivers.explain = Elke AI krijgt bij spawnen een eigen tempo (±{spread}%), agressie (gemiddeld {aggr}) en voorzichtigheid (gemiddeld {caution}), plus het karakter van zijn auto hieronder. Agressief: remt minder voor jou, houdt later in als hij voorligt en haalt sneller in. Voorzichtig: kijkt breder en verder vooruit en maakt minder fouten.
+rb.drivers.per_category = Per soort auto
+rb.col.kind = Soort
+rb.col.aggression = Agressie
+rb.col.caution = Voorzichtigheid
+rb.col.pace = Tempo
+rb.drivers.reset_categories = Standaardwaarden per soort
+rb.drivers.per_car = Per auto op deze server
+rb.col.car = Auto
+rb.col.own_character = Eigen karakter
+rb.drivers.own_hover = Uit = volgt de soort auto
+rb.drivers.per_car_note = Soort komt uit ui_car.json (tags/klasse). Eigen karakter per auto geldt op elke server met die auto. Tempo telt op bij de moeilijkheid.
+rb.spawn.title = Spawnen
+rb.spawn.distance = AI verschijnt vanaf zoveel meter vóór je
+rb.spawn.per_player = AI-auto's per speler
+rb.spawn.per_player_hover = AiPerPlayerTargetCount: zoveel AI-auto's probeert AssettoServer rond elke speler te houden. 5 tot 10 geeft een volle baan zonder dat het druk wordt.
+rb.spawn.ai_slots = {ai_slots} AI-slots in de entry list
+rb.spawn.overbooking = Meer AI per speler dan AI-slots: AssettoServer laat dan meerdere AI-auto's één slot delen (overbooking). Dat werkt, maar die auto's zijn hetzelfde model. Voeg AI-slots toe voor meer variatie.
+rb.spawn.behind = AI achter je verdwijnt na
+rb.spawn.behind_hover = Achter je kom je niet meer terug, dus daar mag de AI eerder weg. Dan komen er sneller nieuwe auto's vóór je. Een paar auto's achter je blijven wel, die kunnen je nog terugpakken.
+rb.spawn.behind_default = Standaard ({m} m)
+rb.spawn.old_round = Deze server gebruikt nog een ronde zone (even ver vóór als achter je). Zet de schuif of klik op Standaard om achter je eerder op te ruimen.
+rb.spawn.zone = Zone waarin AI blijft bestaan: {ahead} m vóór je en {behind} m achter je (PlayerRadiusMeters {radius} met PlayerPositionOffsetMeters {offset} in je rijrichting).
+rb.spawn.points = Zet MinSpawnDistancePoints {min} / MaxSpawnDistancePoints {max} / SpawnSafetyDistanceToPlayerMeters {safety} (spline: {spacing} m per punt{estimated}). Standaard verkeer spawnt pas na 100–400 punten en 150 m.
+rb.spawn.estimated = , geschat: geen fast_lane.ai gevonden
+rb.aware.title = Letten op de speler
+rb.aware.enable = AI remt voor spelers naast en schuin vóór zich
+rb.aware.width = breedte links/rechts
+rb.aware.lookahead = vooruitkijken
+rb.aware.explain = AssettoServer ziet een speler alleen in een smalle kegel recht vooruit (±14°). Neem je de binnenbocht, dan rijdt de AI erop in. Deze zone kijkt breder en houdt rekening met de naderingssnelheid; de AI remt dan direct af tot jouw snelheid. Opzij gaan kan alleen met extra rijlijnen (blauwe vlag hieronder).
+rb.yield.title = Blauwe vlag
+rb.yield.enable = AI maakt baan voor snellere spelers van achteren
+rb.yield.distance = vanaf afstand achter de AI
+rb.yield.speed_diff = als jij zoveel sneller bent
+rb.yield.slowdown = AI houdt de hele tijd in
+rb.yield.close = van het gas binnen
+rb.yield.off = uit
+rb.yield.close_factor = tot × jouw snelheid
+rb.yield.min_speed = maar niet onder
+rb.yield.clear_ahead = klaar als jij zoveel voorbij bent
+rb.yield.lane_change = Ook opzij naar een vrije rijlijn (extra rijlijnen nodig)
+rb.yield.side = Opzij naar:
+rb.yield.side_optimal = Optimaal
+rb.yield.side_left = Links
+rb.yield.side_right = Rechts
+rb.yield.side_away = Weg van de speler
+rb.yield.side_left_explain = AI gaat altijd naar links.
+rb.yield.side_right_explain = AI gaat altijd naar rechts.
+rb.yield.side_away_explain = AI kiest de lijn die het verst van jouw huidige lijn ligt.
+rb.yield.side_optimal_explain = AI gaat naar de binnenkant van de eerstvolgende bocht. Komt er een rechterbocht, dan gaat hij naar rechts en houd jij links de ideale lijn. Geen bocht in zicht: weg van jouw lijn.
+rb.yield.corner_lookahead = bocht vooruitkijken
+rb.yield.defaults = Standaardwaarden (AssettoCorsaRealisticTrackday)
+rb.yield.explain = Standaard zoals AssettoCorsaRealisticTrackday: een snellere speler binnen 50 m achter de AI, AI gaat opzij en gaat pas van het gas als je binnen 10 m bent (tot 70% van jouw snelheid, niet onder 60 km/h). Klaar als je 10 m voorbij bent. Agressieve coureurs houden minder in. De AI wisselt alleen naar een lijn waar geen speler rijdt en gaat nooit naast een speler rijden.
+rb.yield.no_lanes = geen extra rijlijnen: alleen inhouden
+rb.lane.title = Rijstrookwissel en remmen
+rb.lane.smooth = Vloeiend wisselen: AI glijdt naar de andere lijn en stuurt mee
+rb.lane.band_0 = tot 100 km/h
+rb.lane.band_1 = 100–200 km/h
+rb.lane.band_2 = 200–300 km/h
+rb.lane.band_3 = boven 300 km/h
+rb.lane.duration = Duur {label}
+rb.lane.default = Standaard (AssettoCorsaRealisticTrackday)
+rb.lane.short_track = Korte baan (3 / 3,5 / 5 / 6 s)
+rb.lane.indicators = Knipperlicht aan tijdens wisselen
+rb.lane.explain = Eén lijn per keer. Hoe sneller, hoe trager de zijwaartse beweging. Bij lange tijden (12,8 s boven 200 km/h) kan een wissel op een korte baan pas na de bocht klaar zijn; kies dan 'Korte baan'.
+rb.lane.free_lateral = Vrije zijpositie: AI kan naast zijn lijn rijden
+rb.lane.yield_offset = opzij voor de blauwe vlag
+rb.lane.edge_margin = minimaal van de baanrand
+rb.lane.free_lateral_explain = De AI gaat ook zonder extra rijlijnen een stuk opzij voor een snellere speler, en schuift weg van een auto die te dicht naast hem rijdt. Altijd binnen de baanranden (de wrapper zet ze bij Start klaar; zonder baanbreedte max 1 m).
+rb.lane.separation = AI naast elkaar uit elkaar houden waar lijnen samenkomen
+rb.lane.side_gap = minimale zijafstand
+rb.lane.corner_braking = Op tijd remmen voor bochten (remcurve)
+rb.lane.brake_safety = deel van de remkracht (lager = eerder remmen)
+rb.lane.corner_braking_explain = AssettoServer remt zelf te laat en gaat bijna volgas een bocht in. De remcurve rekent per bocht uit wanneer de AI moet beginnen met remmen.
+rb.lane.ignore_obstacles = AI rijdt pas door een stilstaande auto na
+rb.lane.ignore_obstacles_explain = AssettoServer laat AI na deze tijd door een obstakel heen rijden, om opstoppingen op te lossen. Voor racen 20 s: lang genoeg om netjes te wachten of via een andere lijn in te halen.
+rb.lane.track_hints = AI-hints van de baan gebruiken (data/ai_hints.ini)
+rb.lane.hints_summary = deze baan: {sum}
+rb.lane.no_hints = deze baan heeft geen ai_hints.ini
+rb.lane.hints_explain = Kunos zet in ai_hints.ini per stuk baan een snelheidsfactor (bijv. 0,8 op een lastig stuk) en gevaarzones links/rechts. AssettoServer negeert dit bestand. Met deze optie neemt de AI bochten op zo'n stuk met die factor langzamer en wisselt hij in een gevaarzone niet naar de gevaarlijke kant. De wrapper zet de hints bij elke Start om (rubberband_hints.txt in de servermap).
+rb.extend.title = AI extend (experimenteel)
+rb.extend.enable = AI extend aan
+rb.extend.explain = Proeflaag bovenop de plugin. Uit = de plugin werkt precies zoals altijd. Alle instellingen hieronder gelden alleen als dit aan staat.
+rb.extend.safe = Veilig rijden
+rb.extend.anti_rear_end = Nooit achterop rijden
+rb.extend.closing = ingrijpen bij sneller naderen dan
+rb.extend.within = binnen
+rb.extend.anti_rear_end_explain = Nadert de AI een auto in zijn lijn te snel, dan remt hij direct naar diens snelheid.
+rb.extend.follow = volgafstand
+rb.extend.follow_explain = Afstand achter een auto in seconden; agressieve coureurs zitten korter.
+rb.extend.spawn = Spawnen en naderen
+rb.extend.spawn_at_speed = Spawnen op spelersnelheid
+rb.extend.spawn_match = zo lang meerijden
+rb.extend.spawn_at_speed_explain = Een nieuwe AI rijdt eerst ongeveer even snel als de dichtstbijzijnde speler.
+rb.extend.no_slowdown = niet afremmen voor de speler binnen
+rb.extend.max_approach = max snelheidsverschil bij naderen
+rb.extend.approach_explain = Een AI voor je wacht niet op je en is op rechte stukken nooit veel trager dan jij.
+rb.extend.racing = Racen
+rb.extend.side_clearance = zijafstand waarbij een auto geen obstakel is
+rb.extend.side_clearance_explain = Rijdt de AI zo ver naast een auto, dan remt hij er niet voor en kan hij opzij gaan om in te halen (vrije zijpositie nodig).
+rb.extend.side_attack = extra snelheid tijdens zijwaarts inhalen
+rb.extend.players_track_space = Spelers meenemen in de check naast de baan
+rb.extend.require_overlap = Binnendoor alleen met overlap
+rb.extend.require_overlap_explain = Zit de neus voor het insturen niet naast de spiegel van de ander, dan breekt de AI af.
+rb.extend.no_move_braking = Geen zijwaartse beweging in de remzone
+rb.extend.no_move_braking_explain = Zoals de racereglementen: niet van richting veranderen tijdens het remmen, en een autobreedte ruimte laten.
+rb.extend.line_discipline = lijntrouw
+rb.extend.line_discipline_explain = 100% = op de ideale lijn blijven en alleen opzij om in te halen, te verdedigen of uit te wijken.
+rb.extend.drivers = Coureurs
+rb.extend.mistake_recovery = Fouten met herstel
+rb.extend.mistake_recovery_explain = Na een remfout gaat de AI wijd en komt hij trager de bocht uit, daarna terug naar de lijn.
+rb.extend.driver_types_note = Coureurstypes staan bij Coureurs (geldt voor alle servers).
+rb.extend.skill_rubberband = Rubberband via vaardigheid
+rb.extend.visibility = zichtbaarheid (subtiel tot sterk)
+rb.extend.skill_rubberband_explain = Eerst sneller of trager door bochten en remmen, pas daarna op topsnelheid; volle werking op 150 m.
+rb.extend.director_title = Racedirecteur en inhaalplekken
+rb.extend.director = Racedirecteur
+rb.extend.director_explain = De AI spreekt onderling af wie aanvalt en wie verdedigt: één aanvaller per auto, en alleen de auto die echt aangevallen wordt, verdedigt.
+rb.extend.max_attackers = aanvallers tegelijk per groep
+rb.extend.group_gap = groep: auto's binnen dit gat
+rb.extend.pressure_cars = AI tegelijk druk op jou
+rb.extend.pressure_explain = Meer AI achter je volgt rustig in plaats van als een zwerm aan te vallen.
+rb.extend.cohesion = groep bij elkaar houden
+rb.extend.cohesion_explain = Alleen in een AI-groep zonder speler vlak achter: een achterblijver iets sneller, de kop iets trager.
+rb.extend.learn_spots = Inhaalplekken leren
+rb.extend.learn_spots_explain = Onthoudt per baan waar inhalen lukt (per 10 m, beslist per bocht) en valt daar eerder aan. Spelers die inhalen tellen mee. Bewaard in rubberband_learned als 'Bewaren per baan' aan staat.
+rb.extend.spot_influence = hoe zwaar die kennis meeweegt
+rb.extend.spot_explore = slechte plek toch proberen
+rb.extend.no_spots = nog geen inhaalplekken geleerd
+rb.extend.spots_learned = inhaalplekken geleerd op {n} baan/banen
+rb.extend.clear_spots = Geleerde inhaalplekken wissen
+rb.extend.spots_cleared = Inhaalplekken naar de Prullenbak. Stop de server eerst, anders schrijft die ze opnieuw weg.
+rb.clear_failed = Wissen mislukt: {error}
+rb.extend.event_log = Elke inhaalactie direct in het serverlog
+rb.extend.event_log_explain = Voor testen: tijd, wie, wie, bocht, kant en gelukt of mislukt.
+rb.extend.debug_overlay = Debug-overlay (toestand boven elke AI)
+rb.extend.debug_overlay_explain = Alleen voor testen met CSP; zet ook client messages aan in de serverinstellingen.
+rb.smart.title = Smarter AI
+rb.smart.overtaking = Inhalen via een andere rijlijn
+rb.smart.overtake_players = Ook spelers inhalen (alleen als de AI duidelijk sneller is en de andere lijn vrij)
+rb.smart.overtaking_explain = Zoals een coureur: valt aan als hij dicht genoeg zit (agressieve coureurs eerder) en duidelijk sneller is, kiest de binnenkant van de volgende bocht en remt dan iets later. Lukt het niet, dan wacht hij een paar seconden. Eén lijn per keer (duur: zie Rijstrookwissel). Werkt alleen met extra rijlijnen (hieronder).
+rb.smart.defending = Verdedigen
+rb.smart.defend_players = tegen spelers
+rb.smart.defend_players_hover = 0 = nooit. 50 = af en toe, rustig. 100 = elke bocht, vroeg en stevig naar de binnenkant.
+rb.smart.defend_ai = tegen andere AI
+rb.smart.defend_ai_hover = Kans per bocht dat een AI de deur dichtgooit voor een andere AI. Laag houden: dan racen ze wel onderling, maar zonder constant heen en weer te gaan.
+rb.smart.defending_explain = Zit een snellere auto vlak achter de AI, dan gaat de AI vóór de bocht één keer naar de binnenkant: via een rijlijn of door zelf opzij te schuiven. Nooit twee keer per bocht en nooit als de aanvaller daar al rijdt (zoals de regel 'één verdedigende beweging' in de racerij). Tegen spelers bepaalt de schuif hoe vroeg, hoe vaak en hoe ver; agressieve coureurs doen het vaker.
+rb.smart.yellow_flags = Gele vlag
+rb.smart.yellow_flags_explain = Staat er een auto (bijna) stil op de baan, dan haalt de AI binnen 350 m niet in en wisselt niet van lijn, en gaat binnen 150 m wat van het gas.
+rb.smart.no_lanes = geen extra rijlijnen: inhalen doet nu niets
+rb.smart.preferred_lanes = Eigen rijlijn per coureur
+rb.smart.return_to_lane = terug naar eigen lijn na
+rb.smart.preferred_lanes_explain = Elke AI kiest een voorkeurslijn (de basislijn of een extra rijlijn) en keert daar na inhalen of opzij gaan naar terug als het vrij is en er geen bocht komt. Zonder extra rijlijnen doet dit niets.
+rb.smart.slipstream = Slipstream
+rb.smart.slipstream_boost = extra snelheid
+rb.smart.slipstream_distance = tot afstand
+rb.smart.slipstream_explain = Op rechte stukken (bochtstraal > 250 m) dicht achter een andere auto. Zonder extra rijlijnen loopt de AI wel in, maar remt hij achter de voorganger.
+rb.smart.mistakes = Fouten maken
+rb.smart.mistake_frequency = vaker / minder vaak
+rb.smart.brake_mistakes = Remfout
+rb.smart.traction_mistakes = Tractiefout
+rb.smart.mistakes_explain = Remfout: alleen vóór bochten waar echt geremd moet worden; de AI remt 1–1,5 s te ver af, tot 78–90% van de bochtsnelheid. Tractiefout: wielspin bij uitaccelereren, 1,5–3 s lang een kwart tot de helft van de normale acceleratie. Kans nu ≈ {chance}% per bocht per type ({difficulty}, gemiddelde coureur; voorzichtige coureurs minder). Van de baan raken of spinnen kan niet: AI heeft geen fysica.
+rb.learn.title = Leren van spelers
+rb.learn.enable = AI leert per stuk baan hoe hard spelers daar rijden
+rb.learn.persist = Bewaren per baan en auto, zodat de AI het bij de volgende start al weet
+rb.learn.headroom = marge boven geleerde snelheid
+rb.learn.max_distance = alleen leren binnen afstand van een AI-lijn
+rb.learn.corner_boost = Sneller door bochten waar spelers dat laten zien
+rb.learn.corner_boost_max = maximaal boven de eigen bochtsnelheid
+rb.learn.explain = Alleen binnen de baan (dicht bij een AI-lijn). De AI rijdt op elk stuk nooit harder dan de snelste speler daar, maal de moeilijkheid. Een AI gebruikt bij voorkeur wat geleerd is met zijn eigen auto (als dat de halve baan dekt), anders alles wat spelers hier reden.
+rb.learn.profile_files = {name} ({n} bestand(en))
+rb.learn.nothing = nog niets geleerd
+rb.learn.learned = geleerd: {list}
+rb.learn.clear = Geleerde profielen wissen
+rb.learn.cleared = Geleerde profielen gewist. Stop de server eerst, anders schrijft die ze opnieuw weg.
+rb.lanes.title = Extra rijlijnen
+rb.lanes.subtitle = Rijlijnen naast de AI-spline
+rb.lanes.count = Aantal
+rb.lanes.spacing = tussenafstand
+rb.lanes.remove = Rijlijnen verwijderen
+rb.lanes.generate = Rijlijnen genereren
+rb.lanes.existing = {n} rijlijn(en) aanwezig
+rb.lanes.none = geen extra rijlijnen
+rb.lanes.explain = Maakt kopieën van fast_lane.ai op ±{spacing} m (fast_lane_rbN.ai in {dir}) en zet LaneWidthMeters gelijk aan de tussenafstand, zodat AssettoServer ze als buur-rijbanen ziet. AI kan dan naast elkaar rijden en inhalen. Let op: de lijnen volgen de ideale lijn, ook waar de baan smal is (gras/grind), en in krappe bochten kunnen ze vervormen. Herstart de server na genereren. Werkt niet met een fast_lane.aip.
+rb.check.button = Baan controleren
+rb.check.explain = Spline, baanbreedte, bochten, hints en of 3 extra lijnen op 3 m binnen de baan passen.
+rb.check.ok = ok
+rb.check.warning = let op
+rb.check.no_spline = geen AI-spline
+rb.check.open_plot = Plot openen
+rb.check.apply_recommended = Aanbevolen waarden toepassen
+rb.check.apply_recommended_hover = Zet het aantal extra lijnen, de tussenafstand en de wisselduur. Druk daarna op 'Rijlijnen genereren'.
+rb.check.already_recommended = aanbevolen waarden staan al ingesteld
+rb.check.spline_from = Spline gelezen uit {dir}
+rb.cars.title = Auto's
+rb.cars.weight = Verschil tussen auto's telt mee:
+rb.cars.weight_none = nee (alle auto's gelijk)
+rb.cars.weight_realistic = realistisch
+rb.cars.adjust_physics = Optrekken, remmen en bochtsnelheid per auto aanpassen (vermogen/gewicht en grip)
+rb.cars.explain = Tempo schaalt met de derdemachtswortel van vermogen/gewicht (luchtweerstand) en de wortel van grip. Een AI in een snellere auto blijft dus ook op Easy sneller op het rechte stuk; topsnelheid wordt per auto begrensd.
+rb.cars.refetch = ↻ Gegevens opnieuw ophalen uit AC
+rb.cars.updated = Autogegevens bijgewerkt voor {n} auto's
+rb.cars.no_ac = Geen AC-map ingesteld; vul de waarden zelf in.
+rb.col.role = Rol
+rb.col.hp = pk
+rb.col.hp_kg = pk/kg
+rb.col.top_speed = Top km/h
+rb.col.grip = Grip
+rb.cars.unknown = onbekend
+rb.cars.top_speed_hover = 0 = schatten ({kph} km/h)
+rb.cars.grip_hover = 1.0 = straatbanden, 1.15 = semi-slicks/raceauto, 1.3 = slicks/downforce
+rb.cars.matrix_title = Verwacht AI-tempo
+rb.cars.matrix_explain = AI-tempo als percentage van jouw tempo, per combinatie (zonder rubberband-correctie). Boven 100% = AI is sneller.
+rb.cars.matrix_corner = AI ↓ / jij →
+rb.adv.title = Geavanceerd
+rb.adv.follows = Volgt
+rb.adv.nearest = dichtstbijzijnde speler
+rb.adv.average = gemiddelde van spelers in de buurt
+rb.adv.strength = Sterkte correctie
+rb.adv.deadzone = Geen correctie binnen
+rb.adv.full_effect = Volle correctie vanaf
+rb.adv.max_range = Spelers negeren verder dan
+rb.adv.speed_range = AI-snelheid tussen
+rb.adv.and = en
+rb.adv.max_change = Max verandering
+rb.adv.overtake = Inhalen: wachttijd / vrije ruimte
+rb.adv.corner_radius = Bocht = straal kleiner dan
+rb.adv.log_interval = Logregel elke
+rb.adv.only_upwards = Alleen meegaan met spelersnelheid als de speler sneller is
+rb.adv.ignore_oncoming = Tegenliggers negeren
+rb.adv.enabled = Effect actief (uit = plugin laadt wel, maar past niets aan)
+rb.role.both = AI + speler
+rb.role.ai = AI
+rb.role.player = speler
+
+# ---- cs ----
+# Content delen (src/content/content_share.rs, src/content/file_host.rs)
+cs.mode_off = Niet delen
+cs.mode_direct = Direct via de wrapper
+cs.mode_link = Downloadlink
+cs.err_remove = Kan {path} niet verwijderen: {e}
+cs.err_write = Kan {path} niet schrijven: {e}
+cs.err_create = Kan {path} niet maken: {e}
+cs.err_rename = Kan zip niet hernoemen: {e}
+cs.err_empty = {path} is leeg
+cs.err_source_missing = map niet gevonden in je AC-installatie: {path}
+cs.err_no_provider = Geen uploaddienst ingesteld (Instellingen → Content delen).
+cs.err_dropbox_not_linked = Dropbox is nog niet gekoppeld (Instellingen → Content delen).
+cs.err_catbox_too_big = catbox.moe accepteert max 200 MB en deze zip is {size}. Kies 'Direct via de wrapper' of Dropbox.
+cs.err_catbox_no_link = catbox.moe gaf geen link terug: {text}
+cs.err_no_refresh_token = Geen refresh token ontvangen: {v}
+cs.err_dropbox_expired = Dropbox-login verlopen of ingetrokken; koppel opnieuw. ({e})
+cs.err_no_access_token = Geen access token: {v}
+cs.err_no_upload_session = Geen upload-sessie van Dropbox
+cs.err_no_share_link = Dropbox gaf geen deellink terug
+cs.job_uploaded = {label}: geüpload en link ingevuld
+cs.job_zip_ready = {label}: zip klaar
+cs.phase_dropbox_login = Dropbox-login…
+cs.phase_pack = Inpakken
+cs.phase_upload_catbox = Uploaden naar catbox.moe
+cs.phase_upload_dropbox = Uploaden naar Dropbox
+cs.phase_share_link = Deellink maken
+cs.how_title = Hoe werkt dit?
+cs.how_intro = Spelers met Content Manager die een auto of de track missen, krijgen bij het joinen een downloadknop. Per item kies je hoe:
+cs.how_direct = •  Direct via de wrapper: gratis en zonder account. De wrapper pakt de map in als zip en biedt die zelf aan op TCP-poort {port}. Stuur die poort door in je router. Downloads werken zolang de wrapper en de server draaien, en gaan over jouw uploadsnelheid.
+cs.how_link = •  Downloadlink: een eigen link (Google Drive, Dropbox, MEGA en OneDrive herkent CM zelf) of automatisch uploaden naar de dienst uit Instellingen.
+cs.how_restart = AssettoServer leest dit alleen bij het starten: herstart de server na een wijziging.
+cs.last_address = Laatste downloadadres:
+cs.details_off = ⚠ EnableServerDetails staat uit; CM ziet dan geen downloads.
+cs.details_enable = Aanzetten
+cs.dl_settings_title = Downloadinstellingen
+cs.speed_limit = Snelheidslimiet direct downloaden:
+cs.speed_limit_hint = 0 = onbeperkt. Handig als je upload anders volloopt tijdens het racen.
+cs.speed_unlimited = 0 = onbeperkt
+cs.items_title = Track en auto's
+cs.all_direct = 📦 Alles op 'direct' klaarzetten
+cs.all_direct_hint = Zet elk item op 'Direct via de wrapper' en pakt in wat nog geen actuele zip heeft
+cs.delete_all = 🗑 Alle zips verwijderen ({size})
+cs.delete_all_hint = Verwijdert alle zips in cfg/cm_content van deze server
+cs.delete_all_confirm = Ja, {n} zips ({size}) verwijderen
+cs.delete_all_done = {n} zips verwijderd
+cs.delete_all_failed = {n} zips konden niet worden verwijderd (in gebruik?)
+cs.upload_no_provider = Uploaden: stel eerst een dienst in via Instellingen → Content delen.
+cs.upload_provider = Uploaddienst: {provider}
+cs.zip_delete = 🗑 Zip verwijderen
+cs.zip_delete_hint = Verwijdert de lokale zip. Bij 'direct' valt het item uit content.json tot je opnieuw inpakt.
+cs.row_track = Track: {title}
+cs.row_car = Auto: {title}
+cs.not_in_ac = niet in je AC-map
+cs.zip_outdated = verouderd
+cs.zip_missing = nog niet ingepakt
+cs.pack = 📦 Inpakken
+cs.link_hint = https://… (Drive, Dropbox, MEGA, directe link)
+cs.upload_to = ⬆ Uploaden naar {provider}
+cs.zip_too_big = zip is groter dan 200 MB
+cs.local_zip = lokale zip {size}
+cs.zip_deleted = Zip van {title} verwijderd
+cs.zip_delete_failed = Zip van {title} niet verwijderd: {e}
+cs.cm_version = Versie voor CM:
+cs.cm_version_hint = CM vergelijkt dit met de lokale versie en biedt een update aan als die ouder is
+cs.host_port_busy = De downloadserver draait al op poort {old}; herstart de wrapper om poort {port} te gebruiken.
+cs.host_bind_failed = Downloadserver kan poort {port} niet openen: {e}
+cs.ip_not_found = Publiek IP-adres niet gevonden: {e}
+cs.ip_unexpected = Onverwacht antwoord bij IP-check: {ip}
+
+# ---- adv ----
+# Tab Geavanceerd (src/server/advanced.rs)
+adv.search = Zoeken:
+adv.search_hint = key of uitleg
+adv.only_changed = Alleen afwijkend van standaard
+adv.open_notepad = Openen in Kladblok (sla eerst op in de wrapper)
+adv.intro = Wijzigingen gaan in de configbestanden zodra je op Opslaan klikt. Lijsten en blokken (zoals CarSpecificOverrides) bewerk je in het bestand zelf.
+adv.not_a_number = geen getal
+adv.reset_default = Terug naar standaard: {value}
+adv.remove_section = 🗑 [{name}] verwijderen
+adv.add_section = Sectie toevoegen:
+adv.weather_hint = Extra weertype; AssettoServer kiest er een per sessie
+# Groepen
+adv.group.server_info = Serverinfo in Content Manager
+adv.group.players = Spelers, AFK en ping
+adv.group.security = Beveiliging en toegang
+adv.group.weather = Weer, tijd en licht
+adv.group.network = Netwerk
+adv.group.csp = CSP en client
+adv.group.plugins = Plugins
+adv.group.ignore_errors = Configuratiefouten negeren
+adv.group.ai_onoff = AI: aan/uit
+adv.group.ai_spawn = AI: aantal en spawnen
+adv.group.ai_speed = AI: snelheid en rijgedrag
+adv.group.ai_distance = AI: afstanden en rijstroken
+adv.group.ai_collision = AI: botsingen en obstakels
+adv.group.ai_other = AI: overig
+adv.group.other = Overig
+adv.group.general = Algemeen
+adv.group.track_cars = Track en auto's
+adv.group.rules = Regels en rijhulp
+adv.group.voting = Stemmen en kicks
+adv.group.time = Tijd
+adv.group.sessions = Sessies
+# Uitleg bij keys in [SERVER]
+adv.key.name = Servernaam in de lobby
+adv.key.password = Wachtwoord om te joinen (leeg = open)
+adv.key.admin_password = Wachtwoord voor /admin in de chat (verplicht)
+adv.key.welcome_message = Pad naar een tekstbestand met welkomstbericht
+adv.key.register_to_lobby = Aanmelden bij de Kunos-lobby (1 = ja)
+adv.key.max_clients = Maximaal aantal auto's; minimaal het aantal slots
+adv.key.managed = Beheerd via de tabs Server en Entry list
+adv.key.udp_port = UDP-poort voor het spel (doorsturen in router)
+adv.key.tcp_port = TCP-poort voor het spel (doorsturen in router)
+adv.key.http_port = HTTP-poort voor serverinfo en de deellink
+adv.key.send_interval = Updates per seconde naar clients (standaard 18)
+adv.key.num_threads = Aantal threads (genegeerd door AssettoServer)
+adv.key.buffer = Socketbuffer (0 = standaard)
+adv.key.legacy_plugin = Legacy plugin-interface van acServer
+adv.key.abs_tc = 0 = uit, 1 = fabrieksinstelling, 2 = altijd toegestaan
+adv.key.allowed = 1 = toegestaan / aan
+adv.key.percentage = Percentage (100 = realistisch)
+adv.key.tyres_out = Banden buiten de baan voor een penalty (-1 = uit)
+adv.key.ballast = Maximale ballast via admin-commando
+adv.key.legal_tyres = Toegestane bandentypes, bijv. SM;S;H (leeg = alle)
+adv.key.contacts = Maximaal aantal contacten per km (-1 = uit)
+adv.key.start_rule = 0 = auto lock, 1 = teleport, 2 = drive-through
+adv.key.gas_penalty = 1 = geen penalty voor gas geven bij valse start
+adv.key.voting = Percentage / seconden / 1 = gekickte speler blijft geweerd
+adv.key.sun = Zonnestand en tijdsversnelling
+adv.key.session = Sessie-instelling
+
+# ---- plug ----
+# Plugins (src/server/plugins.rs)
+plug.desc.rubberband = AI past tempo aan op de spelers, met moeilijkheidsgraad en realistische verschillen tussen auto's.
+plug.desc.random_weather = Wisselt het weer willekeurig.
+plug.desc.time_dilation = Laat de tijd sneller lopen afhankelijk van de zonnestand.
+plug.desc.voting_weather = Spelers stemmen over het weer.
+plug.desc.auto_moderation = Kickt spelers die stilstaan, spookrijden of zonder licht rijden.
+plug.desc.live_weather = Echt weer via OpenWeatherMap.
+plug.desc.discord_audit = Stuurt kicks/bans naar een Discord-webhook.
+plug.desc.report = Spelers kunnen anderen rapporteren (Discord-webhook).
+plug.desc.geoip = Land van spelers via een MaxMind-database.
+plug.desc.race_challenge = Uitdagen met lichtsignaal (Shutoko-stijl).
+plug.desc.word_filter = Filtert scheldwoorden in de chat.
+plug.desc.sample = Voorbeeldplugin, doet niets nuttigs.
+plug.err_not_in_template = {name} staat niet in de bronmap ({path}).
+plug.err_create = Kan {path} niet maken: {e}
+plug.err_copy = Kopiëren naar {path} mislukt: {e}
+plug.intro = Zet plugins aan of uit. Ingeschakelde plugins staan in EnablePlugins in extra_cfg.yml en moeten in de map plugins/ van de server staan.
+plug.toggle_hint = Aan/uit (EnablePlugins)
+plug.installed_msg = {name} geïnstalleerd ({n} bestanden)
+plug.copied_msg = {name} gekopieerd ({n} bestanden)
+plug.badge_on = aan
+plug.needs_config = Vereist een eigen config in extra_cfg.yml.
+plug.settings = Instellingen →
+plug.update = Bijwerken
+plug.install = Installeren
+plug.badge_installed = geïnstalleerd
+plug.badge_not_in_server = nog niet in servermap
+plug.badge_not_found = niet gevonden
+plug.none_found = Geen plugins gevonden in de servermap of de bronmap.
+plug.template_dir = Bronmap voor plugins: {path}
+
+# ---- lanes ----
+# Extra rijlijnen (src/ai/ai_lanes.rs)
+lanes.err_too_short = bestand te kort
+lanes.err_read = Kan {path} niet lezen: {e}
+lanes.err_write = Kan {path} niet schrijven: {e}
+lanes.err_extra_count = Aantal extra punten klopt niet
+lanes.err_version = Onbekende splineversie {v}
+lanes.err_aip = {path} bevat een fast_lane.aip; AssettoServer gebruikt dan alleen dat pakket en negeert extra .ai-bestanden.
+lanes.err_no_base = Geen fast_lane.ai in {path} (eerst content synchroniseren).
+lanes.removed = Extra rijlijnen verwijderd.
+# {csv} is leeg of lanes.note_csv (met spatie ervoor)
+lanes.note_limited = Binnen de baanranden gehouden{csv} (min. {margin} m van de rand); deel van de ronde ingeschoven: {list}.
+lanes.note_csv = (randen uit side_l/side_r.csv)
+lanes.note_unlimited = Let op: deze baan heeft geen baanbreedtes (niet in fast_lane.ai, geen side_l/side_r.csv), de lijnen zijn niet begrensd.
+# {note} begint met een spatie
+lanes.done = {count} rijlijn(en) gemaakt op {offsets} ({points} punten per lijn).{note} Herstart de server; AssettoServer bouwt de spline-cache opnieuw.

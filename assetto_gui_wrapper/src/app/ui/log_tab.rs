@@ -5,12 +5,12 @@ use eframe::egui::{self, Color32, RichText};
 
 pub(crate) fn log_tab(ui: &mut egui::Ui, log: &SharedLog) {
     ui.horizontal(|ui| {
-        if ui.button("Log wissen").clicked() {
+        if ui.button(t!("wid.log.clear")).clicked() {
             if let Ok(mut l) = log.lock() {
                 l.clear();
             }
         }
-        if ui.button("Kopiëren").clicked() {
+        if ui.button(t!("wid.log.copy")).clicked() {
             if let Ok(l) = log.lock() {
                 ui.output_mut(|o| o.copied_text = l.join("\n"));
             }

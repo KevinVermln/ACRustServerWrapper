@@ -36,30 +36,30 @@ pub(crate) fn acd_pill(ui: &mut egui::Ui, ac: &AcContent, model: &str) {
         return;
     }
     if ac.car_dir(model).join("data.acd").is_file() {
-        pill(ui, "data.acd ✔", GOOD).on_hover_text("Ingepakte data.acd aanwezig; anti-cheat checksums werken.");
+        pill(ui, "data.acd ✔", GOOD).on_hover_text(t!("wid.acd_ok_hover"));
     } else {
         pill(ui, "data.acd ✖", BAD).on_hover_text(
-            "Geen ingepakte data.acd (alleen een data-map). AssettoServer start dan alleen met 'Checksums negeren'. Inpakken kan in Content Manager.",
+            t!("wid.acd_missing_hover"),
         );
     }
 }
 
 pub(crate) fn track_pills(ui: &mut egui::Ui, card: &TrackCard) {
     let _ = match card.spline {
-        SplineStatus::Ok => pill(ui, "AI ✔", GOOD).on_hover_text("fast_lane AI-spline aanwezig"),
-        SplineStatus::InvalidAip => pill(ui, "AI ✖ (.aip kapot)", BAD)
-            .on_hover_text("Alleen een ongeldige fast_lane.aip; AI-verkeer werkt niet"),
-        SplineStatus::Missing => pill(ui, "AI ✖", BAD).on_hover_text("Geen fast_lane.ai(p); AI-verkeer werkt niet"),
+        SplineStatus::Ok => pill(ui, "AI ✔", GOOD).on_hover_text(t!("wid.spline_ok_hover")),
+        SplineStatus::InvalidAip => pill(ui, t!("wid.spline_invalid"), BAD)
+            .on_hover_text(t!("wid.spline_invalid_hover")),
+        SplineStatus::Missing => pill(ui, "AI ✖", BAD).on_hover_text(t!("wid.spline_missing_hover")),
     };
     let _ = match card.params {
-        ParamsSource::Geotags => pill(ui, "Params ✔", GOOD).on_hover_text("Coördinaten uit de geotags in ui_track.json"),
+        ParamsSource::Geotags => pill(ui, "Params ✔", GOOD).on_hover_text(t!("wid.params_geotags_hover")),
         ParamsSource::Country => pill(ui, "Params ~", WARN)
-            .on_hover_text("Geen geotags; coördinaten en tijdzone worden geschat op het land"),
+            .on_hover_text(t!("wid.params_country_hover")),
         ParamsSource::None => pill(ui, "Params ✖", BAD)
-            .on_hover_text("Geen geotags en geen bekend land; params moet je zelf invullen"),
+            .on_hover_text(t!("wid.params_none_hover")),
     };
     if let Some(p) = card.pitboxes {
-        pill(ui, &format!("{p} pits"), Color32::GRAY).on_hover_text("Aantal pitboxen: maximaal aantal slots");
+        pill(ui, &t!("wid.pits", n = p), Color32::GRAY).on_hover_text(t!("wid.pits_hover"));
     }
 }
 
@@ -73,9 +73,9 @@ pub(crate) fn thumb_or_placeholder(ui: &mut egui::Ui, preview: Option<&PathBuf>,
             let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
             ui.painter().rect_filled(rect, 4.0, ui.visuals().extreme_bg_color);
             let text = match preview {
-                Some(p) if thumbs.failed(p) => "geen preview",
-                Some(_) => "laden…",
-                None => "geen preview",
+                Some(p) if thumbs.failed(p) => t!("wid.no_preview"),
+                Some(_) => t!("wid.loading"),
+                None => t!("wid.no_preview"),
             };
             ui.painter().text(
                 rect.center(),
@@ -100,11 +100,11 @@ pub(crate) fn track_summary(ui: &mut egui::Ui, card: Option<&TrackCard>, track: 
                 ui.horizontal_wrapped(|ui| track_pills(ui, c));
             }
             None if track.is_empty() => {
-                ui.label(RichText::new("Nog geen track gekozen").italics());
+                ui.label(RichText::new(t!("wid.no_track")).italics());
             }
             None => {
                 ui.strong(track);
-                ui.colored_label(WARN, "Niet gevonden in de AC-installatie");
+                ui.colored_label(WARN, t!("wid.track_not_found"));
             }
         });
     });
@@ -113,20 +113,20 @@ pub(crate) fn track_summary(ui: &mut egui::Ui, card: Option<&TrackCard>, track: 
 /// Knop die het gekozen automodel toont (naam + model) en de tegelkiezer opent.
 pub(crate) fn car_button(ui: &mut egui::Ui, ac: &AcContent, model: &str, width: f32) -> egui::Response {
     let name = if model.is_empty() {
-        "Kies een auto…".to_string()
+        t!("wid.choose_car").to_string()
     } else {
         ac.car_card(model).map(|c| c.name.clone()).unwrap_or_else(|| model.to_string())
     };
     let p = theme::palette();
     let text = RichText::new(format!("🚗  {name}")).color(if model.is_empty() { p.muted_fg } else { p.foreground });
     ui.add_sized([width, 28.0], egui::Button::new(text).wrap(false))
-        .on_hover_text(if model.is_empty() { "Auto kiezen met tegels".to_string() } else { format!("{model}\nKlik om een andere auto te kiezen") })
+        .on_hover_text(if model.is_empty() { t!("wid.choose_car_hover").to_string() } else { t!("wid.change_car_hover", model = model) })
 }
 
 pub(crate) fn skin_combo(ui: &mut egui::Ui, id: impl std::hash::Hash, skin: &mut String, skins: &[String], width: f32) -> bool {
     let mut changed = false;
     egui::ComboBox::from_id_source(id)
-        .selected_text(if skin.is_empty() { "(geen skin)".to_string() } else { skin.clone() })
+        .selected_text(if skin.is_empty() { t!("wid.no_skin").to_string() } else { skin.clone() })
         .width(width)
         .show_ui(ui, |ui| {
             for s in skins {

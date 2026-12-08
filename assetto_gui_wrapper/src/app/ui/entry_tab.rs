@@ -34,14 +34,14 @@ pub(crate) fn entry_tab(ui: &mut egui::Ui, f: &mut ServerFiles, bulk: &mut BulkA
     sel.retain(|&i| i < f.entries.len());
 
     // Slots toevoegen
-    theme::card(ui, "Slots toevoegen", |ui| {
+    theme::card(ui, t!("entry.add_slots"), |ui| {
         ui.horizontal_wrapped(|ui| {
             ui.add(egui::DragValue::new(&mut bulk.count).clamp_range(1..=200).suffix(" ×"));
             let btn = if bulk.models.len() > 1 {
                 let p = theme::palette();
                 ui.add_sized(
                     [300.0, 28.0],
-                    egui::Button::new(RichText::new(format!("🚗  {} auto's gekozen", bulk.models.len())).color(p.foreground)).wrap(false),
+                    egui::Button::new(RichText::new(t!("entry.n_cars_chosen", n = bulk.models.len())).color(p.foreground)).wrap(false),
                 )
                 .on_hover_text(
                     bulk.models
@@ -59,7 +59,7 @@ pub(crate) fn entry_tab(ui: &mut egui::Ui, f: &mut ServerFiles, bulk: &mut BulkA
             }
             ai_combo(ui, "bulk_ai", &mut bulk.ai, false);
             let total = bulk.count as usize * bulk.models.len();
-            let label = if bulk.models.len() > 1 { format!("➕ Toevoegen ({total} slots)") } else { "➕ Toevoegen".to_string() };
+            let label = if bulk.models.len() > 1 { t!("entry.add_n_slots", total = total) } else { t!("entry.add").to_string() };
             let add = ui.add_enabled(!bulk.models.is_empty(), theme::primary_button(&label));
             crate::app::demo::mark_resp("bulk_add", &add);
             if add.clicked() {
@@ -70,7 +70,7 @@ pub(crate) fn entry_tab(ui: &mut egui::Ui, f: &mut ServerFiles, bulk: &mut BulkA
             }
         });
         if bulk.models.len() > 1 {
-            ui.label(theme::muted(format!("{} × elke gekozen auto. Klik op de knop met auto's om de keuze aan te passen.", bulk.count)).size(12.0));
+            ui.label(theme::muted(t!("entry.per_car_hint", n = bulk.count)).size(12.0));
         }
     });
     ui.add_space(8.0);
@@ -82,31 +82,31 @@ pub(crate) fn entry_tab(ui: &mut egui::Ui, f: &mut ServerFiles, bulk: &mut BulkA
     let mut bulk_action: Option<BulkAction> = None;
     theme::card(ui, "", |ui| {
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(format!("{n} slots")).font(theme::semibold(15.0)));
-            theme::badge(ui, &format!("{} speler", n - fixed - auto), p.muted_fg);
-            theme::badge(ui, &format!("{fixed} fixed"), p.info);
-            theme::badge(ui, &format!("{auto} auto"), p.warning);
+            ui.label(RichText::new(t!("entry.n_slots", n = n)).font(theme::semibold(15.0)));
+            theme::badge(ui, &t!("entry.n_players", n = n - fixed - auto), p.muted_fg);
+            theme::badge(ui, &t!("entry.n_fixed", n = fixed), p.info);
+            theme::badge(ui, &t!("entry.n_auto", n = auto), p.warning);
             ui.label(theme::muted(format!("MAX_CLIENTS {}", f.settings.max_clients)));
-            if f.settings.max_clients != n as u32 && ui.add(theme::outline_button("MAX_CLIENTS = aantal slots").small()).clicked() {
+            if f.settings.max_clients != n as u32 && ui.add(theme::outline_button(t!("entry.max_clients_to_slots")).small()).clicked() {
                 f.settings.max_clients = n.max(1) as u32;
                 c = true;
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let mut t = *tiles;
-                theme::tabs(ui, &mut t, &[(false, "☰ Tabel".to_string()), (true, "▦ Tegels".to_string())]);
+                theme::tabs(ui, &mut t, &[(false, t!("entry.view_table").to_string()), (true, t!("entry.view_tiles").to_string())]);
                 *tiles = t;
             });
         });
         ui.separator();
         ui.horizontal_wrapped(|ui| {
-            ui.label(theme::muted("Selecteer:"));
-            if ui.small_button("Alles").clicked() {
+            ui.label(theme::muted(t!("entry.select")));
+            if ui.small_button(t!("entry.select_all")).clicked() {
                 *sel = (0..n).collect();
             }
-            if ui.small_button("Geen").clicked() {
+            if ui.small_button(t!("entry.select_none")).clicked() {
                 sel.clear();
             }
-            if ui.small_button("Spelers").clicked() {
+            if ui.small_button(t!("entry.select_players")).clicked() {
                 *sel = (0..n).filter(|&i| f.entries[i].ai == AiMode::None).collect();
             }
             let sel_ai = ui.small_button("AI");
@@ -114,19 +114,19 @@ pub(crate) fn entry_tab(ui: &mut egui::Ui, f: &mut ServerFiles, bulk: &mut BulkA
             if sel_ai.clicked() {
                 *sel = (0..n).filter(|&i| f.entries[i].ai != AiMode::None).collect();
             }
-            if ui.small_button("Zonder data.acd").clicked() {
+            if ui.small_button(t!("entry.select_no_acd")).clicked() {
                 *sel = (0..n)
                     .filter(|&i| !ac.car_card(&f.entries[i].model).map(|c| c.has_acd).unwrap_or(false))
                     .collect();
             }
-            if ui.small_button("Omkeren").clicked() {
+            if ui.small_button(t!("entry.select_invert")).clicked() {
                 *sel = (0..n).filter(|i| !sel.contains(i)).collect();
             }
         });
         let k = sel.len();
         ui.add_enabled_ui(k > 0, |ui| {
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new(format!("{k} geselecteerd")).font(theme::semibold(14.0)));
+                ui.label(RichText::new(t!("entry.n_selected", k = k)).font(theme::semibold(14.0)));
                 ui.separator();
                 ui.label(theme::muted("AI:"));
                 for m in AiMode::ALL {
@@ -135,24 +135,24 @@ pub(crate) fn entry_tab(ui: &mut egui::Ui, f: &mut ServerFiles, bulk: &mut BulkA
                     }
                 }
                 ui.separator();
-                if ui.small_button("🚗 Andere auto").clicked() {
+                if ui.small_button(t!("entry.other_car")).clicked() {
                     *pick = Some(CarPickTarget::Selection(server_idx));
                 }
-                let skins = ui.small_button("🎨 Skins verdelen");
+                let skins = ui.small_button(t!("entry.spread_skins"));
                 crate::app::demo::mark_resp("bulk:skins", &skins);
-                if skins.on_hover_text("Elke geselecteerde auto een andere skin").clicked() {
+                if skins.on_hover_text(t!("entry.spread_skins_hover")).clicked() {
                     bulk_action = Some(BulkAction::SpreadSkins);
                 }
-                if ui.small_button("📋 Dupliceren").clicked() {
+                if ui.small_button(t!("entry.duplicate_btn")).clicked() {
                     bulk_action = Some(BulkAction::Duplicate);
                 }
-                if ui.add(theme::destructive_button(format!("🗑 Verwijderen ({k})")).small()).clicked() {
+                if ui.add(theme::destructive_button(t!("entry.delete_n", k = k)).small()).clicked() {
                     bulk_action = Some(BulkAction::Delete);
                 }
             });
         });
         if k == 0 {
-            ui.label(theme::muted("Vink slots aan (of klik op een preview) om ze in één keer aan te passen of te verwijderen.").size(12.0));
+            ui.label(theme::muted(t!("entry.select_hint")).size(12.0));
         }
     });
     ui.add_space(8.0);
@@ -192,7 +192,7 @@ pub(crate) fn entry_tab(ui: &mut egui::Ui, f: &mut ServerFiles, bulk: &mut BulkA
     } else {
         egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
             egui::Grid::new("entry_grid").striped(true).num_columns(11).spacing([8.0, 6.0]).show(ui, |ui| {
-                for h in ["", "#", "Auto", "Skin", "AI", "Ballast", "Restr.", "Coureur", "Team", "GUID", ""] {
+                for h in ["", "#", t!("entry.col_car"), "Skin", "AI", t!("entry.col_ballast"), t!("entry.col_restrictor"), t!("entry.col_driver"), t!("entry.col_team"), "GUID", ""] {
                     ui.label(theme::muted(h).size(12.0));
                 }
                 ui.end_row();
@@ -226,7 +226,7 @@ pub(crate) fn entry_tab(ui: &mut egui::Ui, f: &mut ServerFiles, bulk: &mut BulkA
                 }
             });
             if f.entries.is_empty() {
-                ui.label(theme::muted("Nog geen slots. Gebruik 'Slots toevoegen' hierboven."));
+                ui.label(theme::muted(t!("entry.no_slots")));
             }
         });
     }
@@ -260,16 +260,16 @@ enum BulkAction {
 fn row_buttons(ui: &mut egui::Ui, idx: usize, n: usize, row_action: &mut Option<RowAction>) {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
-        if ui.add_enabled(idx > 0, egui::Button::new("⬅").small()).on_hover_text("Naar voren").clicked() {
+        if ui.add_enabled(idx > 0, egui::Button::new("⬅").small()).on_hover_text(t!("entry.move_up")).clicked() {
             *row_action = Some(RowAction::Up(idx));
         }
-        if ui.add_enabled(idx + 1 < n, egui::Button::new("➡").small()).on_hover_text("Naar achteren").clicked() {
+        if ui.add_enabled(idx + 1 < n, egui::Button::new("➡").small()).on_hover_text(t!("entry.move_down")).clicked() {
             *row_action = Some(RowAction::Down(idx));
         }
-        if ui.small_button("📋").on_hover_text("Dupliceren").clicked() {
+        if ui.small_button("📋").on_hover_text(t!("entry.duplicate")).clicked() {
             *row_action = Some(RowAction::Duplicate(idx));
         }
-        if ui.small_button("🗑").on_hover_text("Verwijderen").clicked() {
+        if ui.small_button("🗑").on_hover_text(t!("entry.delete")).clicked() {
             *row_action = Some(RowAction::Delete(idx));
         }
     });
@@ -281,7 +281,7 @@ fn entry_tiles(ui: &mut egui::Ui, f: &mut ServerFiles, cx: EntryCtx<'_>, row_act
     let mut c = false;
     let p = theme::palette();
     if f.entries.is_empty() {
-        ui.label(theme::muted("Nog geen slots. Gebruik 'Slots toevoegen' hierboven."));
+        ui.label(theme::muted(t!("entry.no_slots")));
         return false;
     }
     let (card_w, card_h) = (244.0, 300.0);
@@ -329,9 +329,9 @@ fn entry_tiles(ui: &mut egui::Ui, f: &mut ServerFiles, cx: EntryCtx<'_>, row_act
                     // Badges over de preview
                     let painter = child.painter();
                     let (ai_text, ai_col) = match e.ai {
-                        AiMode::None => ("speler", p.muted_fg),
-                        AiMode::Auto => ("AI auto", p.warning),
-                        AiMode::Fixed => ("AI fixed", p.info),
+                        AiMode::None => (t!("entry.tile_player"), p.muted_fg),
+                        AiMode::Auto => (t!("entry.tile_ai_auto"), p.warning),
+                        AiMode::Fixed => (t!("entry.tile_ai_fixed"), p.info),
                     };
                     let galley = painter.layout_no_wrap(ai_text.to_string(), egui::FontId::proportional(11.0), egui::Color32::WHITE);
                     let badge_rect = egui::Rect::from_min_size(img_rect.min + egui::vec2(6.0, 6.0), galley.size() + egui::vec2(12.0, 4.0));
@@ -373,9 +373,9 @@ fn entry_tiles(ui: &mut egui::Ui, f: &mut ServerFiles, cx: EntryCtx<'_>, row_act
                             });
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if has_acd {
-                                pill(ui, "acd ✔", GOOD).on_hover_text("Ingepakte data.acd aanwezig");
+                                pill(ui, "acd ✔", GOOD).on_hover_text(t!("entry.acd_ok_hover"));
                             } else if !model.is_empty() {
-                                pill(ui, "acd ✖", BAD).on_hover_text("Geen ingepakte data.acd; start alleen met 'Checksums negeren'.");
+                                pill(ui, "acd ✖", BAD).on_hover_text(t!("entry.acd_missing_hover"));
                             }
                         });
                     });

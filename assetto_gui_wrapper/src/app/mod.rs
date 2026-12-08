@@ -252,7 +252,8 @@ impl WrapperApp {
         theme::install_fonts(&cc.egui_ctx);
         let (settings, settings_warning) = AppSettings::load(&settings_path);
         theme::apply(&cc.egui_ctx, settings.dark_mode);
-        crate::i18n::set(settings.language);
+        // Het demoscript zoekt knoppen, tabs en kaarten op hun Nederlandse tekst.
+        crate::i18n::set(if demo::active() { crate::i18n::Lang::Nl } else { settings.language });
         let servers: Vec<ServerSlot> = settings.servers.iter().map(ServerSlot::open).collect();
         let selected = if servers.is_empty() { None } else { Some(0) };
         let mut app = Self {
@@ -328,7 +329,7 @@ impl WrapperApp {
             let took = l.started.elapsed();
             match l.handle.take().map(|h| h.join()) {
                 Some(Ok(ac)) => self.ac = ac,
-                _ => self.err("Inlezen van de AC-installatie is mislukt."),
+                _ => self.err(t!("act.scan_failed")),
             }
             self.loading = None;
             log::info!("AC-installatie ingelezen in {took:?}");
@@ -350,9 +351,10 @@ impl WrapperApp {
                 let text = if total > 0 { format!("{step}  {done} / {total}") } else { format!("{step}…") };
                 ui.add(egui::ProgressBar::new(frac).desired_width(420.0).animate(total == 0).text(text));
                 ui.add_space(6.0);
-                ui.label(theme::muted(format!(
-                    "AC-installatie: {}  ·  {secs:.1} s",
-                    if self.settings.ac_folder.is_empty() { "niet ingesteld" } else { &self.settings.ac_folder }
+                ui.label(theme::muted(t!(
+                    "act.loading.ac_folder",
+                    dir = if self.settings.ac_folder.is_empty() { t!("act.loading.not_set") } else { &self.settings.ac_folder },
+                    secs = format!("{secs:.1}")
                 )));
             });
         });
@@ -388,7 +390,7 @@ impl WrapperApp {
         for slot in &mut self.servers {
             if let Some(p) = &mut slot.process {
                 if let Some(status) = p.poll() {
-                    push(&slot.log, format!("--- Server gestopt ({status}) ---"));
+                    push(&slot.log, t!("act.log.server_exited", status = status));
                     slot.process = None;
                     slot.invite = None;
                 } else if slot.invite.is_none() {

@@ -26,9 +26,9 @@ impl AiMode {
 
     pub fn label(self) -> &'static str {
         match self {
-            AiMode::None => "none (speler)",
-            AiMode::Auto => "auto (AI tot speler joint)",
-            AiMode::Fixed => "fixed (altijd AI)",
+            AiMode::None => t!("srv.ai_mode.none"),
+            AiMode::Auto => t!("srv.ai_mode.auto"),
+            AiMode::Fixed => t!("srv.ai_mode.fixed"),
         }
     }
 
@@ -205,7 +205,7 @@ impl ServerFiles {
         let cfg = Self::cfg_dir(folder);
         let server_path = cfg.join("server_cfg.ini");
         let server_text = std::fs::read_to_string(&server_path)
-            .map_err(|e| format!("Kan {} niet lezen: {}", server_path.display(), e))?;
+            .map_err(|e| t!("srv.err.read", path = server_path.display(), err = e))?;
         let entry_text = std::fs::read_to_string(cfg.join("entry_list.ini")).unwrap_or_default();
         let full_extra = std::fs::read_to_string(cfg.join("extra_cfg.yml"))
             .unwrap_or_else(|_| default_extra_cfg());
@@ -215,15 +215,12 @@ impl ServerFiles {
         let mut settings = settings_from_ini(&server_ini);
         let mut fixes = Vec::new();
         if let Some(clean) = strip_server_details_id(&settings.name) {
-            fixes.push(format!(
-                "Server-details-ID uit de naam gehaald: '{}' → '{}' (AssettoServer start daar niet mee).",
-                settings.name, clean
-            ));
+            fixes.push(t!("srv.fix.details_id", old = settings.name, new = clean));
             settings.name = clean;
         }
         if settings.admin_password.trim().is_empty() {
             settings.admin_password = random_password();
-            fixes.push("ADMIN_PASSWORD was leeg; er is een willekeurig wachtwoord ingevuld.".into());
+            fixes.push(t!("srv.fix.admin_password").into());
         }
         let (entries, entry_other) = entries_from_ini(&Ini::parse(&entry_text));
         let ai = ai_from_yaml(&extra_text);
@@ -281,7 +278,7 @@ impl ServerFiles {
 
     pub fn save(&mut self) -> Result<(), String> {
         let cfg = Self::cfg_dir(&self.folder);
-        std::fs::create_dir_all(&cfg).map_err(|e| format!("Kan cfg-map niet maken: {e}"))?;
+        std::fs::create_dir_all(&cfg).map_err(|e| t!("srv.err.mkdir_cfg", err = e))?;
 
         let models = self.car_models();
         apply_settings_to_ini(&mut self.server_ini, &self.settings, &models);
@@ -354,7 +351,7 @@ pub fn random_password() -> String {
 }
 
 fn write(path: &Path, text: &str) -> Result<(), String> {
-    std::fs::write(path, text).map_err(|e| format!("Kan {} niet schrijven: {}", path.display(), e))
+    std::fs::write(path, text).map_err(|e| t!("srv.err.write", path = path.display(), err = e))
 }
 
 pub fn settings_from_ini(ini: &Ini) -> ServerSettings {

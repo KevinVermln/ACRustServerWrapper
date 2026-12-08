@@ -35,20 +35,20 @@ pub struct SplinePt {
 }
 
 fn rd_i32(b: &[u8], o: &mut usize) -> Result<i32, String> {
-    let v = b.get(*o..*o + 4).ok_or("bestand te kort")?;
+    let v = b.get(*o..*o + 4).ok_or(t!("lanes.err_too_short"))?;
     *o += 4;
     Ok(i32::from_le_bytes(v.try_into().unwrap()))
 }
 
 fn rd_f32(b: &[u8], o: &mut usize) -> Result<f32, String> {
-    let v = b.get(*o..*o + 4).ok_or("bestand te kort")?;
+    let v = b.get(*o..*o + 4).ok_or(t!("lanes.err_too_short"))?;
     *o += 4;
     Ok(f32::from_le_bytes(v.try_into().unwrap()))
 }
 
 /// Leest een Kunos fast_lane.ai (versie 7) of AssettoServer-formaat (versie -1).
 pub fn read_spline(path: &Path) -> Result<Vec<SplinePt>, String> {
-    let b = std::fs::read(path).map_err(|e| format!("Kan {} niet lezen: {e}", path.display()))?;
+    let b = std::fs::read(path).map_err(|e| t!("lanes.err_read", path = path.display(), e = e))?;
     let mut o = 0;
     let version = rd_i32(&b, &mut o)?;
     match version {
@@ -65,7 +65,7 @@ pub fn read_spline(path: &Path) -> Result<Vec<SplinePt>, String> {
             }
             let extra = rd_i32(&b, &mut o)? as usize;
             if extra != count {
-                return Err("Aantal extra punten klopt niet".into());
+                return Err(t!("lanes.err_extra_count").into());
             }
             for p in pts.iter_mut() {
                 // speed, gas, brake, latG, radius, sideLeft, sideRight, camber, direction, normal(3), length, forward(3), tag, grade
@@ -93,7 +93,7 @@ pub fn read_spline(path: &Path) -> Result<Vec<SplinePt>, String> {
             }
             Ok(pts)
         }
-        v => Err(format!("Onbekende splineversie {v}")),
+        v => Err(t!("lanes.err_version", v = v)),
     }
 }
 
@@ -108,7 +108,7 @@ pub fn write_spline_vn1(path: &Path, pts: &[SplinePt]) -> Result<(), String> {
     }
     // Eerst weghalen: het bestand kan een hardlink naar de AC-installatie zijn (die mag niet veranderen).
     let _ = std::fs::remove_file(path);
-    std::fs::write(path, b).map_err(|e| format!("Kan {} niet schrijven: {e}", path.display()))
+    std::fs::write(path, b).map_err(|e| t!("lanes.err_write", path = path.display(), e = e))
 }
 
 fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
@@ -326,19 +326,16 @@ pub fn generate(track_dir: &Path, layout: &str, count: usize, spacing: f32) -> R
     let dirs = target_dirs(track_dir, layout);
     let main = &dirs[0];
     if main.join("fast_lane.aip").is_file() {
-        return Err(format!(
-            "{} bevat een fast_lane.aip; AssettoServer gebruikt dan alleen dat pakket en negeert extra .ai-bestanden.",
-            main.display()
-        ));
+        return Err(t!("lanes.err_aip", path = main.display()));
     }
     let base_path = base_spline(main);
     if !base_path.is_file() {
-        return Err(format!("Geen fast_lane.ai in {} (eerst content synchroniseren).", main.display()));
+        return Err(t!("lanes.err_no_base", path = main.display()));
     }
     let mut base = read_spline(&base_path)?;
     remove(track_dir, layout);
     if count == 0 {
-        return Ok("Extra rijlijnen verwijderd.".into());
+        return Ok(t!("lanes.removed").into());
     }
     let mut offsets = lane_offsets(count, spacing);
     // Geen breedtes in fast_lane.ai? Dan de randen uit data/side_l.csv en side_r.csv.
@@ -366,19 +363,13 @@ pub fn generate(track_dir: &Path, layout: &str, count: usize, spacing: f32) -> R
                 format!("{o:+.1} m: {pct}%")
             })
             .collect();
-        format!(
-            " Binnen de baanranden gehouden{} (min. {EDGE_MARGIN} m van de rand); deel van de ronde ingeschoven: {}.",
-            if from_csv { " (randen uit side_l/side_r.csv)" } else { "" },
-            squeezed.join(", ")
-        )
+        let csv = if from_csv { format!(" {}", t!("lanes.note_csv")) } else { String::new() };
+        format!(" {}", t!("lanes.note_limited", csv = csv, margin = EDGE_MARGIN, list = squeezed.join(", ")))
     } else {
-        " Let op: deze baan heeft geen baanbreedtes (niet in fast_lane.ai, geen side_l/side_r.csv), de lijnen zijn niet begrensd.".to_string()
+        format!(" {}", t!("lanes.note_unlimited"))
     };
-    Ok(format!(
-        "{count} rijlijn(en) gemaakt op {} ({} punten per lijn).{limit_note} Herstart de server; AssettoServer bouwt de spline-cache opnieuw.",
-        offsets.iter().map(|o| format!("{o:+.1} m")).collect::<Vec<_>>().join(", "),
-        base.len()
-    ))
+    let offsets_text = offsets.iter().map(|o| format!("{o:+.1} m")).collect::<Vec<_>>().join(", ");
+    Ok(t!("lanes.done", count = count, offsets = offsets_text, points = base.len(), note = limit_note))
 }
 
 #[cfg(test)]
