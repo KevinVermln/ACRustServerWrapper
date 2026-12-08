@@ -180,6 +180,8 @@ pub struct WrapperApp {
     link_check: Option<(String, crate::server::provision::LinkCheck)>,
     link_msg: Option<(String, bool)>,
     /// Demomodus voor de productvideo (`WRAPPER_DEMO=1`); standaard `None`.
+    /// Welkomstscherm zolang AssettoServer ontbreekt.
+    onboarding: Option<ui::Onboarding>,
     demo: Option<Box<demo::Demo>>,
 }
 
@@ -238,6 +240,7 @@ impl WrapperApp {
         self.picker_window(ctx);
         self.car_picker_window(ctx);
         self.confirm_window(ctx);
+        self.onboarding_window(ctx);
     }
 }
 
@@ -299,6 +302,7 @@ impl WrapperApp {
             link_check: None,
             link_msg: None,
             demo: demo::Demo::from_env(),
+            onboarding: None,
         };
         if let Some(w) = settings_warning {
             log::warn!("{w}");
@@ -333,7 +337,10 @@ impl WrapperApp {
             }
             self.loading = None;
             log::info!("AC-installatie ingelezen in {took:?}");
-            if !self.ac.is_valid() || !provision::is_valid_template(&self.template()) {
+            if !provision::is_valid_template(&self.template()) && self.demo.is_none() {
+                // Eerste start (of AssettoServer weg): eerst het welkomstscherm, daarna de instellingen.
+                self.onboarding = Some(Default::default());
+            } else if !self.ac.is_valid() {
                 self.show_settings = true;
             }
             return false;

@@ -6,6 +6,8 @@ mod central;
 pub(crate) mod entry_tab;
 pub(crate) mod log_tab;
 pub(crate) mod markdown;
+mod onboarding;
+pub(crate) use onboarding::Onboarding;
 pub(crate) mod server_tab;
 mod settings_window;
 mod sidebar;

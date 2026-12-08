@@ -1098,3 +1098,35 @@ lanes.note_csv = (edges from side_l/side_r.csv)
 lanes.note_unlimited = Note: this track has no track widths (not in fast_lane.ai, no side_l/side_r.csv), the lanes are not limited.
 # {note} starts with a space
 lanes.done = {count} lane(s) created at {offsets} ({points} points per lane).{note} Restart the server; AssettoServer rebuilds the spline cache.
+
+# ---- Welcome screen and AssettoServer download ----
+onb.title = Welcome
+onb.heading = 🏁  Welcome to AC Server Wrapper
+onb.explain = To create servers, the wrapper needs AssettoServer {version}. It is not part of this download: it is a separate project with its own license. The wrapper can fetch it for you.
+onb.download = ⬇  Download AssettoServer {version} (47 MB)
+onb.download_hover = From the official AssettoServer GitHub page. The wrapper checks that it is exactly version 0.0.54 and extracts it to {dir}
+onb.have_it = 📂  I already have it
+onb.have_it_hover = Pick the folder that contains AssettoServer.exe
+onb.manual = 🛠  Manual
+onb.later = Later
+onb.later_hover = Close; you can open this later from Settings
+onb.manual_steps = 1. Open the download page and download assetto-server-win-x64.zip (version {version}).\n2. Extract the zip to {dir}, so AssettoServer.exe sits next to ACServerWrapper.exe.\n3. Click 'Check again'.
+onb.open_page = 🌐  Open download page
+onb.open_folder = 📂  Open wrapper folder
+onb.recheck = 🔄  Check again
+onb.phase_download = Downloading… {done} / {total} MB
+onb.phase_verify = Verifying…
+onb.phase_extract = Extracting…
+onb.done = AssettoServer installed: {n} files in {dir}
+onb.found = AssettoServer found in {dir}
+onb.not_found = No AssettoServer.exe in {dir}
+onb.still_missing = No AssettoServer.exe found yet in {dir} or the folders above it.
+onb.not_writable = The wrapper cannot write to {dir}. Move the wrapper to another folder (for example Documents) or install AssettoServer manually.
+onb.license = AssettoServer is open source (AGPL-3.0), made by compujuckel and others.
+onb.open = ⬇  Download…
+dl.err_folder = Cannot create folder {path}: {err}
+dl.err_download = Download failed: {err}
+dl.err_hash = The download is not exactly AssettoServer {version} (checksum mismatch). Try again or install manually.
+dl.err_zip = The zip is damaged: {err}
+dl.err_write = Cannot write {path}: {err}
+dl.err_crash = The download stopped unexpectedly.

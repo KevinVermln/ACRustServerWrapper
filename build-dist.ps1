@@ -1,5 +1,6 @@
 # Maakt een distributie van de wrapper: oude versie weg, nieuwe release-build,
-# en een zip met alles wat een ontvanger nodig heeft.
+# en een zip met alleen eigen werk (wrapper, RubberbandPlugin, licentie). AssettoServer
+# downloadt de wrapper bij de eerste start zelf, zie wrapper\src\server\assetto_download.rs.
 #
 # Gebruik (vanuit deze map):
 #   .\build-dist.ps1               wrapper bouwen en zippen
@@ -12,7 +13,7 @@ param([switch]$WithPlugin)
 
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$app = Join-Path $root 'assetto_gui_wrapper'
+$app = Join-Path $root 'wrapper'
 $dist = Join-Path $root 'dist'
 $out = Join-Path $dist 'ACServerWrapper'
 
@@ -53,31 +54,46 @@ if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
 New-Item -ItemType Directory -Force $out | Out-Null
 
 Write-Host '== Bestanden verzamelen'
-Copy-Item (Join-Path $app 'target\release\assetto_gui_wrapper.exe') $out
-# AssettoServer + dll's uit de bronmap (de hoofdmap van dit project)
-Copy-Item (Join-Path $root 'AssettoServer.exe') $out
+# Alleen eigen werk: wrapper, RubberbandPlugin, licentie en changelog.
+# AssettoServer (met zijn plugins en utils) downloadt de wrapper bij de eerste start zelf.
+Copy-Item (Join-Path $app 'target\release\ACServerWrapper.exe') $out
 Copy-Item (Join-Path $root 'CHANGELOG.md') $out
-Get-ChildItem $root -Filter *.dll -File | Copy-Item -Destination $out
-foreach ($d in 'plugins', 'utils') {
-    $src = Join-Path $root $d
-    if (Test-Path $src) { Copy-Item $src (Join-Path $out $d) -Recurse }
+Copy-Item (Join-Path $root 'LICENSE') (Join-Path $out 'LICENSE.txt')
+$plugin = Join-Path $root 'plugins\RubberbandPlugin'
+if (-not (Test-Path (Join-Path $plugin 'RubberbandPlugin.dll'))) {
+    throw "RubberbandPlugin ontbreekt in $plugin. Bouw hem eerst (.\build-dist.ps1 -WithPlugin)."
 }
+New-Item -ItemType Directory -Force (Join-Path $out 'plugins') | Out-Null
+Copy-Item $plugin (Join-Path $out 'plugins\RubberbandPlugin') -Recurse
 
 @"
 AC Server Wrapper $version
 
-Starten
-- Pak deze map uit op een plek waar je mag schrijven (dus niet in Program Files).
-- Start assetto_gui_wrapper.exe.
-- Controleer bij Instellingen de Assetto Corsa-map. Het standaard Steam-pad wordt vanzelf gevonden.
-- Nieuwe servers komen standaard in de submap 'servers'.
+[Nederlands]
+1. Pak deze map uit op een plek waar je mag schrijven, bijvoorbeeld Documenten (niet in Program Files).
+2. Start ACServerWrapper.exe.
+3. Bij de eerste start vraagt de wrapper om AssettoServer 0.0.54. Klik op 'Download': de wrapper haalt hem
+   van GitHub (47 MB), controleert de versie en zet hem in deze map. Of kies 'Handmatig' en volg de stappen.
+4. Controleer bij Instellingen de Assetto Corsa-map. Het standaard Steam-pad wordt vanzelf gevonden.
+Nieuwe servers komen standaard in de submap 'servers'.
 
-Inhoud
-- assetto_gui_wrapper.exe: de wrapper
-- AssettoServer.exe, dll's, plugins\ en utils\: worden naar elke nieuwe server gekopieerd
+[English]
+1. Extract this folder somewhere you can write to, for example Documents (not Program Files).
+2. Start ACServerWrapper.exe.
+3. On first start the wrapper asks for AssettoServer 0.0.54. Click 'Download': the wrapper fetches it
+   from GitHub (47 MB), checks the version and puts it in this folder. Or choose 'Manual' and follow the steps.
+4. Check the Assetto Corsa folder in Settings. The default Steam path is found automatically.
+New servers go into the 'servers' subfolder by default.
 
-AssettoServer is open source: https://github.com/compujuckel/AssettoServer
-"@ | Set-Content (Join-Path $out 'LEESMIJ.txt') -Encoding utf8
+Contents / Inhoud
+- ACServerWrapper.exe: the wrapper / de wrapper
+- plugins\RubberbandPlugin: AI that races instead of driving like traffic / AI die racet in plaats van verkeer
+- LICENSE.txt: GNU AGPL-3.0
+- CHANGELOG.md
+
+Source / Broncode: https://github.com/KevinVermln/ACRustServerWrapper
+AssettoServer: https://github.com/compujuckel/AssettoServer
+"@ | Set-Content (Join-Path $out 'README.txt') -Encoding utf8
 
 Write-Host '== Zip maken'
 $zip = Join-Path $dist "ACServerWrapper-$version.zip"

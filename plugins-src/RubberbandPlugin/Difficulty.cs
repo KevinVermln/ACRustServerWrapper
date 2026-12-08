@@ -1,6 +1,6 @@
 namespace RubberbandPlugin;
 
-/// <summary>Resolved settings for one difficulty level. Keep in sync with assetto_gui_wrapper/src/rubberband.rs.</summary>
+/// <summary>Resolved settings for one difficulty level. Keep in sync with wrapper/src/rubberband.rs.</summary>
 public sealed record DifficultyProfile(
     string Name,
     float Skill,             // AI pace relative to the player in an equal car
@@ -28,7 +28,7 @@ public sealed record DifficultyProfile(
 
     /// <summary>
     /// Sharpness on top of any level (s = -0.5..1): faster, more catch-up, later braking, more aggressive, fewer mistakes.
-    /// s = 1 is roughly one level up. Keep in sync with assetto_gui_wrapper/src/rubberband.rs.
+    /// s = 1 is roughly one level up. Keep in sync with wrapper/src/rubberband.rs.
     /// </summary>
     private static DifficultyProfile Sharpen(DifficultyProfile p, float s)
     {

@@ -46,7 +46,7 @@ Getest: bij elke spawn een nieuw karakter (logteller `newPersonalities`), gemidd
 
 ### Karakter per auto en globaal in de wrapper
 
-Het karakter staat in de wrapper, niet per server: `ai_character` in `wrapper_settings.json` (code: `assetto_gui_wrapper/src/ai/character.rs`). De tab Rubberband AI toont het in de kaart **Coureurs** met de badge "geldt voor alle servers". De rest van de tab blijft per server.
+Het karakter staat in de wrapper, niet per server: `ai_character` in `wrapper_settings.json` (code: `wrapper/src/ai/character.rs`). De tab Rubberband AI toont het in de kaart **Coureurs** met de badge "geldt voor alle servers". De rest van de tab blijft per server.
 
 - Globaal: `PersonalitySpread`, `AggressionMultiplier`, `DriverTypes`.
 - Per soort auto (uit `ui_car.json`, zelfde indeling als de grip-schatting): Race +0,15 agressie / −0,05 voorzichtigheid, Street −0,10 / +0,10, Drift +0,10 / −0,10, Vintage −0,05 / +0,15. Aanpasbaar.
@@ -182,7 +182,7 @@ AssettoServer 0.0.54 laadt alle `fast_lane*.ai` uit `<track>/ai/` (niet als er e
 | Expert | 108% | +40% | -5% | 90% | ×1.12 / ×1.20 / ×1.20 |
 | Impossible | 118% | +60% | 0% | 100% | ×1.25 / ×1.40 / ×1.40 |
 
-Presets staan in [Difficulty.cs](Difficulty.cs) en (voor de UI) in `assetto_gui_wrapper/src/rubberband.rs`. Houd die gelijk.
+Presets staan in [Difficulty.cs](Difficulty.cs) en (voor de UI) in `wrapper/src/rubberband.rs`. Houd die gelijk.
 
 ## Hoe het werkt
 

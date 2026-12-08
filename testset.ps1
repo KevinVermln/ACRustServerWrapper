@@ -16,7 +16,7 @@ param([int]$Seconds = 100, [switch]$StaticOnly, [int]$Clients = 2, [switch]$AiEx
 
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$app = Join-Path $root 'assetto_gui_wrapper'
+$app = Join-Path $root 'wrapper'
 $ts = Join-Path $root 'testset'
 $out = Join-Path $ts 'out'
 $srv = Join-Path $ts 'server'

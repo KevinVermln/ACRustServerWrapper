@@ -1098,3 +1098,35 @@ lanes.note_csv = (randen uit side_l/side_r.csv)
 lanes.note_unlimited = Let op: deze baan heeft geen baanbreedtes (niet in fast_lane.ai, geen side_l/side_r.csv), de lijnen zijn niet begrensd.
 # {note} begint met een spatie
 lanes.done = {count} rijlijn(en) gemaakt op {offsets} ({points} punten per lijn).{note} Herstart de server; AssettoServer bouwt de spline-cache opnieuw.
+
+# ---- Welkomstscherm en AssettoServer downloaden ----
+onb.title = Welkom
+onb.heading = 🏁  Welkom bij AC Server Wrapper
+onb.explain = Om servers te maken heeft de wrapper AssettoServer {version} nodig. Die zit niet in deze download: het is een apart project met een eigen licentie. De wrapper kan hem voor je ophalen.
+onb.download = ⬇  Download AssettoServer {version} (47 MB)
+onb.download_hover = Van de officiële GitHub-pagina van AssettoServer. De wrapper controleert of het exact versie 0.0.54 is en pakt hem uit in {dir}
+onb.have_it = 📂  Ik heb hem al
+onb.have_it_hover = Kies de map waar AssettoServer.exe staat
+onb.manual = 🛠  Handmatig
+onb.later = Later
+onb.later_hover = Sluiten; je kunt dit later openen via Instellingen
+onb.manual_steps = 1. Open de downloadpagina en download assetto-server-win-x64.zip (versie {version}).\n2. Pak de zip uit in {dir}, zodat AssettoServer.exe naast ACServerWrapper.exe staat.\n3. Klik op 'Opnieuw controleren'.
+onb.open_page = 🌐  Downloadpagina openen
+onb.open_folder = 📂  Map van de wrapper openen
+onb.recheck = 🔄  Opnieuw controleren
+onb.phase_download = Downloaden… {done} / {total} MB
+onb.phase_verify = Controleren…
+onb.phase_extract = Uitpakken…
+onb.done = AssettoServer geïnstalleerd: {n} bestanden in {dir}
+onb.found = AssettoServer gevonden in {dir}
+onb.not_found = Geen AssettoServer.exe in {dir}
+onb.still_missing = Nog geen AssettoServer.exe gevonden in {dir} of de mappen erboven.
+onb.not_writable = De wrapper kan niet schrijven in {dir}. Zet de wrapper in een andere map (bijvoorbeeld Documenten) of installeer AssettoServer handmatig.
+onb.license = AssettoServer is open source (AGPL-3.0), gemaakt door compujuckel en anderen.
+onb.open = ⬇  Downloaden…
+dl.err_folder = Kan de map {path} niet maken: {err}
+dl.err_download = Downloaden mislukt: {err}
+dl.err_hash = De download is niet exact AssettoServer {version} (controlegetal klopt niet). Probeer het opnieuw of installeer handmatig.
+dl.err_zip = De zip is beschadigd: {err}
+dl.err_write = Kan {path} niet schrijven: {err}
+dl.err_crash = Het downloaden is onverwacht gestopt.

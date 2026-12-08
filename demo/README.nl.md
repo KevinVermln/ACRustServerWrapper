@@ -32,7 +32,7 @@ een PNG, handig om het script te controleren).
 
 ## Hoe het werkt
 
-- `assetto_gui_wrapper\src\app\demo.rs`: de demomodus. Staat alleen aan met `WRAPPER_DEMO=1`.
+- `wrapper\src\app\demo.rs`: de demomodus. Staat alleen aan met `WRAPPER_DEMO=1`.
   Het script (`fn script()`) is een lijst stappen: bijschrift, muis naar een element, klikken,
   typen, scrollen, slepen. Schermen melden met `demo::mark` waar hun knoppen staan; buiten de
   demomodus doet dat niets.

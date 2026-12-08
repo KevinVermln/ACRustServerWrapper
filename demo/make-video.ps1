@@ -17,7 +17,7 @@ $project = Split-Path $PSScriptRoot -Parent
 if (-not (Test-Path $Ffmpeg)) { throw "ffmpeg niet gevonden: $Ffmpeg" }
 
 if (-not $NoBuild) {
-    Push-Location (Join-Path $project 'assetto_gui_wrapper')
+    Push-Location (Join-Path $project 'wrapper')
     # cargo schrijft voortgang naar stderr; in Windows PowerShell telt dat anders als fout.
     $ErrorActionPreference = 'Continue'
     try {
@@ -33,11 +33,11 @@ $env:WRAPPER_DEMO = '1'
 $env:WRAPPER_DEMO_FFMPEG = $Ffmpeg
 $env:WRAPPER_DEMO_OUT = $Out
 $env:WRAPPER_DEMO_FPS = "$Fps"
-$env:RUST_LOG = 'assetto_gui_wrapper=info'
+$env:RUST_LOG = 'ACServerWrapper=info'
 if ($Shots) { $env:WRAPPER_DEMO_SHOTS = $Shots } else { Remove-Item Env:WRAPPER_DEMO_SHOTS -ErrorAction SilentlyContinue }
 try {
     $log = Join-Path $run 'demo.log'
-    $p = Start-Process (Join-Path $run 'assetto_gui_wrapper.exe') -WorkingDirectory $run -RedirectStandardError $log -PassThru
+    $p = Start-Process (Join-Path $run 'ACServerWrapper.exe') -WorkingDirectory $run -RedirectStandardError $log -PassThru
     Write-Host 'Demo loopt; laat het venster met rust tot het vanzelf sluit.'
     $p.WaitForExit()
 } finally {

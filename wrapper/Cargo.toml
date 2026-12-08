@@ -1,7 +1,12 @@
 [package]
-name = "assetto_gui_wrapper"
+name = "ac_server_wrapper"
 version = "0.5.0"
 edition = "2021"
+
+# Naam van de exe voor gebruikers: ACServerWrapper.exe
+[[bin]]
+name = "ACServerWrapper"
+path = "src/main.rs"
 
 [dependencies]
 egui = "0.27.0"

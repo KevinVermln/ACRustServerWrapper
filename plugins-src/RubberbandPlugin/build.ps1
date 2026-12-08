@@ -41,8 +41,8 @@ if (-not (Test-Path (Join-Path $refDir 'AssettoServer.dll'))) {
 }
 $pluginRefs = $needed | ForEach-Object { "-r:" + (Join-Path $refDir $_) }
 
-# 2. Version: shared with the wrapper (assetto_gui_wrapper\Cargo.toml), baked into the dll.
-$cargo = Join-Path $PSScriptRoot '..\..\assetto_gui_wrapper\Cargo.toml'
+# 2. Version: shared with the wrapper (wrapper\Cargo.toml), baked into the dll.
+$cargo = Join-Path $PSScriptRoot '..\..\wrapper\Cargo.toml'
 $version = (Select-String -Path $cargo -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
 $numeric = ($version -split '[-+]')[0]
 $versionFile = Join-Path $obj 'Version.g.cs'

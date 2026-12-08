@@ -34,7 +34,7 @@ second, useful to check the script).
 
 ## How it works
 
-- `assetto_gui_wrapper\src\app\demo.rs`: the demo mode. Only active with `WRAPPER_DEMO=1`.
+- `wrapper\src\app\demo.rs`: the demo mode. Only active with `WRAPPER_DEMO=1`.
   The script (`fn script()`) is a list of steps: caption, mouse to an element, click,
   type, scroll, drag. Screens report where their buttons are with `demo::mark`; outside
   demo mode that does nothing.

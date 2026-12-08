@@ -12,7 +12,7 @@ instead of driving like traffic.
 
 ## Features
 
-### Wrapper (`assetto_gui_wrapper/`)
+### Wrapper (`wrapper/`)
 - Server list with a wizard for new servers; one folder per server.
 - Track picker with a world globe and track checks; car picker with filters and multi-select.
 - Entry list as tiles, bulk actions, slot management.
@@ -38,11 +38,12 @@ The plugin uses reflection on AssettoServer 0.0.54 internals. Other AssettoServe
 
 | Path | Contents |
 |---|---|
-| `assetto_gui_wrapper/` | The wrapper (Rust, egui/eframe 0.27) |
+| `wrapper/` | The wrapper (Rust, egui/eframe 0.27) |
 | `plugins-src/RubberbandPlugin/` | Plugin source (C#), build script and a test client |
 | `testset.ps1`, `testset/cfg/` | Automated test run: real server, test clients, report |
 | `demo/` | Scripts that record a product video using the wrapper's demo mode |
-| `build-dist.ps1` | Builds a distributable folder and zip |
+| `build-dist.ps1` | Builds a distributable folder and zip (own work only) |
+| `release.ps1` | Tests, builds and publishes a GitHub release |
 | `CHANGELOG.md` | All changes, newest first (in Dutch) |
 
 Not in this repository: `AssettoServer.exe` and its files, third-party plugins, `FastLaneUtils.exe`,
@@ -55,7 +56,7 @@ Requirements: Windows, a Rust toolchain (MSVC), and Visual Studio Build Tools fo
 
 ```powershell
 # Wrapper
-cd assetto_gui_wrapper
+cd wrapper
 cargo build --release
 cargo test --release
 
@@ -82,8 +83,20 @@ utils/            FastLaneUtils.exe
 
 ## Versioning
 
-Wrapper and plugin share one version number, taken from `assetto_gui_wrapper/Cargo.toml`.
+Wrapper and plugin share one version number, taken from `wrapper/Cargo.toml`.
 Minor bumps for new features or noticeably different AI behaviour, patch bumps for fixes only.
+
+## Releases
+
+Download the latest `ACServerWrapper-<version>.zip` from [Releases](https://github.com/KevinVermln/ACRustServerWrapper/releases), extract it somewhere you can write to
+(not Program Files) and start `ACServerWrapper.exe`. The zip only contains this project: the wrapper, the
+RubberbandPlugin and the license. On first start the wrapper offers to download AssettoServer 0.0.54 from its
+official GitHub release (47 MB), checks the SHA256 and extracts it next to the exe. You can also point it to an
+existing folder or install it by hand.
+
+Making a release: set the date on the version heading in `CHANGELOG.md`, commit and push, then run `.elease.ps1`
+(`-DryRun` to build without publishing, `-Prerelease` for a beta). It runs the tests, builds the zip, and after
+confirmation creates tag `v<version>` and the GitHub release with the changelog section as release notes.
 
 ## License
 

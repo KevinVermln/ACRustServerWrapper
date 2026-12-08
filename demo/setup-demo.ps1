@@ -11,7 +11,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $project = Split-Path $PSScriptRoot -Parent
-$exe = Join-Path $project 'assetto_gui_wrapper\target\release\assetto_gui_wrapper.exe'
+$exe = Join-Path $project 'wrapper\target\release\ACServerWrapper.exe'
 if (-not (Test-Path $exe)) { throw "Geen release-build gevonden: $exe (eerst cargo build --release)" }
 if (-not (Test-Path (Join-Path $Source 'cfg\server_cfg.ini'))) { throw "Geen servermap: $Source" }
 
@@ -21,7 +21,7 @@ $servers = Join-Path $Root 'servers'
 # Elke keer vers beginnen: de demo past configs aan. Weggooien van hardlinks raakt de bron niet.
 if (Test-Path $servers) { Remove-Item -Recurse -Force $servers }
 New-Item -ItemType Directory -Force $run, $servers | Out-Null
-Copy-Item $exe (Join-Path $run 'assetto_gui_wrapper.exe') -Force
+Copy-Item $exe (Join-Path $run 'ACServerWrapper.exe') -Force
 
 $skipDirs = @('logs', 'cache', 'rubberband_learned')
 $copyExt = @('.ini', '.yml', '.yaml', '.txt', '.json', '.cfg')

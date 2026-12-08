@@ -46,7 +46,7 @@ Tested: a new character at every spawn (log counter `newPersonalities`), average
 
 ### Character per car and globally in the wrapper
 
-The character lives in the wrapper, not per server: `ai_character` in `wrapper_settings.json` (code: `assetto_gui_wrapper/src/ai/character.rs`). The Rubberband AI tab shows it in the **Drivers** card with the badge "applies to all servers". The rest of the tab stays per server.
+The character lives in the wrapper, not per server: `ai_character` in `wrapper_settings.json` (code: `wrapper/src/ai/character.rs`). The Rubberband AI tab shows it in the **Drivers** card with the badge "applies to all servers". The rest of the tab stays per server.
 
 - Global: `PersonalitySpread`, `AggressionMultiplier`, `DriverTypes`.
 - Per car type (from `ui_car.json`, same classification as the grip estimate): Race +0.15 aggression / −0.05 caution, Street −0.10 / +0.10, Drift +0.10 / −0.10, Vintage −0.05 / +0.15. Adjustable.
@@ -182,7 +182,7 @@ AssettoServer 0.0.54 loads all `fast_lane*.ai` from `<track>/ai/` (not when ther
 | Expert | 108% | +40% | -5% | 90% | ×1.12 / ×1.20 / ×1.20 |
 | Impossible | 118% | +60% | 0% | 100% | ×1.25 / ×1.40 / ×1.40 |
 
-Presets are in [Difficulty.cs](Difficulty.cs) and (for the UI) in `assetto_gui_wrapper/src/ai/rubberband.rs`. Keep them in sync.
+Presets are in [Difficulty.cs](Difficulty.cs) and (for the UI) in `wrapper/src/ai/rubberband.rs`. Keep them in sync.
 
 ## How it works
 

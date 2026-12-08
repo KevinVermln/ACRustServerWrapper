@@ -9,12 +9,13 @@
 !/LICENSE
 !/CHANGELOG.md
 !/build-dist.ps1
+!/release.ps1
 !/testset.ps1
 
 # Wrapper (Rust)
-!/assetto_gui_wrapper/
-/assetto_gui_wrapper/target/
-/assetto_gui_wrapper/wrapper_settings.json*
+!/wrapper/
+/wrapper/target/
+/wrapper/wrapper_settings.json*
 
 # RubberbandPlugin (C#) en testclient-bron
 !/plugins-src/

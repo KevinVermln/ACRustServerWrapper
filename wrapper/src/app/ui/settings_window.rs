@@ -52,6 +52,9 @@ impl WrapperApp {
                     ui.label(t!("settings.template_ok"));
                 } else {
                     ui.colored_label(Color32::from_rgb(230, 90, 90), t!("settings.template_missing"));
+                    if ui.button(t!("onb.open")).clicked() {
+                        self.onboarding = Some(Default::default());
+                    }
                 }
                 ui.end_row();
 
