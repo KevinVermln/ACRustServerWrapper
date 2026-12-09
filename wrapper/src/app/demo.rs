@@ -26,6 +26,20 @@ pub(crate) fn active() -> bool {
     *ACTIVE.get_or_init(|| std::env::var("WRAPPER_DEMO").map(|v| v.trim() == "1").unwrap_or(false))
 }
 
+/// Schermtaal van de demo: Nederlands, of Engels met `WRAPPER_DEMO_LANG=en`.
+pub(crate) fn lang() -> crate::i18n::Lang {
+    match std::env::var("WRAPPER_DEMO_LANG") {
+        Ok(v) if v.trim().eq_ignore_ascii_case("en") => crate::i18n::Lang::En,
+        _ => crate::i18n::Lang::Nl,
+    }
+}
+
+/// `WRAPPER_DEMO_CLEAN=1`: niets over de app heen tekenen (voor screenshots).
+fn clean() -> bool {
+    static C: OnceLock<bool> = OnceLock::new();
+    *C.get_or_init(|| std::env::var("WRAPPER_DEMO_CLEAN").map(|v| v.trim() == "1").unwrap_or(false))
+}
+
 /// Onthoudt waar een element staat, zodat het script erheen kan bewegen. Doet niets buiten de demomodus.
 pub(crate) fn mark(ctx: &egui::Context, key: &str, rect: Rect) {
     if !active() {
@@ -48,6 +62,13 @@ pub(crate) fn mark_resp(key: &str, r: &egui::Response) {
 
 /// Plek van een element uit dit of het vorige frame: eerst exacte sleutel, anders de eerste die ermee begint.
 fn find(ctx: &egui::Context, prefix: &str) -> Option<Rect> {
+    // Het script noemt Nederlandse labels; in een andere taal die delen vertalen.
+    let translated: String = prefix
+        .split(':')
+        .map(|part| crate::i18n::from_nl(part).unwrap_or(part))
+        .collect::<Vec<_>>()
+        .join(":");
+    let prefix = translated.as_str();
     let now = ctx.frame_nr();
     let m = MARKS.lock().unwrap_or_else(|e| e.into_inner());
     let fresh = |e: &&(String, Rect, u64)| e.2 + 2 >= now;
@@ -734,6 +755,10 @@ impl Demo {
 
     /// Muis, klik-rimpel, bijschrift en titelkaart over de app heen.
     fn paint(&self, ctx: &egui::Context) {
+        // Schone screenshots: geen bijschrift, titelkaart, rimpel of muis.
+        if clean() {
+            return;
+        }
         let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Debug, egui::Id::new("demo_overlay")));
         let screen = ctx.screen_rect();
         let p = theme::palette();

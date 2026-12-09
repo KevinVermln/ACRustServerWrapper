@@ -256,7 +256,7 @@ impl WrapperApp {
         let (settings, settings_warning) = AppSettings::load(&settings_path);
         theme::apply(&cc.egui_ctx, settings.dark_mode);
         // Het demoscript zoekt knoppen, tabs en kaarten op hun Nederlandse tekst.
-        crate::i18n::set(if demo::active() { crate::i18n::Lang::Nl } else { settings.language });
+        crate::i18n::set(if demo::active() { demo::lang() } else { settings.language });
         let servers: Vec<ServerSlot> = settings.servers.iter().map(ServerSlot::open).collect();
         let selected = if servers.is_empty() { None } else { Some(0) };
         let mut app = Self {

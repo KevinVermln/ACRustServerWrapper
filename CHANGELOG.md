@@ -11,6 +11,11 @@ Version numbers: **major.minor.patch**
 Wrapper and RubberbandPlugin share one version number (from Cargo.toml). The wrapper shows it at the bottom of the sidebar, the plugin in the server log.
 Dutch version: CHANGELOG.nl.md. New entries go into both files.
 
+## 0.6.1 (unreleased)
+
+### Improved
+- Demo mode: `WRAPPER_DEMO_LANG=en` runs the demo in English (the script's Dutch labels are translated on the fly) and `WRAPPER_DEMO_CLEAN=1` leaves out captions, title cards and the mouse, for clean screenshots.
+
 ## 0.6.0 (2026-12-09)
 
 ### Added

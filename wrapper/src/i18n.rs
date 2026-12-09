@@ -91,6 +91,13 @@ pub fn tr(key: &'static str) -> &'static str {
     first.get(key).or_else(|| en.get(key)).map(String::as_str).unwrap_or(key)
 }
 
+/// Dezelfde tekst in de huidige taal, als `nl_text` precies een Nederlandse tekst is. Voor het demoscript.
+pub fn from_nl(nl_text: &str) -> Option<&'static str> {
+    let [nl, _] = tables();
+    let key = nl.iter().find(|(_, v)| v.as_str() == nl_text).map(|(k, _)| *k)?;
+    Some(tr(key))
+}
+
 /// Vult `{naam}` in een tekst in.
 pub fn fill(text: &str, args: &[(&str, &dyn Display)]) -> String {
     let mut out = text.to_string();
