@@ -140,6 +140,8 @@ fn main_section(
     let slots = f.entries.len() as u32;
     let models = f.car_models();
     egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+        c |= ai_switch_card(ui, f);
+        ui.add_space(8.0);
         let pits = ac
             .card(track_folder_name(&f.settings.track), &f.settings.config_track)
             .and_then(|c| c.pitboxes);
@@ -306,4 +308,62 @@ fn main_section(
 
 fn cm_forms_label(ui: &mut egui::Ui, text: &str, help: &str) {
     crate::server::cm_forms::label(ui, text, help);
+}
+
+/// Kaart bovenaan Main: alleen spelers of spelers met AI, met het aantal AI-auto's en de stand van de AI.
+fn ai_switch_card(ui: &mut egui::Ui, f: &mut ServerFiles) -> bool {
+    use crate::server::ai_switch;
+    use crate::server::plugins::{self, RUBBERBAND};
+    let mut c = false;
+    let p = theme::palette();
+    theme::card(ui, t!("srv.ai_switch.title"), |ui| {
+        let mut on = f.ai.enable_ai;
+        if theme::tabs(ui, &mut on, &[(false, t!("srv.ai_switch.players").to_string()), (true, t!("srv.ai_switch.with_ai").to_string())]) {
+            if on {
+                ai_switch::turn_on(f);
+            } else {
+                ai_switch::turn_off(f);
+            }
+            c = true;
+        }
+        ui.add_space(4.0);
+        if !f.ai.enable_ai {
+            ui.label(theme::muted(t!("srv.ai_switch.players_explain")));
+            return;
+        }
+        let total = f.entries.len();
+        if total == 0 {
+            ui.colored_label(WARN, t!("srv.ai_switch.no_slots"));
+            return;
+        }
+        ui.horizontal_wrapped(|ui| {
+            ui.label(t!("srv.ai_switch.count"));
+            let mut n = ai_switch::ai_count(f);
+            if ui.add(egui::DragValue::new(&mut n).clamp_range(0..=total)).changed() {
+                ai_switch::set_ai_count(f, n);
+                c = true;
+            }
+            let ai = ai_switch::ai_count(f);
+            ui.label(theme::muted(t!("srv.ai_switch.count_of", n = total, players = total - ai)));
+        });
+        ui.horizontal_wrapped(|ui| {
+            if plugins::is_enabled(f, RUBBERBAND) {
+                theme::badge(ui, t!("srv.ai_switch.mode_race"), p.success);
+            } else {
+                theme::badge(ui, t!("srv.ai_switch.mode_traffic"), p.muted_fg);
+            }
+            if !f.settings.track.is_empty() {
+                if f.has_ai_spline() && !f.ai_spline_stale() {
+                    theme::badge(ui, t!("srv.ai_switch.spline_ok"), p.success);
+                } else {
+                    theme::badge(ui, t!("srv.ai_switch.spline_missing"), p.warning);
+                }
+            }
+            if ai_switch::ai_count(f) == 0 {
+                theme::badge(ui, t!("srv.ai_switch.zero"), p.warning);
+            }
+        });
+        ui.label(theme::muted(t!("srv.ai_switch.hint")).size(12.0));
+    });
+    c
 }

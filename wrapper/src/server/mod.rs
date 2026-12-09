@@ -1,6 +1,7 @@
 //! Eén AssettoServer-installatie: configbestanden, formulieren, plugins, provisioning en het proces.
 
 pub mod advanced;
+pub mod ai_switch;
 pub mod assetto_download;
 pub mod cm_forms;
 mod config;

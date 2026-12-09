@@ -284,7 +284,12 @@ fn entry_tiles(ui: &mut egui::Ui, f: &mut ServerFiles, cx: EntryCtx<'_>, row_act
         ui.label(theme::muted(t!("entry.no_slots")));
         return false;
     }
-    let (card_w, card_h) = (244.0, 300.0);
+    // De hoogte groeit mee met de inhoud (lettertype, schermschaal): elke tegel meet na het tekenen
+    // hoeveel ruimte hij nodig had, en de grootste waarde geldt vanaf het volgende frame voor alle tegels.
+    let h_id = egui::Id::new("entry_tile_height");
+    let card_w = 244.0;
+    let card_h: f32 = ui.ctx().data(|d| d.get_temp(h_id)).unwrap_or(316.0);
+    let mut needed_h = card_h;
     let gap = ui.spacing().item_spacing.x;
     let cols = ((ui.available_width() + gap) / (card_w + gap)).floor().max(1.0) as usize;
     let n = f.entries.len();
@@ -312,6 +317,8 @@ fn entry_tiles(ui: &mut egui::Ui, f: &mut ServerFiles, cx: EntryCtx<'_>, row_act
                     let stroke = if selected { egui::Stroke::new(2.0_f32, p.primary) } else { egui::Stroke::new(1.0_f32, accent) };
                     ui.painter().rect(rect, theme::RADIUS, p.card, stroke);
                     let mut child = ui.child_ui(rect.shrink(10.0), egui::Layout::top_down(egui::Align::Min));
+                    // Niets buiten de tegel tekenen, ook niet als een onderdeel toch te breed is.
+                    child.set_clip_rect(rect.intersect(ui.clip_rect()));
                     child.spacing_mut().item_spacing.y = 6.0;
                     let img_w = card_w - 20.0;
 
@@ -380,9 +387,14 @@ fn entry_tiles(ui: &mut egui::Ui, f: &mut ServerFiles, cx: EntryCtx<'_>, row_act
                         });
                     });
                     row_buttons(&mut child, idx, n, row_action);
+                    needed_h = needed_h.max(child.min_rect().bottom() - rect.top() + 10.0);
                 }
             });
         }
     });
+    if needed_h > card_h + 0.5 {
+        ui.ctx().data_mut(|d| d.insert_temp(h_id, needed_h.ceil()));
+        ui.ctx().request_repaint();
+    }
     c
 }

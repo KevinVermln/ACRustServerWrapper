@@ -118,15 +118,41 @@ pub(crate) fn car_button(ui: &mut egui::Ui, ac: &AcContent, model: &str, width: 
         ac.car_card(model).map(|c| c.name.clone()).unwrap_or_else(|| model.to_string())
     };
     let p = theme::palette();
-    let text = RichText::new(format!("🚗  {name}")).color(if model.is_empty() { p.muted_fg } else { p.foreground });
-    ui.add_sized([width, 28.0], egui::Button::new(text).wrap(false))
-        .on_hover_text(if model.is_empty() { t!("wid.choose_car_hover").to_string() } else { t!("wid.change_car_hover", model = model) })
+    // Lange namen (mods als "- AiO.v2 - GravyGarage BMW E36 Touring") inkorten, anders wordt de knop
+    // breder dan de tegel en schuift de rest van de tegel mee. De volledige naam staat in de hover.
+    let padding = ui.spacing().button_padding.x * 2.0 + 4.0;
+    let shown = fit_text(ui, &format!("🚗  {name}"), egui::TextStyle::Button, width - padding);
+    let text = RichText::new(shown).color(if model.is_empty() { p.muted_fg } else { p.foreground });
+    let hover = if model.is_empty() { t!("wid.choose_car_hover").to_string() } else { format!("{name}\n{}", t!("wid.change_car_hover", model = model)) };
+    ui.add_sized([width, 28.0], egui::Button::new(text).wrap(false)).on_hover_text(hover)
+}
+
+/// Kort `text` in met "…" tot hij in `max_w` pixels past (in het lettertype van `style`).
+pub(crate) fn fit_text(ui: &egui::Ui, text: &str, style: egui::TextStyle, max_w: f32) -> String {
+    let font = style.resolve(ui.style());
+    let width = |s: &str| ui.fonts(|f| f.layout_no_wrap(s.to_string(), font.clone(), egui::Color32::WHITE).size().x);
+    if width(text) <= max_w {
+        return text.to_string();
+    }
+    let chars: Vec<char> = text.chars().collect();
+    // Binair zoeken naar het langste begin dat met "…" erachter past.
+    let (mut lo, mut hi) = (0usize, chars.len());
+    while lo < hi {
+        let mid = (lo + hi).div_ceil(2);
+        let candidate: String = chars[..mid].iter().collect::<String>().trim_end().to_string() + "…";
+        if width(&candidate) <= max_w {
+            lo = mid;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    chars[..lo].iter().collect::<String>().trim_end().to_string() + "…"
 }
 
 pub(crate) fn skin_combo(ui: &mut egui::Ui, id: impl std::hash::Hash, skin: &mut String, skins: &[String], width: f32) -> bool {
     let mut changed = false;
     egui::ComboBox::from_id_source(id)
-        .selected_text(if skin.is_empty() { t!("wid.no_skin").to_string() } else { skin.clone() })
+        .selected_text(if skin.is_empty() { t!("wid.no_skin").to_string() } else { fit_text(ui, skin, egui::TextStyle::Button, width - 34.0) })
         .width(width)
         .show_ui(ui, |ui| {
             for s in skins {
@@ -137,4 +163,27 @@ pub(crate) fn skin_combo(ui: &mut egui::Ui, id: impl std::hash::Hash, skin: &mut
             }
         });
     changed
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fit_text;
+    use eframe::egui;
+
+    #[test]
+    fn fit_text_keeps_short_and_shortens_long_names() {
+        let ctx = egui::Context::default();
+        let _ = ctx.run(Default::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                assert_eq!(fit_text(ui, "BMW M3", egui::TextStyle::Button, 200.0), "BMW M3");
+                let long = "🚗  - AiO.v2 - GravyGarage BMW E36 Touring";
+                let short = fit_text(ui, long, egui::TextStyle::Button, 150.0);
+                assert!(short.ends_with('…'), "{short}");
+                assert!(short.len() < long.len());
+                let font = egui::TextStyle::Button.resolve(ui.style());
+                let w = ui.fonts(|f| f.layout_no_wrap(short.clone(), font, egui::Color32::WHITE).size().x);
+                assert!(w <= 150.0, "{short} is {w} px");
+            });
+        });
+    }
 }

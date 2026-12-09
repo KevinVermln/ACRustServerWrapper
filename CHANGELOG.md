@@ -11,6 +11,16 @@ Version numbers: **major.minor.patch**
 Wrapper and RubberbandPlugin share one version number (from Cargo.toml). The wrapper shows it at the bottom of the sidebar, the plugin in the server log.
 Dutch version: CHANGELOG.nl.md. New entries go into both files.
 
+## 0.6.0 (unreleased)
+
+### Added
+- One switch for AI: Server > Main now starts with "Who drives?", with "Players only" and "Players and AI". Players only turns AI off, makes every AI slot a player slot and turns off the RubberbandPlugin. The wrapper remembers which slots were AI (cfg/wrapper_ai_off.json), so switching back restores them. With AI on, the card shows the number of AI cars (adjustable), whether AI drives as traffic or races, and whether the track has an AI spline.
+- The server header shows "AI on" or "Players only".
+
+### Fixed
+- Entry list tiles: a long car name (such as "- AiO.v2 - GravyGarage BMW E36 Touring") made the car button wider than the tile, pushing the skin, AI choice and buttons outside it. Long car and skin names are now shortened with "…"; the full name shows on hover.
+- Entry list tiles: the bottom row of buttons fell partly below the tile edge. The tile height now follows its content, also with another font size or display scale.
+
 ## 0.5.1 (2026-12-09)
 
 ### Improved

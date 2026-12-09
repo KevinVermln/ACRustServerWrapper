@@ -11,6 +11,16 @@ Versienummers: **groot.middel.klein**
 Wrapper en RubberbandPlugin delen één versienummer (uit Cargo.toml). De wrapper toont het onderaan de zijbalk, de plugin in het serverlog.
 Engelse versie: CHANGELOG.md. Nieuwe punten komen in beide bestanden.
 
+## 0.6.0 (nog niet uitgebracht)
+
+### Nieuw
+- Eén schakelaar voor AI: Server > Main begint nu met "Wie rijdt er?", met "Alleen spelers" en "Spelers en AI". Alleen spelers zet AI uit, maakt van elke AI-slot een spelersslot en zet de RubberbandPlugin uit. De wrapper onthoudt welke slots AI waren (cfg/wrapper_ai_off.json), dus terugschakelen zet ze terug. Met AI aan toont de kaart het aantal AI-auto's (instelbaar), of AI als verkeer rijdt of racet, en of de baan een AI-spline heeft.
+- De kop van de server toont "AI aan" of "Alleen spelers".
+
+### Opgelost
+- Tegels in de entry list: een lange autonaam (zoals "- AiO.v2 - GravyGarage BMW E36 Touring") maakte de autoknop breder dan de tegel, waardoor skin, AI-keuze en knoppen buiten de tegel schoven. Lange auto- en skinnamen worden nu ingekort met "…"; de volledige naam staat in de hover.
+- Tegels in de entry list: de onderste rij knoppen viel half onder de rand van de tegel. De hoogte van de tegel groeit nu mee met de inhoud, ook bij een ander lettertype of een andere schermschaal.
+
 ## 0.5.1 (2026-12-09)
 
 ### Verbeterd

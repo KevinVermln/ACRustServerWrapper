@@ -203,6 +203,13 @@ fn server_header(
         } else {
             theme::badge(ui, t!("central.stopped"), p.muted_fg);
         }
+        if let Some(f) = &slot.files {
+            if f.ai.enable_ai {
+                theme::badge(ui, t!("central.ai_on"), p.success);
+            } else {
+                theme::badge(ui, t!("central.ai_off"), p.muted_fg);
+            }
+        }
         if slot.dirty {
             theme::badge(ui, t!("central.unsaved"), p.warning);
         }

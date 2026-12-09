@@ -154,6 +154,8 @@ pub struct ServerFiles {
     pub fixes: Vec<String>,
     /// Inhoud van het welkomstbericht (bestand uit `WELCOME_MESSAGE`).
     pub welcome: String,
+    /// Welke slots AI waren toen AI uitging (`cfg/wrapper_ai_off.json`).
+    pub ai_off: Option<crate::server::ai_switch::AiOffMemory>,
 }
 
 /// Standaardplek van het welkomstbericht, relatief aan de servermap (werkmap van de server).
@@ -230,6 +232,7 @@ impl ServerFiles {
 
         Ok(Self {
             welcome,
+            ai_off: crate::server::ai_switch::load_memory(&cfg),
             folder: folder.to_path_buf(),
             server_ini,
             settings,
@@ -262,6 +265,7 @@ impl ServerFiles {
             ai,
             fixes: Vec::new(),
             welcome: String::new(),
+            ai_off: None,
         }
     }
 
@@ -302,6 +306,10 @@ impl ServerFiles {
             &cfg.join("extra_cfg.yml"),
             &crate::server::plugins::join_extra_cfg(&self.extra_text, &self.plugin_docs),
         )?;
+        if self.ai.enable_ai {
+            self.ai_off = None;
+        }
+        crate::server::ai_switch::save_memory(&cfg, self.ai_off.as_ref())?;
         self.fixes.clear();
         Ok(())
     }
