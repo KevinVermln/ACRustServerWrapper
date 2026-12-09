@@ -11,7 +11,7 @@ Version numbers: **major.minor.patch**
 Wrapper and RubberbandPlugin share one version number (from Cargo.toml). The wrapper shows it at the bottom of the sidebar, the plugin in the server log.
 Dutch version: CHANGELOG.nl.md. New entries go into both files.
 
-## 0.6.0 (unreleased)
+## 0.6.0 (2026-12-09)
 
 ### Added
 - One switch for AI: Server > Main now starts with "Who drives?", with "Players only" and "Players and AI". Players only turns AI off, makes every AI slot a player slot and turns off the RubberbandPlugin. The wrapper remembers which slots were AI (cfg/wrapper_ai_off.json), so switching back restores them. With AI on, the card shows the number of AI cars (adjustable), whether AI drives as traffic or races, and whether the track has an AI spline.
