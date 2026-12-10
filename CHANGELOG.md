@@ -4,16 +4,22 @@ All changes to the AC Server Wrapper and the RubberbandPlugin. Newest first.
 Everything up to and including 0.4.0 was written afterwards from the development sessions. Those builds were all called 0.1.0 at the time.
 
 Version numbers: **major.minor.patch**
-- **minor** goes up for new features or noticeably different AI behaviour;
-- **patch** goes up for fixes only;
+- **patch** goes up with every release, also for new features;
+- **minor** goes up only for a big step, such as a new part of the app or a large AI rework;
 - **major** goes to 1 once the wrapper is stable enough to share widely.
 
 Wrapper and RubberbandPlugin share one version number (from Cargo.toml). The wrapper shows it at the bottom of the sidebar, the plugin in the server log.
 Dutch version: CHANGELOG.nl.md. New entries go into both files.
 
-## 0.6.1 (unreleased)
+## 0.6.1 (2026-12-10)
+
+### Added
+- Updater: at startup the wrapper checks GitHub for a newer release. A bar at the top offers "Update now", "What's new", "Skip this version" and "Later". Updating downloads the release zip, checks its SHA256 checksum from GitHub, replaces the exe and the bundled files (RubberbandPlugin, changelog, licence) in the current folder and then offers a restart. Settings, servers and thumbnails stay. Updating waits until no server is running and nothing is unsaved. Settings has "Check for a new version at startup" and "Check now". Works from this version on; 0.6.0 and older have to be updated by hand once.
+- Port check in Server > Main, card Network: "Check ports" tests from the internet (via ifconfig.co) whether players can reach the TCP port, the HTTP port and the download port of content sharing (8090). A port that nothing listens on yet is held open during the check, so it also works while the server is stopped. Per port you see open or closed, whether it is in use on this PC, your public IP, and what to do for closed ports (router forwarding, Windows Firewall). UDP cannot be tested from outside; the card reminds you to forward it too.
+- Port check: when a port is closed, "Find an open port" tests up to 16 other ports from the internet (first the neighbours of ports that are already open, then common ones) and offers the ones that are reachable and free. "Use port …" takes it over for the server or for content sharing.
 
 ### Improved
+- Content sharing no longer stutters once zips exist. The tab checked every frame, for every shared item, all files of the car or track folder (over 1000 for the Nordschleife) to see if the zip was still up to date. That result is now kept until the zip changes or a minute passes, and folder info is read at most every 2 seconds.
 - Demo mode: `WRAPPER_DEMO_LANG=en` runs the demo in English (the script's Dutch labels are translated on the fly) and `WRAPPER_DEMO_CLEAN=1` leaves out captions, title cards and the mouse, for clean screenshots.
 
 ## 0.6.0 (2026-12-09)

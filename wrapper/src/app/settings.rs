@@ -25,6 +25,10 @@ pub struct AppSettings {
     pub ai_character: crate::ai::character::AiCharacter,
     /// Taal van de schermteksten; bij een nieuw bestand de taal van Windows.
     pub language: crate::i18n::Lang,
+    /// Bij het starten op GitHub kijken of er een nieuwere wrapper is.
+    pub check_updates: bool,
+    /// Versie waarvoor de gebruiker "Deze versie overslaan" koos.
+    pub skipped_version: String,
 }
 
 /// Eén server in de lijst. Ontbrekende velden worden leeg, zodat één kapotte regel niet het hele bestand onbruikbaar maakt.
@@ -55,6 +59,8 @@ impl Default for AppSettings {
             share: Default::default(),
             ai_character: Default::default(),
             language: Default::default(),
+            check_updates: true,
+            skipped_version: String::new(),
         }
     }
 }
@@ -148,6 +154,8 @@ mod tests {
             share: Default::default(),
             ai_character: Default::default(),
             language: Default::default(),
+            check_updates: false,
+            skipped_version: "0.6.5".into(),
         };
         s.ai_character.set_model("bmw_m3_e30_dtm", Some(crate::ai::character::Character::new(0.3, -0.1, 2.0)));
         s.share.provider = crate::content::content_share::Provider::Dropbox;
@@ -159,7 +167,7 @@ mod tests {
             "ac_folder", "template_folder", "servers_root", "copy_track_kn5", "link_content", "servers", "dark_mode",
             "share", "provider", "catbox_userhash", "dropbox_app_key", "dropbox_refresh_token", "port", "public_host",
             "ai_character", "personality_spread", "aggression_multiplier", "driver_types", "categories", "models",
-            "Race", "Street", "Drift", "Vintage", "bmw_m3_e30_dtm",
+            "Race", "Street", "Drift", "Vintage", "bmw_m3_e30_dtm", "check_updates", "skipped_version",
         ] {
             assert!(text.contains(&format!("\"{key}\"")), "{key} ontbreekt in {text}");
         }
@@ -178,6 +186,7 @@ mod tests {
         assert!(!s.copy_track_kn5);
         assert!(!s.link_content);
         assert!(s.dark_mode);
+        assert!(s.check_updates, "oude bestanden checken standaard op updates");
         assert_eq!(s.servers.len(), 1);
         assert_eq!(s.servers[0].folder, "D:\\srv\\A");
         assert_eq!(s.share.provider, crate::content::content_share::Provider::None);

@@ -4,16 +4,22 @@ Alle wijzigingen aan de AC Server Wrapper en de RubberbandPlugin. Nieuwste boven
 Alles tot en met 0.4.0 is achteraf opgesteld uit de ontwikkelsessies. Die builds heetten toen allemaal 0.1.0.
 
 Versienummers: **groot.middel.klein**
-- **middel** omhoog bij nieuwe functies of merkbaar ander AI-gedrag;
-- **klein** omhoog bij alleen fixes;
+- **klein** omhoog bij elke release, ook bij nieuwe functies;
+- **middel** alleen omhoog bij een grote stap, zoals een nieuw onderdeel van de app of een grote AI-ombouw;
 - **groot** gaat naar 1 zodra de wrapper stabiel genoeg is om breed te delen.
 
 Wrapper en RubberbandPlugin delen één versienummer (uit Cargo.toml). De wrapper toont het onderaan de zijbalk, de plugin in het serverlog.
 Engelse versie: CHANGELOG.md. Nieuwe punten komen in beide bestanden.
 
-## 0.6.1 (nog niet uitgebracht)
+## 0.6.1 (2026-12-10)
+
+### Nieuw
+- Updater: bij het starten kijkt de wrapper op GitHub of er een nieuwere release is. Een balk bovenin biedt "Nu bijwerken", "Wat is er nieuw", "Deze versie overslaan" en "Later". Bijwerken downloadt de releasezip, controleert zijn SHA256-controlegetal van GitHub, vervangt de exe en de meegeleverde bestanden (RubberbandPlugin, changelog, licentie) in de huidige map en biedt daarna een herstart aan. Instellingen, servers en thumbnails blijven staan. Bijwerken wacht tot er geen server draait en niets onopgeslagen is. In Instellingen staan "Bij het starten op een nieuwe versie checken" en "Nu checken". Werkt vanaf deze versie; 0.6.0 en ouder moet je één keer met de hand bijwerken.
+- Poortcheck in Server > Main, kaart Netwerk: "Poorten checken" test vanaf internet (via ifconfig.co) of spelers de TCP-poort, de HTTP-poort en de downloadpoort van content delen (8090) kunnen bereiken. Een poort waar nog niets op luistert, houdt de check zolang zelf open, zodat het ook werkt als de server uit staat. Per poort zie je open of dicht, of hij op deze pc in gebruik is, je publieke IP, en wat je moet doen bij dichte poorten (doorsturen in de router, Windows Firewall). UDP is van buitenaf niet te testen; de kaart herinnert je eraan die ook door te sturen.
+- Poortcheck: bij een dichte poort test "Zoek een open poort" tot 16 andere poorten vanaf internet (eerst de buren van poorten die al open staan, daarna gangbare) en biedt de bereikbare, vrije poorten aan. "Gebruik poort …" neemt hem over voor de server of voor content delen.
 
 ### Verbeterd
+- Content delen hapert niet meer zodra er zips zijn. De tab controleerde elk frame, per gedeeld item, alle bestanden van de auto- of baanmap (ruim 1000 voor de Nordschleife) om te zien of de zip nog actueel was. Die uitkomst blijft nu bewaard tot de zip verandert of er een minuut voorbij is, en mapgegevens worden hooguit elke 2 seconden gelezen.
 - Demomodus: `WRAPPER_DEMO_LANG=en` draait de demo in het Engels (de Nederlandse labels in het script worden onderweg vertaald) en `WRAPPER_DEMO_CLEAN=1` laat bijschriften, titelkaarten en de muis weg, voor schone screenshots.
 
 ## 0.6.0 (2026-12-09)

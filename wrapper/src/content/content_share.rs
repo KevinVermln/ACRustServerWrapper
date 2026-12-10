@@ -74,6 +74,8 @@ pub struct ShareState {
     pub direct_base: Option<String>,
     /// Tweede klik nodig voor "Alle zips verwijderen".
     pub confirm_delete_all: bool,
+    /// Schijfgegevens per rij, zodat de tab niet elk frame alle bronbestanden afloopt.
+    pub disk: DiskCache,
 }
 
 /// Korte, veilige naam van de servermap voor in een URL.
@@ -139,6 +141,7 @@ impl ShareState {
             msg: None,
             direct_base,
             confirm_delete_all: false,
+            disk: DiskCache::default(),
         }
     }
 
@@ -216,6 +219,9 @@ impl ShareState {
                 finished.push((i, job.key.clone(), job.label.clone(), r));
             }
         }
+        if !finished.is_empty() {
+            self.disk.clear();
+        }
         for (i, key, label, r) in finished.into_iter().rev() {
             self.jobs.remove(i);
             match r {
@@ -257,7 +263,7 @@ fn mode_of(e: &Entry) -> Mode {
     }
 }
 
-fn content_json_path(folder: &Path) -> PathBuf {
+pub(crate) fn content_json_path(folder: &Path) -> PathBuf {
     folder.join(CONTENT_DIR).join("content.json")
 }
 
@@ -470,13 +476,98 @@ fn walk(dir: &Path, out: &mut Vec<(PathBuf, u64)>) {
     }
 }
 
+/// Nieuwste wijzigtijd in `dir` (recursief). Gebruikt de gegevens uit de maplijst zelf,
+/// zonder elk bestand apart te openen.
 fn newest_mtime(dir: &Path) -> Option<std::time::SystemTime> {
-    let mut files = Vec::new();
-    walk(dir, &mut files);
-    files
-        .iter()
-        .filter_map(|(p, _)| std::fs::metadata(p).and_then(|m| m.modified()).ok())
-        .max()
+    fn rec(dir: &Path, best: &mut Option<std::time::SystemTime>) {
+        let Ok(rd) = std::fs::read_dir(dir) else { return };
+        for e in rd.flatten() {
+            let Ok(ft) = e.file_type() else { continue };
+            if ft.is_dir() {
+                rec(&e.path(), best);
+            } else if let Ok(t) = e.metadata().and_then(|m| m.modified()) {
+                if best.map(|b| t > b).unwrap_or(true) {
+                    *best = Some(t);
+                }
+            }
+        }
+    }
+    let mut best = None;
+    rec(dir, &mut best);
+    best
+}
+
+/// Hoe lang schijfgegevens van een rij gelden (zipgrootte, versie).
+const DISK_REFRESH: std::time::Duration = std::time::Duration::from_secs(2);
+/// Hoe lang de uitkomst "zip actueel" geldt zolang de zip zelf niet verandert.
+const FRESH_REFRESH: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// Wat de tab per rij van schijf nodig heeft.
+#[derive(Clone, Debug)]
+pub struct DiskInfo {
+    at: std::time::Instant,
+    pub version: Option<String>,
+    pub available: bool,
+    /// Grootte en wijzigtijd van de zip, als die bestaat.
+    pub zip: Option<(u64, std::time::SystemTime)>,
+    /// (wijzigtijd zip bij controle, moment van controle, actueel).
+    fresh: Option<(std::time::SystemTime, std::time::Instant, bool)>,
+}
+
+impl DiskInfo {
+    pub fn zip_len(&self) -> Option<u64> {
+        self.zip.map(|z| z.0)
+    }
+    pub fn fresh(&self) -> bool {
+        self.fresh.map(|f| f.2).unwrap_or(false)
+    }
+}
+
+/// Cache van schijfgegevens voor de tab Content delen.
+#[derive(Default, Debug)]
+pub struct DiskCache {
+    rows: std::collections::HashMap<String, DiskInfo>,
+    zips: Option<(std::time::Instant, Vec<(PathBuf, u64)>)>,
+}
+
+impl DiskCache {
+    /// Alles opnieuw laten lezen (na inpakken, verwijderen of een nieuwe taak).
+    pub fn clear(&mut self) {
+        self.rows.clear();
+        self.zips = None;
+    }
+
+    fn row(&mut self, key: &str, version_file: &Path, zip: &Path, source: &Path) -> DiskInfo {
+        let now = std::time::Instant::now();
+        let old = self.rows.get(key);
+        if let Some(d) = old {
+            if now.duration_since(d.at) < DISK_REFRESH {
+                return d.clone();
+            }
+        }
+        let zip_meta = std::fs::metadata(zip).ok().and_then(|m| Some((m.len(), m.modified().ok()?)));
+        let available = source.is_dir();
+        let fresh = match (zip_meta, old.and_then(|d| d.fresh)) {
+            (Some((_, zm)), Some(f)) if f.0 == zm && now.duration_since(f.1) < FRESH_REFRESH => Some(f),
+            (Some((_, zm)), _) => Some((zm, now, newest_mtime(source).map(|s| s <= zm).unwrap_or(false))),
+            (None, _) => None,
+        };
+        let info = DiskInfo { at: now, version: read_version(version_file), available, zip: zip_meta, fresh };
+        self.rows.insert(key.to_string(), info.clone());
+        info
+    }
+
+    fn zips(&mut self, folder: &Path) -> Vec<(PathBuf, u64)> {
+        let now = std::time::Instant::now();
+        match &self.zips {
+            Some((at, z)) if now.duration_since(*at) < DISK_REFRESH => z.clone(),
+            _ => {
+                let z = local_zips(folder);
+                self.zips = Some((now, z.clone()));
+                z
+            }
+        }
+    }
 }
 
 fn zip_is_fresh(zip: &Path, source: &Path) -> bool {
@@ -772,6 +863,7 @@ struct RowInfo {
     source_dir: PathBuf,
     root_name: String,
     version: Option<String>,
+    disk: DiskInfo,
 }
 
 /// Geeft `true` terug als de serverconfig (extra_cfg) is aangepast.
@@ -844,7 +936,8 @@ pub fn tab(
             .map(|c| c.title.clone())
             .unwrap_or_else(|| track_name.clone()),
         id: track_name.clone(),
-        version: read_version(&track_ui_json(&track_dir, &f.settings.config_track)),
+        version: None,
+        disk: st.disk.row(TRACK_KEY, &track_ui_json(&track_dir, &f.settings.config_track), &f.folder.join(zip_rel(TRACK_KEY, &track)), &track_dir),
         source_dir: track_dir,
         root_name: track_name.clone(),
     }];
@@ -854,10 +947,14 @@ pub fn tab(
             key: car_key(&model),
             title: ac.car_card(&model).map(|c| c.name.clone()).unwrap_or_else(|| model.clone()),
             id: model.clone(),
-            version: read_version(&dir.join("ui").join("ui_car.json")),
+            version: None,
+            disk: st.disk.row(&car_key(&model), &dir.join("ui").join("ui_car.json"), &f.folder.join(zip_rel(&car_key(&model), &track)), &dir),
             source_dir: dir,
             root_name: model.clone(),
         });
+    }
+    for r in &mut rows {
+        r.version = r.disk.version.clone();
     }
 
     ui.add_space(10.0);
@@ -879,7 +976,7 @@ pub fn tab(
                 }
                 save = true;
             }
-            let zips = local_zips(&f.folder);
+            let zips = st.disk.zips(&f.folder);
             if !zips.is_empty() && st.jobs.is_empty() {
                 let total: u64 = zips.iter().map(|(_, s)| s).sum();
                 if st.confirm_delete_all {
@@ -902,6 +999,7 @@ pub fn tab(
                         });
                         st.confirm_delete_all = false;
                         save = true;
+                        st.disk.clear();
                     }
                     if ui.small_button(t!("common.cancel")).clicked() {
                         st.confirm_delete_all = false;
@@ -1002,8 +1100,9 @@ fn item_row(
     let mut delete = false;
     let zrel = zip_rel(&r.key, track);
     let zpath = folder.join(&zrel);
-    let zip_meta = std::fs::metadata(&zpath).ok();
-    let available = r.source_dir.is_dir();
+    let zip_len = r.disk.zip_len();
+    let fresh = r.disk.fresh();
+    let available = r.disk.available;
 
     ui.horizontal_wrapped(|ui| {
         let head = if r.key == TRACK_KEY { t!("cs.row_track", title = r.title) } else { t!("cs.row_car", title = r.title) };
@@ -1030,10 +1129,10 @@ fn item_row(
         if mode != st.mode(&r.key) {
             st.modes.insert(r.key.clone(), mode);
             if mode == Mode::Direct {
-                if zip_meta.is_some() {
+                if zip_len.is_some() {
                     st.entry(&r.key).file = Some(zrel.clone());
                 }
-                if available && !zip_is_fresh(&zpath, &r.source_dir) && st.busy(&r.key).is_none() {
+                if available && !fresh && st.busy(&r.key).is_none() {
                     start = Some(false);
                 }
             }
@@ -1049,10 +1148,10 @@ fn item_row(
         match mode {
             Mode::Off => {}
             Mode::Direct => {
-                match &zip_meta {
-                    Some(m) => {
-                        ui.label(theme::muted(format!("zip {}", mb(m.len()))));
-                        if !zip_is_fresh(&zpath, &r.source_dir) && available {
+                match zip_len {
+                    Some(len) => {
+                        ui.label(theme::muted(format!("zip {}", mb(len))));
+                        if !fresh && available {
                             ui.colored_label(p.warning, t!("cs.zip_outdated"));
                         }
                     }
@@ -1068,7 +1167,7 @@ fn item_row(
                     let _ = std::fs::remove_file(&zpath);
                     start = Some(false);
                 }
-                if zip_meta.is_some() && zip_delete_button(ui) {
+                if zip_len.is_some() && zip_delete_button(ui) {
                     delete = true;
                 }
             }
@@ -1084,7 +1183,7 @@ fn item_row(
                 }
                 if cfg.provider != Provider::None {
                     let too_big = cfg.provider == Provider::Catbox
-                        && zip_meta.as_ref().map(|m| m.len() > CATBOX_LIMIT).unwrap_or(false);
+                        && zip_len.map(|l| l > CATBOX_LIMIT).unwrap_or(false);
                     let resp = ui.add_enabled(
                         available && !too_big,
                         theme::outline_button(t!("cs.upload_to", provider = cfg.provider.short())).small(),
@@ -1094,8 +1193,8 @@ fn item_row(
                         start = Some(true);
                     }
                 }
-                if let Some(m) = &zip_meta {
-                    ui.label(theme::muted(t!("cs.local_zip", size = mb(m.len()))));
+                if let Some(len) = zip_len {
+                    ui.label(theme::muted(t!("cs.local_zip", size = mb(len))));
                     if zip_delete_button(ui) {
                         delete = true;
                     }
@@ -1105,6 +1204,7 @@ fn item_row(
     });
 
     if delete {
+        st.disk.clear();
         match std::fs::remove_file(&zpath) {
             Ok(()) => {
                 st.entry(&r.key).file = None;
@@ -1221,6 +1321,7 @@ mod tests {
             msg: None,
             direct_base: None,
             confirm_delete_all: false,
+            disk: DiskCache::default(),
         };
         let _ = std::fs::remove_dir_all(&st.folder);
         st.modes.insert(car_key("a"), Mode::Link);

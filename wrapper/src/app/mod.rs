@@ -183,6 +183,10 @@ pub struct WrapperApp {
     /// Welkomstscherm zolang AssettoServer ontbreekt.
     onboarding: Option<ui::Onboarding>,
     demo: Option<Box<demo::Demo>>,
+    /// Zoeken naar en installeren van een nieuwere wrapper.
+    updater: crate::updater::Shared,
+    /// "Later" gekozen: de updatebalk blijft deze sessie weg.
+    update_dismissed: bool,
 }
 
 struct Loading {
@@ -231,6 +235,7 @@ impl WrapperApp {
         if jobs || self.servers.iter().any(|s| s.process.is_some()) {
             ctx.request_repaint_after(Duration::from_millis(300));
         }
+        self.update_banner(ctx);
         self.left_panel(ctx);
         self.status_bar(ctx);
         self.central(ctx);
@@ -303,7 +308,16 @@ impl WrapperApp {
             link_msg: None,
             demo: demo::Demo::from_env(),
             onboarding: None,
+            updater: Default::default(),
+            update_dismissed: false,
         };
+        if let Ok(exe) = std::env::current_exe() {
+            crate::updater::cleanup(&exe);
+        }
+        if app.settings.check_updates && app.demo.is_none() {
+            let c = cc.egui_ctx.clone();
+            crate::updater::start_check(&app.updater, move || c.request_repaint());
+        }
         if let Some(w) = settings_warning {
             log::warn!("{w}");
             app.err(w);

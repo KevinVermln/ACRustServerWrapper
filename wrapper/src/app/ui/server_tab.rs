@@ -102,7 +102,7 @@ pub(crate) fn server_tab(ui: &mut egui::Ui, f: &mut ServerFiles, cx: ServerTabCt
     crate::server::apply_settings_to_ini(&mut f.server_ini, &f.settings, &models);
     let _ = ac.car_cards();
     if *sub == ServerSub::Main {
-        return main_section(ui, f, params_form, ac, thumbs, open_picker);
+        return main_section(ui, f, params_form, ac, thumbs, open_picker, share_cfg.port());
     }
     let weathers = cm_forms::weather_names(&ac.root);
     let mut ini_changed = false;
@@ -134,6 +134,7 @@ fn main_section(
     ac: &AcContent,
     thumbs: &mut crate::content::thumbs::Thumbs,
     open_picker: &mut bool,
+    share_port: u16,
 ) -> bool {
     let mut c = false;
     let folder = f.folder.clone();
@@ -203,6 +204,9 @@ fn main_section(
                 c |= crate::server::cm_forms::num(ui, &mut f.server_ini, "SERVER", "NUM_THREADS", 2, 1..=16, "");
                 ui.end_row();
             });
+            ui.add_space(6.0);
+            ui.separator();
+            c |= port_check_ui(ui, f, share_port);
             });
             }
         });
@@ -366,4 +370,118 @@ fn ai_switch_card(ui: &mut egui::Ui, f: &mut ServerFiles) -> bool {
         ui.label(theme::muted(t!("srv.ai_switch.hint")).size(12.0));
     });
     c
+}
+
+/// Gevraagde nieuwe downloadpoort voor content delen; central.rs zet hem in de wrapperinstellingen.
+pub(crate) fn share_port_request_id() -> egui::Id {
+    egui::Id::new("share_port_request")
+}
+
+/// Poortcheck in de kaart Netwerk: per poort lokaal bezet of vrij, en van buitenaf open of dicht.
+/// Bij dichte poorten kan hij een poort zoeken die wel open staat en die met één klik overnemen.
+fn port_check_ui(ui: &mut egui::Ui, f: &mut ServerFiles, share_port: u16) -> bool {
+    use crate::server::port_check::{self, Job, Local, Outside, Proto, Role};
+    let p = theme::palette();
+    let mut changed = false;
+    let id = egui::Id::new(("port_check", f.folder.clone()));
+    let job: port_check::Shared = ui.ctx().data_mut(|d| d.get_temp_mut_or_default::<port_check::Shared>(id).clone());
+    let running = matches!(*job.lock().unwrap_or_else(|e| e.into_inner()), Job::Running);
+    ui.horizontal_wrapped(|ui| {
+        let btn = ui.add_enabled(!running, egui::Button::new(t!("pc.button"))).on_hover_text(t!("pc.button_hover"));
+        if btn.clicked() {
+            let sharing = crate::content::content_share::content_json_path(&f.folder).is_file();
+            let s = &f.settings;
+            let specs = port_check::specs_for(s.udp_port, s.tcp_port, s.http_port, share_port, sharing);
+            let ctx = ui.ctx().clone();
+            port_check::start(&job, specs, move || ctx.request_repaint());
+        }
+        if running {
+            ui.spinner();
+            ui.label(theme::muted(t!("pc.running")).size(12.0));
+        }
+    });
+    let mut guard = job.lock().unwrap_or_else(|e| e.into_inner());
+    let Job::Done(report) = &mut *guard else {
+        ui.label(theme::muted(t!("pc.intro")).size(12.0));
+        return false;
+    };
+    let mut any_closed = false;
+    egui::Grid::new(("pc_grid", f.folder.clone())).num_columns(3).spacing([10.0, 6.0]).show(ui, |ui| {
+        for r in &report.results {
+            ui.label(egui::RichText::new(format!("{} {}", r.spec.proto.as_str(), r.spec.port)).monospace());
+            match &r.outside {
+                Outside::Open => theme::badge(ui, t!("pc.open"), p.success),
+                Outside::Closed if r.spec.optional => theme::badge(ui, t!("pc.closed"), p.muted_fg),
+                Outside::Closed => {
+                    any_closed = true;
+                    theme::badge(ui, t!("pc.closed"), p.destructive)
+                }
+                Outside::NotTestable => theme::badge(ui, t!("pc.not_testable"), p.muted_fg),
+                Outside::Failed(e) => theme::badge(ui, t!("pc.failed"), p.warning).on_hover_text(e.as_str()),
+            };
+            let local = match (&r.local, r.spec.proto) {
+                (Local::InUse, _) => t!("pc.local_in_use"),
+                (Local::Free, Proto::Tcp) => t!("pc.local_held"),
+                (Local::Free, Proto::Udp) => t!("pc.local_free"),
+            };
+            let mut text = format!("{} · {}", r.spec.purpose, local);
+            if r.spec.optional {
+                text += &format!(" · {}", t!("pc.optional"));
+            }
+            ui.label(theme::muted(text).size(12.0));
+            ui.end_row();
+        }
+    });
+    if let Some(ip) = &report.public_ip {
+        ui.label(theme::muted(t!("pc.public_ip", ip = ip)).size(12.0));
+    }
+    if any_closed {
+        ui.colored_label(p.destructive, t!("pc.fix_closed"));
+        ui.add_space(4.0);
+        if !report.searched {
+            let btn = ui
+                .add_enabled(!running, theme::outline_button(t!("pc.search")))
+                .on_hover_text(t!("pc.search_hover", n = port_check::MAX_CANDIDATES));
+            if btn.clicked() {
+                let r = report.clone();
+                let ctx = ui.ctx().clone();
+                drop(guard);
+                port_check::start_search(&job, r, move || ctx.request_repaint());
+                return false;
+            }
+        } else if report.suggestions.is_empty() {
+            ui.colored_label(p.warning, t!("pc.search_none", n = report.tried));
+        } else {
+            ui.label(egui::RichText::new(t!("pc.search_found")).font(theme::semibold(13.0)));
+            let mut applied = None;
+            for (i, s) in report.suggestions.iter().enumerate() {
+                let purpose = report.results.iter().find(|r| r.spec.role == s.role && r.spec.port == s.from).map(|r| r.spec.purpose.clone()).unwrap_or_default();
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(egui::RichText::new(format!("TCP {} → {}", s.from, s.to)).monospace());
+                    ui.label(theme::muted(&purpose).size(12.0));
+                    if ui.add(theme::outline_button(t!("pc.use_port", port = s.to)).small()).clicked() {
+                        applied = Some(i);
+                    }
+                });
+            }
+            if let Some(i) = applied {
+                let s = report.suggestions.remove(i);
+                match s.role {
+                    Role::Tcp => f.settings.tcp_port = s.to,
+                    Role::Http => f.settings.http_port = s.to,
+                    Role::Udp => f.settings.udp_port = s.to,
+                    Role::Share => ui.ctx().data_mut(|d| d.insert_temp(share_port_request_id(), s.to)),
+                }
+                changed = s.role != Role::Share;
+                report.applied = true;
+            }
+            ui.label(theme::muted(t!("pc.search_note")).size(12.0));
+        }
+        if report.applied {
+            ui.colored_label(p.success, t!("pc.applied"));
+        }
+    }
+    ui.label(theme::muted(t!("pc.udp_note")).size(12.0));
+    ui.label(theme::muted(t!("pc.privacy")).size(11.0));
+    changed
 }

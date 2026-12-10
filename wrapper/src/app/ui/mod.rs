@@ -10,6 +10,7 @@ mod onboarding;
 pub(crate) use onboarding::Onboarding;
 pub(crate) mod server_tab;
 mod settings_window;
+mod update_banner;
 mod sidebar;
 pub(crate) mod track_picker;
 pub(crate) mod widgets;

@@ -130,6 +130,11 @@ impl WrapperApp {
         if let Some(msg) = action_msg {
             self.ok(msg);
         }
+        let share_port_req = ctx.data_mut(|d| d.remove_temp::<u16>(super::server_tab::share_port_request_id()));
+        if let Some(port) = share_port_req {
+            self.settings.share.port = port;
+            save_wrapper_settings = true;
+        }
         if save_wrapper_settings {
             self.save_settings();
         }

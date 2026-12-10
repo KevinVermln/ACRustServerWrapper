@@ -85,7 +85,7 @@ utils/            FastLaneUtils.exe
 ## Versies
 
 Wrapper en plugin delen één versienummer, uit `wrapper/Cargo.toml`.
-Minor-ophoging voor nieuwe functies of merkbaar ander AI-gedrag, patch-ophoging alleen voor fixes.
+Kleine stappen: het patchnummer gaat bij elke release omhoog, ook bij nieuwe functies. Het minornummer gaat alleen omhoog bij een grote stap.
 
 ## Releases
 

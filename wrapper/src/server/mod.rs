@@ -7,6 +7,7 @@ pub mod cm_forms;
 mod config;
 pub mod ini;
 pub mod plugins;
+pub mod port_check;
 pub mod process;
 pub mod provision;
 pub mod yaml_edit;

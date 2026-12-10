@@ -9,6 +9,7 @@ mod server;
 #[cfg(test)]
 mod test_util;
 mod theme;
+mod updater;
 #[cfg(test)]
 mod testset;
 

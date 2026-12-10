@@ -84,7 +84,7 @@ utils/            FastLaneUtils.exe
 ## Versioning
 
 Wrapper and plugin share one version number, taken from `wrapper/Cargo.toml`.
-Minor bumps for new features or noticeably different AI behaviour, patch bumps for fixes only.
+Small steps: the patch number goes up with every release, also for new features. The minor number only goes up for a big step.
 
 ## Releases
 

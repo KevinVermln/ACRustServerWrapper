@@ -95,6 +95,8 @@ impl WrapperApp {
                     changed = true;
                 }
             });
+            ui.add_space(6.0);
+            changed |= self.update_settings_row(ui);
             ui.add_space(10.0);
             ui.separator();
             share_changed = self.share_settings_ui(ui);
