@@ -83,7 +83,34 @@ const COUNTRY_TAGS: &[(&str, &str)] = &[
     ("china", "China"), ("russia", "Russia"), ("belgium", "Belgium"), ("canada", "Canada"),
 ];
 
-fn car_source(dir: &Path, model: &str) -> String {
+/// Naam van een DLC-pakket bij zijn Steam-app-id.
+pub(crate) fn dlc_name(app_id: &str) -> Option<&'static str> {
+    DLC_PACKS.iter().find(|(id, _)| *id == app_id).map(|(_, n)| *n)
+}
+
+/// Basisspel, Kunos DLC of Mod voor een baan. Kunos-DLC-banen hebben een `dlc_ui_track.json` in `ui\`.
+pub(crate) fn track_source(dir: &Path, track: &str) -> String {
+    let dlc = std::fs::read_dir(dir.join("ui")).map(|rd| {
+        rd.flatten().any(|e| e.path().join("dlc_ui_track.json").is_file()) || dir.join("ui").join("dlc_ui_track.json").is_file()
+    });
+    let t = track.to_ascii_lowercase();
+    let kunos = t.starts_with("ks_") || KUNOS_TRACKS.contains(&t.as_str());
+    if dlc.unwrap_or(false) && kunos {
+        "Kunos DLC".into()
+    } else if kunos {
+        t!("car.source_base_game").into()
+    } else {
+        "Mod".into()
+    }
+}
+
+/// Banen van het basisspel zonder ks_-prefix.
+const KUNOS_TRACKS: &[&str] = &[
+    "drift", "imola", "magione", "monza", "monza66", "mugello", "nurburgring", "spa", "trento-bondone", "vallelunga",
+    "silverstone", "silverstone-international",
+];
+
+pub(crate) fn car_source(dir: &Path, model: &str) -> String {
     let m = model.to_ascii_lowercase();
     let kunos = m.starts_with("ks_") || KUNOS_BASE.contains(&m.as_str());
     if !kunos {

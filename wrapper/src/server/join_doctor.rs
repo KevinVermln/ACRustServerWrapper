@@ -1,0 +1,365 @@
+//! Join-dokter: leest het logbestand van AssettoServer en zet elke join-poging om in een uitkomst
+//! met een oorzaak in gewone taal (game stopte tijdens laden, checksum, DLC, Steam, kick...).
+//!
+//! Gebaseerd op de meldingen van AssettoServer 0.0.54. Het logbestand (`logs\log-JJJJMMDD.txt`)
+//! bevat ook debugregels zoals "Received clean exit", die de console niet laat zien; daardoor is
+//! een nette afmelding te onderscheiden van een game die wegvalt.
+
+use std::path::{Path, PathBuf};
+
+/// Wegvallen binnen deze tijd zonder teken van rijden = tijdens het laden.
+pub const LOADING_SECS: u32 = 120;
+/// Geen "has connected" binnen deze tijd na de poging = geweigerd.
+const REJECT_SECS: u32 = 20;
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum End {
+    /// Nog verbonden (of nog bezig).
+    Open,
+    CleanExit,
+    /// Verbinding weg zonder nette afmelding.
+    Dropped,
+    Checksum(String),
+    MissingDlc(String),
+    SteamAuth(String),
+    Kicked(String),
+    Banned(String),
+    SpawnTimeout,
+    PingTimeout,
+    InvalidPosition,
+    /// Geweigerd vóór het laden; AssettoServer logt de reden niet.
+    Rejected,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Attempt {
+    /// "HH:MM:SS"
+    pub time: String,
+    /// Seconden sinds middernacht, voor duur en volgorde.
+    pub at: u32,
+    pub name: String,
+    pub car: String,
+    pub connected_at: Option<u32>,
+    /// Laatste moment dat we iets van deze speler zagen.
+    pub last_at: u32,
+    pub csp: Option<String>,
+    /// Ronde gereden of gechat: hij was echt in de game.
+    pub in_game: bool,
+    pub end: End,
+}
+
+impl Attempt {
+    /// Duur van verbinden tot het einde (of tot de laatste logregel).
+    pub fn secs(&self) -> u32 {
+        self.last_at.saturating_sub(self.connected_at.unwrap_or(self.at))
+    }
+
+    /// Wegvallen tijdens het laden (en niet tijdens het rijden).
+    pub fn dropped_while_loading(&self) -> bool {
+        self.end == End::Dropped && !self.in_game && self.secs() < LOADING_SECS
+    }
+
+    pub fn is_problem(&self) -> bool {
+        !matches!(self.end, End::Open | End::CleanExit)
+    }
+}
+
+/// (tijd "HH:MM:SS", seconden, niveau, bericht) uit een regel als
+/// `2026-12-10 21:53:36.409 +01:00 [INF] bericht`.
+fn split_line(line: &str) -> Option<(&str, u32, &str, &str)> {
+    let lvl_start = line.find(" [")?;
+    let rest = &line[lvl_start + 2..];
+    let (lvl, msg) = rest.split_once("] ")?;
+    let time = line.get(11..19)?;
+    let mut p = time.split(':').map(|x| x.parse::<u32>().ok());
+    let secs = p.next()?? * 3600 + p.next()?? * 60 + p.next()??;
+    Some((time, secs, lvl, msg))
+}
+
+/// Tekst tussen de laatste `(` en `)` aan het eind.
+fn last_paren(s: &str) -> Option<&str> {
+    let s = s.strip_suffix(')')?;
+    Some(&s[s.rfind('(')? + 1..])
+}
+
+pub fn parse(text: &str) -> Vec<Attempt> {
+    let mut out: Vec<Attempt> = Vec::new();
+    let mut last = 0u32;
+    // Index van de nieuwste poging per naam die nog niet afgesloten is.
+    let find_open = |out: &Vec<Attempt>, name: &str| out.iter().rposition(|a| a.name == name && a.end == End::Open);
+    // Naam van de open poging waarmee `msg` begint ("{naam} ...").
+    let prefix_name = |out: &Vec<Attempt>, msg: &str| -> Option<usize> {
+        out.iter()
+            .enumerate()
+            .rev()
+            .filter(|(_, a)| a.end == End::Open)
+            .find(|(_, a)| msg.starts_with(&format!("{} ", a.name)))
+            .map(|(i, _)| i)
+    };
+    for line in text.lines() {
+        let Some((time, at, _lvl, msg)) = split_line(line) else { continue };
+        last = at;
+
+        if let Some(idx) = msg.find(" is attempting to connect (") {
+            let left = &msg[..idx];
+            let name = left.rfind(" (").map(|i| &left[..i]).unwrap_or(left).to_string();
+            let car = last_paren(msg).unwrap_or("").to_string();
+            // Een oude open poging zonder verbinding is dan geweigerd.
+            if let Some(i) = find_open(&out, &name) {
+                if out[i].connected_at.is_none() {
+                    out[i].end = End::Rejected;
+                }
+            }
+            out.push(Attempt {
+                time: time.to_string(),
+                at,
+                name,
+                car,
+                connected_at: None,
+                last_at: at,
+                csp: None,
+                in_game: false,
+                end: End::Open,
+            });
+            continue;
+        }
+
+        let rule = |i: usize, out: &mut Vec<Attempt>| out[i].last_at = at;
+        if msg.ends_with(") has connected") {
+            if let Some(i) = prefix_name(&out, msg) {
+                out[i].connected_at = Some(at);
+                rule(i, &mut out);
+            }
+        } else if let Some(rest) = msg.strip_prefix("CSP handshake received from ") {
+            if let Some(i) = prefix_name(&out, rest) {
+                out[i].csp = rest.split("Version=").nth(1).and_then(|v| v.split_whitespace().next()).map(str::to_string);
+            }
+        } else if let Some(rest) = msg.strip_prefix("Received clean exit from ") {
+            if let Some(i) = prefix_name(&out, rest) {
+                out[i].end = End::CleanExit;
+                rule(i, &mut out);
+            }
+        } else if let Some(rest) = msg.strip_prefix("Lap completed by ") {
+            if let Some(i) = out.iter().rposition(|a| a.end == End::Open && rest.starts_with(&format!("{},", a.name))) {
+                out[i].in_game = true;
+                rule(i, &mut out);
+            }
+        } else if let Some(rest) = msg.strip_prefix("CHAT: ") {
+            if let Some(i) = prefix_name(&out, rest) {
+                out[i].in_game = true;
+                rule(i, &mut out);
+            }
+        } else if let Some(rest) = msg.strip_prefix("Invalid position update received from ") {
+            if let Some(i) = prefix_name(&out, rest) {
+                out[i].end = End::InvalidPosition;
+                rule(i, &mut out);
+            }
+        } else if msg.starts_with("Steam auth ticket verification failed") || msg.starts_with("Steam auth ticket verification timed out") {
+            if let Some((head, name)) = msg.rsplit_once(" for ") {
+                if let Some(i) = find_open(&out, name) {
+                    let detail = if head.contains("timed out") {
+                        "timeout".to_string()
+                    } else {
+                        last_paren(head).unwrap_or("").to_string()
+                    };
+                    out[i].end = End::SteamAuth(detail);
+                    rule(i, &mut out);
+                }
+            }
+        } else if let Some(i) = prefix_name(&out, msg) {
+            let rest = &msg[out[i].name.len() + 1..];
+            if rest == "has disconnected" {
+                if out[i].end == End::Open {
+                    out[i].end = End::Dropped;
+                }
+                rule(i, &mut out);
+                continue;
+            }
+            let end = if let Some(f) = rest.strip_prefix("failed checksum for file ") {
+                Some(End::Checksum(f.trim().to_string()))
+            } else if let Some(d) = rest.strip_prefix("does not own required DLC ") {
+                Some(End::MissingDlc(d.trim().to_string()))
+            } else if let Some(r) = rest.strip_prefix("was kicked. Reason: ") {
+                Some(End::Kicked(r.trim().to_string()))
+            } else if let Some(r) = rest.strip_prefix("was banned. Reason: ") {
+                Some(End::Banned(r.trim().to_string()))
+            } else if rest.starts_with("has taken too long to spawn in") {
+                Some(End::SpawnTimeout)
+            } else if rest.starts_with("has not sent a ping response") {
+                Some(End::PingTimeout)
+            } else {
+                None
+            };
+            if let Some(e) = end {
+                // De eerste reden telt (een checksum gaat vóór de kick die erop volgt).
+                if !matches!(out[i].end, End::Checksum(_) | End::MissingDlc(_) | End::SteamAuth(_)) {
+                    out[i].end = e;
+                }
+                rule(i, &mut out);
+            }
+        }
+    }
+    // Pogingen zonder verbinding die al een tijd oud zijn: geweigerd.
+    for a in out.iter_mut() {
+        if a.end == End::Open && a.connected_at.is_none() && last.saturating_sub(a.at) >= REJECT_SECS {
+            a.end = End::Rejected;
+        }
+        if a.end == End::Open {
+            a.last_at = last.max(a.last_at);
+        }
+    }
+    out
+}
+
+/// Nieuwste logbestand van een server (`<server>\logs\*.txt`).
+pub fn latest_log(server: &Path) -> Option<PathBuf> {
+    std::fs::read_dir(server.join("logs"))
+        .ok()?
+        .flatten()
+        .filter(|e| e.path().extension().map(|x| x.eq_ignore_ascii_case("txt")).unwrap_or(false))
+        .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
+        .max_by_key(|(t, _)| *t)
+        .map(|(_, p)| p)
+}
+
+/// Leest hooguit de laatste `max` bytes van een bestand (begint op een hele regel).
+pub fn read_tail(path: &Path, max: u64) -> std::io::Result<String> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut f = std::fs::File::open(path)?;
+    let len = f.metadata()?.len();
+    if len > max {
+        f.seek(SeekFrom::Start(len - max))?;
+    }
+    let mut buf = Vec::new();
+    f.read_to_end(&mut buf)?;
+    let text = String::from_utf8_lossy(&buf).to_string();
+    Ok(if len > max { text.split_once('\n').map(|(_, r)| r.to_string()).unwrap_or(text) } else { text })
+}
+
+/// Bestand voor in de bijbehorende auto of baan: `content/cars/<model>/...` → model.
+pub fn checksum_item(file: &str) -> Option<String> {
+    let f = file.replace('\\', "/");
+    let mut parts = f.split('/');
+    while let Some(p) = parts.next() {
+        if p == "cars" || p == "tracks" {
+            return parts.next().map(str::to_string);
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn l(time: &str, lvl: &str, msg: &str) -> String {
+        format!("2026-12-10 {time}.000 +01:00 [{lvl}] {msg}\n")
+    }
+
+    #[test]
+    fn dropped_while_loading_and_clean_exit() {
+        let mut t = String::new();
+        t += &l("21:53:36", "INF", "Racer_A (76561190000000000 - 203.0.113.5:54948) is attempting to connect (ks_audi_r8_plus)");
+        t += &l("21:53:36", "DBG", "CSP handshake received from Racer_A (8): Version=3116 WeatherFX=True InputMethod=Wheel RainFX=False HWID=x");
+        t += &l("21:53:36", "INF", "Racer_A (76561190000000000, 8 (ks_audi_r8_plus-00_brilliant_red_t)) has connected");
+        t += &l("21:53:40", "INF", "Collision between Racer_B (6) and Traffic 14 (14), rel. speed 9km/h");
+        t += &l("21:53:43", "DBG", "Disconnecting Racer_A (203.0.113.5:54948)");
+        t += &l("21:53:43", "INF", "Racer_A has disconnected");
+        t += &l("21:54:00", "INF", "Racer_B (76561190000000001 - 203.0.113.6:1) is attempting to connect (bmw_m3_gt2)");
+        t += &l("21:54:00", "INF", "Racer_B (76561190000000001, 6 (bmw_m3_gt2-0_BMW_Motorsport)) has connected");
+        t += &l("21:54:10", "INF", "CHAT: Racer_B (6): RP: App not active");
+        t += &l("21:58:20", "DBG", "Received clean exit from Racer_B (6)");
+        t += &l("21:58:20", "INF", "Racer_B has disconnected");
+        let a = parse(&t);
+        assert_eq!(a.len(), 2);
+        assert_eq!(a[0].name, "Racer_A");
+        assert_eq!(a[0].car, "ks_audi_r8_plus");
+        assert_eq!(a[0].end, End::Dropped);
+        assert_eq!(a[0].secs(), 7);
+        assert_eq!(a[0].csp.as_deref(), Some("3116"));
+        assert!(a[0].dropped_while_loading());
+        assert_eq!(a[1].end, End::CleanExit);
+        assert!(a[1].in_game);
+        assert!(!a[1].is_problem());
+    }
+
+    #[test]
+    fn reasons_checksum_dlc_kick_steam_spawn_ping() {
+        let mut t = String::new();
+        for (n, msg) in [
+            ("A", "A failed checksum for file content/cars/bmw_m3_e30/data.acd"),
+            ("B", "B does not own required DLC 493190"),
+            ("C", "C was kicked. Reason: you are using a different car"),
+            ("D", "Steam auth ticket verification failed (VACBanned) for D"),
+            ("E", "E has taken too long to spawn in and will be disconnected"),
+            ("F", "F has not sent a ping response for over 15 seconds"),
+            ("G (x)", "Steam auth ticket verification timed out for G (x)"),
+        ] {
+            t += &l("20:00:00", "INF", &format!("{n} (7656 - 1.2.3.4:5) is attempting to connect (car)"));
+            t += &l("20:00:01", "INF", &format!("{n} (7656, 1 (car-skin)) has connected"));
+            t += &l("20:00:30", "INF", msg);
+            t += &l("20:00:31", "INF", &format!("{n} has disconnected"));
+        }
+        // Kick na checksum: de checksum blijft de reden.
+        t += &l("20:01:00", "INF", "H (7656 - 1.2.3.4:5) is attempting to connect (car)");
+        t += &l("20:01:01", "INF", "H (7656, 1 (car-skin)) has connected");
+        t += &l("20:01:05", "INF", "H failed checksum for file content/tracks/ks_nordschleife/10.kn5");
+        t += &l("20:01:05", "INF", "H was kicked. Reason: checksum");
+        t += &l("20:01:06", "INF", "H has disconnected");
+        let a = parse(&t);
+        let ends: Vec<End> = a.iter().map(|x| x.end.clone()).collect();
+        assert_eq!(
+            ends,
+            vec![
+                End::Checksum("content/cars/bmw_m3_e30/data.acd".into()),
+                End::MissingDlc("493190".into()),
+                End::Kicked("you are using a different car".into()),
+                End::SteamAuth("VACBanned".into()),
+                End::SpawnTimeout,
+                End::PingTimeout,
+                End::SteamAuth("timeout".into()),
+                End::Checksum("content/tracks/ks_nordschleife/10.kn5".into()),
+            ]
+        );
+        assert_eq!(a[6].name, "G (x)");
+        assert_eq!(checksum_item("content/cars/bmw_m3_e30/data.acd").as_deref(), Some("bmw_m3_e30"));
+        assert_eq!(checksum_item("content\\tracks\\ks_nordschleife\\10.kn5").as_deref(), Some("ks_nordschleife"));
+        assert_eq!(checksum_item("system/data/surfaces.ini"), None);
+    }
+
+    #[test]
+    fn rejected_and_still_online() {
+        let mut t = String::new();
+        t += &l("19:00:00", "INF", "Late (7656 - 1.2.3.4:5) is attempting to connect (car)");
+        t += &l("19:00:05", "INF", "Late (7656 - 1.2.3.4:5) is attempting to connect (car)");
+        t += &l("19:00:06", "INF", "Late (7656, 2 (car-skin)) has connected");
+        t += &l("19:00:10", "INF", "Gone (7656 - 1.2.3.4:5) is attempting to connect (other)");
+        t += &l("19:10:00", "INF", "Lap completed by Late, 0 cuts, laptime 68380");
+        let a = parse(&t);
+        assert_eq!(a.len(), 3);
+        assert_eq!(a[0].end, End::Rejected);
+        assert_eq!(a[1].end, End::Open);
+        assert!(a[1].in_game);
+        assert_eq!(a[2].end, End::Rejected, "no connect within {REJECT_SECS}s");
+        assert!(!a[1].is_problem());
+    }
+
+    #[test]
+    fn tail_starts_at_full_line() {
+        let tmp = crate::test_util::TempDir::new("join_tail");
+        let p = tmp.path().join("log.txt");
+        std::fs::write(&p, "aaaa\nbbbb\ncccc\n").unwrap();
+        assert_eq!(read_tail(&p, 7).unwrap(), "cccc\n");
+        assert_eq!(read_tail(&p, 100).unwrap(), "aaaa\nbbbb\ncccc\n");
+    }
+
+    /// Draait op een echt logbestand: `JOIN_LOG=<pad> cargo test --release real_server_log -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn real_server_log() {
+        let path = std::env::var("JOIN_LOG").expect("JOIN_LOG");
+        for a in parse(&read_tail(Path::new(&path), 8 << 20).unwrap()) {
+            println!("{} {:<14} {:<28} {:>5}s in_game={} csp={:?} {:?}", a.time, a.name, a.car, a.secs(), a.in_game, a.csp, a.end);
+        }
+    }
+}

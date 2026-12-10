@@ -119,7 +119,7 @@ impl WrapperApp {
                 Tab::Ai => ai_tab(ui, slot.files.as_mut().unwrap()),
                 Tab::Advanced => crate::server::advanced::advanced_tab(ui, slot.files.as_mut().unwrap(), advanced),
                 Tab::Log => {
-                    log_tab(ui, &slot.log);
+                    log_tab(ui, &slot.log, slot.files.as_ref().unwrap(), ac);
                     false
                 }
             };

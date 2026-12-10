@@ -13,6 +13,10 @@ Dutch version: CHANGELOG.nl.md. New entries go into both files.
 
 ## 0.6.2 (unreleased)
 
+### Added
+- Join doctor in the Console tab: every join from the server log with its outcome (driving, left normally, game stopped while loading, file differs, missing DLC, Steam check failed, kicked, refused...) and, for problems, the cause in plain language with what to do. Reads the server's own log file, which also has the debug lines, so a normal exit and a dropped game can be told apart. When a game stops while loading, it lists the DLC and mod content of the session, AI cars included.
+- "Copy what players need": a list of the track and every car in the session (AI cars too) with base game, DLC or mod, to paste in Discord before people join.
+
 ### Improved
 - The wrapper has its own icon: in the taskbar, the title bar, Alt-Tab, and on the exe in Explorer and shortcuts.
 
