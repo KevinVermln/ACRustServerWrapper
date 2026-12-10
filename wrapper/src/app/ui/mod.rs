@@ -5,6 +5,7 @@ pub(crate) mod car_picker;
 mod central;
 pub(crate) mod entry_tab;
 pub(crate) mod log_tab;
+pub(crate) mod players_tab;
 pub(crate) mod markdown;
 mod onboarding;
 pub(crate) use onboarding::Onboarding;

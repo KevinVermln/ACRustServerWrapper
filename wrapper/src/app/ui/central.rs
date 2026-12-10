@@ -59,6 +59,7 @@ impl WrapperApp {
                     (Tab::Plugins, "Plugins".to_string()),
                     (Tab::Rubberband, rb_label.to_string()),
                     (Tab::Advanced, t!("central.tab.advanced").to_string()),
+                    (Tab::Players, t!("central.tab.players").to_string()),
                     (Tab::Log, "Console".to_string()),
                 ],
             );
@@ -118,6 +119,10 @@ impl WrapperApp {
                 ),
                 Tab::Ai => ai_tab(ui, slot.files.as_mut().unwrap()),
                 Tab::Advanced => crate::server::advanced::advanced_tab(ui, slot.files.as_mut().unwrap(), advanced),
+                Tab::Players => {
+                    let running = slot.process.is_some();
+                    crate::app::ui::players_tab::players_tab(ui, slot.files.as_mut().unwrap(), ac, running)
+                }
                 Tab::Log => {
                     log_tab(ui, &slot.log, slot.files.as_ref().unwrap(), ac);
                     false

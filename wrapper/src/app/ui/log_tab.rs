@@ -49,37 +49,46 @@ pub(crate) fn log_tab(ui: &mut egui::Ui, log: &SharedLog, f: &ServerFiles, ac: &
 }
 
 /// Resultaat van de join-dokter per server, met het logbestand waarop het gebaseerd is.
+pub(crate) struct ServerLogView {
+    pub(crate) attempts: std::sync::Arc<Vec<crate::server::join_doctor::Attempt>>,
+    pub(crate) chat: std::sync::Arc<Vec<crate::server::join_doctor::Chat>>,
+}
+
 #[derive(Clone)]
 struct DoctorCache {
     checked: std::time::Instant,
     /// (pad, grootte, wijzigtijd) van het gelezen logbestand.
     sig: Option<(std::path::PathBuf, u64, std::time::SystemTime)>,
     attempts: std::sync::Arc<Vec<crate::server::join_doctor::Attempt>>,
+    chat: std::sync::Arc<Vec<crate::server::join_doctor::Chat>>,
 }
 
 /// Leest het logbestand opnieuw als het veranderd is, hooguit elke 2 seconden.
-fn doctor_attempts(ui: &egui::Ui, folder: &std::path::Path) -> std::sync::Arc<Vec<crate::server::join_doctor::Attempt>> {
+pub(crate) fn server_log_view(ui: &egui::Ui, folder: &std::path::Path) -> ServerLogView {
     use crate::server::join_doctor as jd;
     let id = egui::Id::new(("join_doctor", folder.to_path_buf()));
     let now = std::time::Instant::now();
     let old: Option<DoctorCache> = ui.ctx().data(|d| d.get_temp(id));
     if let Some(c) = &old {
         if now.duration_since(c.checked) < std::time::Duration::from_secs(2) {
-            return c.attempts.clone();
+            return ServerLogView { attempts: c.attempts.clone(), chat: c.chat.clone() };
         }
     }
     let sig = jd::latest_log(folder).and_then(|p| {
         let m = std::fs::metadata(&p).ok()?;
         Some((p, m.len(), m.modified().ok()?))
     });
-    let attempts = match (&old, &sig) {
-        (Some(c), _) if c.sig == sig => c.attempts.clone(),
-        (_, Some((p, _, _))) => std::sync::Arc::new(jd::read_tail(p, 8 << 20).map(|t| jd::parse(&t)).unwrap_or_default()),
-        (_, None) => std::sync::Arc::new(Vec::new()),
+    let (attempts, chat) = match (&old, &sig) {
+        (Some(c), _) if c.sig == sig => (c.attempts.clone(), c.chat.clone()),
+        (_, Some((p, _, _))) => {
+            let text = jd::read_tail(p, 8 << 20).unwrap_or_default();
+            (std::sync::Arc::new(jd::parse(&text)), std::sync::Arc::new(jd::parse_chat(&text)))
+        }
+        (_, None) => Default::default(),
     };
-    ui.ctx().data_mut(|d| d.insert_temp(id, DoctorCache { checked: now, sig, attempts: attempts.clone() }));
+    ui.ctx().data_mut(|d| d.insert_temp(id, DoctorCache { checked: now, sig, attempts: attempts.clone(), chat: chat.clone() }));
     ui.ctx().request_repaint_after(std::time::Duration::from_secs(2));
-    attempts
+    ServerLogView { attempts, chat }
 }
 
 /// Kaart boven de console: elke join-poging met uitkomst en, bij een probleem, de oorzaak.
@@ -87,7 +96,7 @@ fn join_doctor_card(ui: &mut egui::Ui, f: &ServerFiles, ac: &AcContent) {
     use crate::server::join_doctor::End;
     use crate::theme;
     let p = theme::palette();
-    let attempts = doctor_attempts(ui, &f.folder);
+    let attempts = server_log_view(ui, &f.folder).attempts;
     let problems = attempts.iter().filter(|a| a.is_problem()).count();
     let title: String = if problems > 0 { t!("jd.title_problems", n = problems) } else { t!("jd.title").to_string() };
     egui::CollapsingHeader::new(RichText::new(title).font(theme::semibold(15.0)))
@@ -116,6 +125,7 @@ fn join_doctor_card(ui: &mut egui::Ui, f: &ServerFiles, ac: &AcContent) {
                             End::Open if a.in_game => (t!("jd.b_driving"), p.success),
                             End::Open => (t!("jd.b_online"), p.success),
                             End::CleanExit => (t!("jd.b_left"), p.muted_fg),
+                            End::ServerStopped => (t!("jd.b_server_stopped"), p.muted_fg),
                             End::Dropped if a.dropped_while_loading() => (t!("jd.b_load_fail"), p.destructive),
                             End::Dropped => (t!("jd.b_dropped"), p.warning),
                             End::Checksum(_) => (t!("jd.b_checksum"), p.destructive),
@@ -176,7 +186,7 @@ fn advice(a: &crate::server::join_doctor::Attempt, f: &ServerFiles, ac: &AcConte
         End::PingTimeout => t!("jd.a_ping").into(),
         End::InvalidPosition => t!("jd.a_position").into(),
         End::Rejected => t!("jd.a_rejected").into(),
-        End::Open | End::CleanExit => return None,
+        End::Open | End::CleanExit | End::ServerStopped => return None,
     })
 }
 

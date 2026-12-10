@@ -82,6 +82,7 @@ enum Tab {
     Plugins,
     Rubberband,
     Advanced,
+    Players,
     Log,
 }
 

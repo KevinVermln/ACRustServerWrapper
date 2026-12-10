@@ -16,6 +16,7 @@ Engelse versie: CHANGELOG.md. Nieuwe punten komen in beide bestanden.
 ### Nieuw
 - Join-dokter in de tab Console: elke join uit het serverlog met de uitkomst (rijdt, netjes vertrokken, game stopte tijdens laden, bestand wijkt af, DLC ontbreekt, Steam-controle mislukt, gekickt, geweigerd...) en bij een probleem de oorzaak in gewone taal met wat je kunt doen. Leest het eigen logbestand van de server, met ook de debugregels, zodat een nette afmelding en een wegvallende game uit elkaar te houden zijn. Stopt een game tijdens het laden, dan noemt hij de DLC- en modcontent van de sessie, ook die van AI-auto's.
 - "Kopieer wat spelers nodig hebben": een lijst met de baan en elke auto in de sessie (ook AI-auto's) met basisspel, DLC of mod, om in Discord te plakken voordat mensen joinen.
+- Tab Spelers: wie er online is (slot, auto, hoe lang, CSP-versie), met Kick en Ban (eventueel met reden) en een link naar het Steam-profiel. Chat: de serverchat meelezen en berichten aan iedereen sturen. Banlijst uit blacklist.txt met Ban opheffen. Werkt via de afstandsbediening (RCON) van AssettoServer, getest tegen 0.0.54; "Afstandsbediening aanzetten" zet een vrije RconPort, en het adminwachtwoord dient om in te loggen.
 
 ### Verbeterd
 - De wrapper heeft een eigen icoon: in de taakbalk, de titelbalk, Alt-Tab, en op de exe in Verkenner en snelkoppelingen.

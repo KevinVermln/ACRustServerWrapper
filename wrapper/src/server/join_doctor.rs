@@ -29,6 +29,8 @@ pub enum End {
     InvalidPosition,
     /// Geweigerd vóór het laden; AssettoServer logt de reden niet.
     Rejected,
+    /// De server stopte of herstartte terwijl de speler verbonden was.
+    ServerStopped,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -43,6 +45,9 @@ pub struct Attempt {
     /// Laatste moment dat we iets van deze speler zagen.
     pub last_at: u32,
     pub csp: Option<String>,
+    /// Slot (session id) uit "has connected"; nodig voor kick_id en ban_id.
+    pub slot: Option<u8>,
+    pub steam_id: Option<String>,
     /// Ronde gereden of gechat: hij was echt in de game.
     pub in_game: bool,
     pub end: End,
@@ -60,7 +65,7 @@ impl Attempt {
     }
 
     pub fn is_problem(&self) -> bool {
-        !matches!(self.end, End::Open | End::CleanExit)
+        !matches!(self.end, End::Open | End::CleanExit | End::ServerStopped)
     }
 }
 
@@ -104,6 +109,7 @@ pub fn parse(text: &str) -> Vec<Attempt> {
             let left = &msg[..idx];
             let name = left.rfind(" (").map(|i| &left[..i]).unwrap_or(left).to_string();
             let car = last_paren(msg).unwrap_or("").to_string();
+            let steam_id = left.rfind(" (").and_then(|i| left[i + 2..].split(" - ").next()).filter(|s| s.chars().all(|c| c.is_ascii_digit()) && !s.is_empty()).map(str::to_string);
             // Een oude open poging zonder verbinding is dan geweigerd.
             if let Some(i) = find_open(&out, &name) {
                 if out[i].connected_at.is_none() {
@@ -118,16 +124,28 @@ pub fn parse(text: &str) -> Vec<Attempt> {
                 connected_at: None,
                 last_at: at,
                 csp: None,
+                slot: None,
+                steam_id,
                 in_game: false,
                 end: End::Open,
             });
             continue;
         }
 
+        // Opstartregel: wie nog verbonden was, is weg.
+        if msg.starts_with("AssettoServer 0.") || msg.starts_with("AssettoServer 1.") {
+            for a in out.iter_mut().filter(|a| a.end == End::Open) {
+                a.end = if a.connected_at.is_some() { End::ServerStopped } else { End::Rejected };
+            }
+            continue;
+        }
         let rule = |i: usize, out: &mut Vec<Attempt>| out[i].last_at = at;
         if msg.ends_with(") has connected") {
             if let Some(i) = prefix_name(&out, msg) {
                 out[i].connected_at = Some(at);
+                // "{naam} ({steam}, {slot} ({auto}-{skin})) has connected"
+                let rest = &msg[out[i].name.len() + 2..];
+                out[i].slot = rest.split_once(", ").and_then(|(_, r)| r.split(' ').next()).and_then(|s| s.parse().ok());
                 rule(i, &mut out);
             }
         } else if let Some(rest) = msg.strip_prefix("CSP handshake received from ") {
@@ -206,6 +224,37 @@ pub fn parse(text: &str) -> Vec<Attempt> {
         }
         if a.end == End::Open {
             a.last_at = last.max(a.last_at);
+        }
+    }
+    out
+}
+
+/// Eén chatbericht uit het serverlog.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Chat {
+    pub time: String,
+    pub name: String,
+    pub text: String,
+}
+
+/// Chatberichten (`CHAT: {naam} ({slot}): {tekst}`), oudste eerst.
+pub fn parse_chat(text: &str) -> Vec<Chat> {
+    let mut out = Vec::new();
+    for line in text.lines() {
+        let Some((time, _, _, msg)) = split_line(line) else { continue };
+        if let Some(b) = msg.strip_prefix("Broadcast: CONSOLE: ") {
+            out.push(Chat { time: time.to_string(), name: "Server".into(), text: b.to_string() });
+            continue;
+        }
+        let Some(rest) = msg.strip_prefix("CHAT: ") else { continue };
+        // Zoek " (<cijfers>): " zodat namen met haakjes heel blijven.
+        let split = rest.match_indices(" (").find_map(|(i, _)| {
+            let after = &rest[i + 2..];
+            let close = after.find("): ")?;
+            after[..close].chars().all(|c| c.is_ascii_digit()).then(|| (i, i + 2 + close + 3))
+        });
+        if let Some((name_end, text_start)) = split {
+            out.push(Chat { time: time.to_string(), name: rest[..name_end].to_string(), text: rest[text_start..].to_string() });
         }
     }
     out
@@ -361,5 +410,23 @@ mod tests {
         for a in parse(&read_tail(Path::new(&path), 8 << 20).unwrap()) {
             println!("{} {:<14} {:<28} {:>5}s in_game={} csp={:?} {:?}", a.time, a.name, a.car, a.secs(), a.in_game, a.csp, a.end);
         }
+    }
+
+    #[test]
+    fn slot_steam_restart_and_chat() {
+        let mut t = String::new();
+        t += &l("18:00:00", "INF", "Racer (C) (76561190000000007 - 203.0.113.9:1) is attempting to connect (ks_mazda_miata)");
+        t += &l("18:00:01", "INF", "Racer (C) (76561190000000007, 12 (ks_mazda_miata-red)) has connected");
+        t += &l("18:00:20", "INF", "CHAT: Racer (C) (12): hi (all): ok");
+        t += &l("18:00:25", "INF", "Broadcast: CONSOLE: welcome");
+        t += &l("18:30:00", "INF", "AssettoServer 0.0.54+51737e2c2e");
+        let a = parse(&t);
+        assert_eq!(a[0].slot, Some(12));
+        assert_eq!(a[0].steam_id.as_deref(), Some("76561190000000007"));
+        assert_eq!(a[0].end, End::ServerStopped);
+        assert!(!a[0].is_problem());
+        let c = parse_chat(&t);
+        assert_eq!(c[0], Chat { time: "18:00:20".into(), name: "Racer (C)".into(), text: "hi (all): ok".into() });
+        assert_eq!(c[1], Chat { time: "18:00:25".into(), name: "Server".into(), text: "welcome".into() });
     }
 }
