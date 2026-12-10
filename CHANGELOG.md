@@ -11,6 +11,11 @@ Version numbers: **major.minor.patch**
 Wrapper and RubberbandPlugin share one version number (from Cargo.toml). The wrapper shows it at the bottom of the sidebar, the plugin in the server log.
 Dutch version: CHANGELOG.nl.md. New entries go into both files.
 
+## 0.6.2 (unreleased)
+
+### Improved
+- The wrapper has its own icon: in the taskbar, the title bar, Alt-Tab, and on the exe in Explorer and shortcuts.
+
 ## 0.6.1 (2026-12-10)
 
 ### Added

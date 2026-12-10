@@ -11,6 +11,11 @@ Versienummers: **groot.middel.klein**
 Wrapper en RubberbandPlugin delen één versienummer (uit Cargo.toml). De wrapper toont het onderaan de zijbalk, de plugin in het serverlog.
 Engelse versie: CHANGELOG.md. Nieuwe punten komen in beide bestanden.
 
+## 0.6.2 (nog niet uitgebracht)
+
+### Verbeterd
+- De wrapper heeft een eigen icoon: in de taakbalk, de titelbalk, Alt-Tab, en op de exe in Verkenner en snelkoppelingen.
+
 ## 0.6.1 (2026-12-10)
 
 ### Nieuw
