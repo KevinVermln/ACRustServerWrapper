@@ -117,7 +117,7 @@ impl WrapperApp {
                     entry_tiles,
                     EntryCtx { ac, thumbs, server_idx: i, pick: &mut car_pick, sel: slot_sel },
                 ),
-                Tab::Ai => ai_tab(ui, slot.files.as_mut().unwrap()),
+                Tab::Ai => ai_tab(ui, slot.files.as_mut().unwrap(), ac),
                 Tab::Advanced => crate::server::advanced::advanced_tab(ui, slot.files.as_mut().unwrap(), advanced),
                 Tab::Players => {
                     let running = slot.process.is_some();
@@ -134,6 +134,9 @@ impl WrapperApp {
         });
         if let Some(msg) = action_msg {
             self.ok(msg);
+        }
+        if ctx.data_mut(|d| d.remove_temp::<bool>(super::ai_tab::open_rubberband_request_id())).is_some() {
+            self.tab = Tab::Rubberband;
         }
         let share_port_req = ctx.data_mut(|d| d.remove_temp::<u16>(super::server_tab::share_port_request_id()));
         if let Some(port) = share_port_req {

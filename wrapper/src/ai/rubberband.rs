@@ -1456,17 +1456,11 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
                     apply_spawn(f, s.spawn_distance_m, spacing.unwrap_or(2.0));
                     f.ai = crate::server::ai_from_yaml(&f.extra_text);
                 }
-                let mut per_player = f.ai.ai_per_player_target_count;
+                // Aantal AI per speler staat op de tab AI (één plek voor verkeer én race).
+                let per_player = f.ai.ai_per_player_target_count;
                 let ai_slots = f.entries.iter().filter(|e| e.ai != crate::server::AiMode::None).count();
                 ui.horizontal(|ui| {
-                    if ui
-                        .add(egui::Slider::new(&mut per_player, 1..=20).text(t!("rb.spawn.per_player")))
-                        .on_hover_text(t!("rb.spawn.per_player_hover"))
-                        .changed()
-                    {
-                        f.extra_text = yaml::set(&f.extra_text, &["AiParams", "AiPerPlayerTargetCount"], &per_player.to_string());
-                        f.ai = crate::server::ai_from_yaml(&f.extra_text);
-                    }
+                    ui.label(t!("rb.spawn.per_player_ai_tab", n = per_player)).on_hover_text(t!("rb.spawn.per_player_hover"));
                     ui.label(theme::muted(t!("rb.spawn.ai_slots", ai_slots = ai_slots)));
                 });
                 if ai_slots > 0 && (per_player as usize) > ai_slots {

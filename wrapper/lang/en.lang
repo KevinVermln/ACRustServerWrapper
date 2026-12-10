@@ -638,16 +638,9 @@ track.params.none = '{name}' has no geotags and no known country in ui_track.jso
 track.params.write_failed = Cannot write {path}: {e}
 
 # AI tab
-ai.preset = Driving preset:
-ai.preset_traffic = 🚗 Traffic (default)
-ai.preset_traffic_hover = Resets speed, cornering, distances and spawning to the AssettoServer defaults
-ai.preset_race = 🏁 Race-like
-ai.preset_race_hover = Faster (160 km/h), quicker through corners, brakes later and harder, accelerates faster, spawns closer ahead of you and stays nearby longer. Fine-tune on the Advanced tab.
-ai.note_traffic = Note: AssettoServer AI is traffic on the spline. Real rubber banding (AI matching the player's speed) is not possible with settings; that needs a custom server plugin.
 ai.enable = Enable AI traffic (EnableAi)
 ai.spline_found = ✔ AI spline found in {dir}
 ai.spline_missing = ⚠ No fast_lane.ai(p) in {dir}
-ai.slots_help = Which slots are AI is set on the Entry list tab:\n• fixed: always AI, players cannot pick this slot\n• auto: AI while no player is in it (then use MaxPlayerCount)\n• none: players only\nMore slots in the entry list means busier traffic.
 ai.max_player_count_hover = Soft player limit; keeps auto slots free for AI. 0 = off.
 ai.per_player = AI per player:
 ai.max_total = Max AI total:
@@ -740,7 +733,7 @@ rb.drivers.own_hover = Off = follows the car type
 rb.drivers.per_car_note = Type comes from ui_car.json (tags/class). A car's own character applies on every server with that car. Pace adds to the difficulty.
 rb.spawn.title = Spawning
 rb.spawn.distance = AI appears this many meters ahead of you
-rb.spawn.per_player = AI cars per player
+rb.spawn.per_player_ai_tab = AI cars per player: {n} (set on the AI tab)
 rb.spawn.per_player_hover = AiPerPlayerTargetCount: the number of AI cars AssettoServer tries to keep around each player. 5 to 10 gives a full track without it getting crowded.
 rb.spawn.ai_slots = {ai_slots} AI slots in the entry list
 rb.spawn.overbooking = More AI per player than AI slots: AssettoServer then lets several AI cars share one slot (overbooking). That works, but those cars are the same model. Add AI slots for more variety.
@@ -920,7 +913,7 @@ rb.check.apply_recommended = Apply recommended values
 rb.check.apply_recommended_hover = Sets the number of extra lanes, the spacing and the lane change duration. Then press 'Generate lanes'.
 rb.check.already_recommended = recommended values are already set
 rb.check.spline_from = Spline read from {dir}
-rb.cars.title = Cars
+rb.cars.title = Car performance (Rubberband)
 rb.cars.weight = Difference between cars counts:
 rb.cars.weight_none = no (all cars equal)
 rb.cars.weight_realistic = realistic
@@ -1293,3 +1286,69 @@ pl.unban = Unban
 pl.unbanned = {id} removed from blacklist.txt. The server picks it up by itself.
 pl.unban_failed = Could not change blacklist.txt: {err}
 pl.banned_note = Bans are stored in blacklist.txt in the server folder, by Steam ID.
+
+# AI map (src/content/spline_map.rs)
+aim.err_empty = The AI spline has no points.
+
+# AI tab (src/app/ui/ai_tab.rs)
+ai.preset_title = Quick setup
+ai.preset_quiet = 🚗 Quiet traffic
+ai.preset_quiet_hover = AssettoServer defaults with fewer cars and more space between them. Relaxed cruising.
+ai.preset_busy = 🚙 Busy traffic
+ai.preset_busy_hover = Twice as many cars per player, a bit faster and closer together, spawning closer ahead of you.
+ai.preset_chaos = 🔥 Chaos
+ai.preset_chaos_hover = Lots of fast cars close together, big speed differences, no waiting after a crash. Fun for a laugh, not for clean racing.
+ai.preset_active = Active: {name}. Change anything below and it becomes your own setup.
+ai.preset_custom = Your own setup (no preset matches exactly). A preset only changes speed, cornering, distances, spawning and the number of cars; everything else stays.
+ai.basics_title = Main settings
+ai.seats_title = AI fills empty seats
+ai.seats_counts = Seats: {players} players only · {auto} AI until a player joins · {fixed} always AI
+ai.seats_help = An "auto" seat is driven by AI while it is free; when a player picks it, the AI car leaves, and it comes back when the player leaves. This way the grid is always full.
+ai.seats_fill = Let AI fill all free player seats
+ai.seats_fill_hover = Turns every players-only seat into an auto seat and switches AI on. Players can still take every seat.
+ai.seats_fixed_to_auto = Let players take AI seats too
+ai.seats_fixed_to_auto_hover = Turns "always AI" seats into auto seats.
+ai.seats_players_only = Free seats for players only
+ai.seats_players_only_hover = Turns auto seats back into players-only seats.
+ai.max_players = Max players:
+ai.max_players_off = no limit: players can take every seat
+ai.max_players_on = at least {n} seats stay AI
+ai.adv_title = ⚙ Advanced: every AI setting
+ai.adv_intro = Every AiParams option of AssettoServer, with its own explanation. Bold = changed from the default; ↺ puts the default back. Hover a name for the full text.
+ai.adv_reset_all = Reset all to defaults
+ai.adv_reset_all_hover = Puts every AI setting on this list back to the AssettoServer default. Seats and per-car settings stay.
+ai.grp_driving = Speed and cornering
+ai.grp_amount = Number of cars and lanes
+ai.grp_distance = Distances and collisions
+ai.grp_spawn = Spawning and despawning around players
+ai.grp_other = Other
+ai.cars_title = 🚘 AssettoServer settings per car model
+ai.cars_intro = Different AI settings for one car model, for example a slow truck or a fast sports car among the traffic. Only what you add here is changed; the rest follows the settings above.
+ai.cars_not_in_server = (not in this server's entry list)
+ai.cars_remove = Remove the settings for this car
+ai.cars_add = Add settings for this car
+ai.cars_add_setting = + Add a setting
+ai.cars_unset = Remove this setting (the general value applies again)
+ai.cars_lanes = Only in these lanes:
+ai.cars_empty_model = An entry has no car model; AssettoServer ignores it.
+
+# AI map (src/app/ui/ai_tab.rs)
+aim.title = 🗺 Spline check
+aim.intro = Draws the AI line over the track map of the chosen layout, so you can see whether the AI spline belongs to this layout.
+aim.check = Check the spline
+aim.again = Check again
+aim.stats = AI line: {km} km, {n} points.
+aim.open_line = The line is not closed (gap of {m} m between end and start). Fine for a point-to-point road, odd for a circuit.
+aim.good = ✔ The AI line fits this layout: {fit}% lies on the track map and it covers {cov}% of the track.
+aim.partial = ⚠ The AI line lies on the track ({fit}%) but covers only {cov}% of it. Parts of this layout have no AI, or the map shows more roads than the AI drives.
+aim.mismatch = ✖ Only {fit}% of the AI line lies on the track map ({cov}% covered). The spline most likely belongs to another layout or another version of the track.
+aim.no_map = No map.png or data/map.ini found in {dir}; the line is drawn without a map.
+aim.legend = Orange: AI line. Green dot: start of the line. Grey: track map of the layout.
+ai.kind_title = Kind of AI
+ai.kind_traffic = Traffic (free roam)
+ai.kind_traffic_explain = AssettoServer drives the AI as traffic on the spline. Set it up here. For AI that races and keeps pace with players, switch to Race mode on the Rubberband AI tab.
+ai.kind_race = Race (Rubberband AI)
+ai.kind_race_explain = Rubberband AI is on. It sets the speed of each AI car, where AI spawns and, with "adjust car physics", acceleration, braking and cornering. Those settings are on the Rubberband AI tab; here you set the number of cars, seats, spline and the rest. Fields marked 🏁 are controlled by Rubberband AI.
+ai.kind_open_rb = Open Rubberband AI tab
+ai.rb_managed = Controlled by Rubberband AI in Race mode: it sets this per AI car or from its own settings, so a value here has little or no effect. Change it on the Rubberband AI tab.
+ai.adv_rb_note = 🏁 = controlled by Rubberband AI while Race mode is on. You can still change these, but Rubberband AI overrides them or writes its own values when you change its settings.

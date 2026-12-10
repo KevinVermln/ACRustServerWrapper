@@ -24,7 +24,7 @@ pub struct Field {
 }
 
 impl Field {
-    fn key(&self) -> String {
+    pub fn key(&self) -> String {
         self.path.join(".")
     }
 }
@@ -311,6 +311,131 @@ pub fn apply_ai_preset(f: &mut ServerFiles, race: bool) {
     f.ai = server::ai_from_yaml(&f.extra_text);
 }
 
+
+/// Kant-en-klare AI-instellingen voor de tab AI. Elke preset zet alle `PRESET_KEYS`:
+/// eerst de standaardwaarde, daarna de eigen waarden. Overige AiParams blijven staan.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AiPreset {
+    Quiet,
+    Busy,
+    Chaos,
+}
+
+impl AiPreset {
+    /// Racen zit niet bij de presets: dat is de race-modus van Rubberband AI (die zet `RACE_PRESET`).
+    pub const ALL: [AiPreset; 3] = [AiPreset::Quiet, AiPreset::Busy, AiPreset::Chaos];
+
+    pub fn values(self) -> &'static [(&'static str, &'static str)] {
+        match self {
+            AiPreset::Quiet => &[("AiPerPlayerTargetCount", "6"), ("TrafficDensity", "0.7"), ("MinAiSafetyDistanceMeters", "30"), ("MaxAiSafetyDistanceMeters", "90")],
+            AiPreset::Busy => &[
+                ("AiPerPlayerTargetCount", "20"),
+                ("MaxSpeedKph", "100"),
+                ("MinAiSafetyDistanceMeters", "15"),
+                ("MaxAiSafetyDistanceMeters", "40"),
+                ("MinSpawnDistancePoints", "60"),
+                ("MaxSpawnDistancePoints", "300"),
+                ("SpawnSafetyDistanceToPlayerMeters", "100"),
+            ],
+            AiPreset::Chaos => &[
+                ("AiPerPlayerTargetCount", "25"),
+                ("MaxSpeedKph", "170"),
+                ("RightLaneOffsetKph", "0"),
+                ("MaxSpeedVariationPercent", "0.3"),
+                ("CorneringSpeedFactor", "1.1"),
+                ("CorneringBrakeDistanceFactor", "1.2"),
+                ("CorneringBrakeForceFactor", "1"),
+                ("DefaultAcceleration", "6"),
+                ("DefaultDeceleration", "10"),
+                ("MinAiSafetyDistanceMeters", "6"),
+                ("MaxAiSafetyDistanceMeters", "14"),
+                ("MinSpawnDistancePoints", "40"),
+                ("MaxSpawnDistancePoints", "160"),
+                ("SpawnSafetyDistanceToPlayerMeters", "50"),
+                ("PlayerRadiusMeters", "400"),
+                ("PlayerPositionOffsetMeters", "0"),
+                ("MinCollisionStopTimeSeconds", "0"),
+                ("MaxCollisionStopTimeSeconds", "0"),
+                ("IgnoreObstaclesAfterSeconds", "3"),
+            ],
+        }
+    }
+}
+
+/// Alle keys die een preset aanraakt.
+pub fn preset_keys() -> Vec<&'static str> {
+    let mut keys: Vec<&str> = AiPreset::ALL.iter().flat_map(|p| p.values().iter().map(|(k, _)| *k)).collect();
+    keys.sort_unstable();
+    keys.dedup();
+    keys
+}
+
+fn default_of(key: &str) -> String {
+    ai_fields().find(|fl| fl.path[1] == key).map(|fl| fl.default.clone()).unwrap_or_default()
+}
+
+fn preset_value(p: AiPreset, key: &str) -> String {
+    p.values().iter().find(|(k, _)| *k == key).map(|(_, v)| v.to_string()).unwrap_or_else(|| default_of(key))
+}
+
+pub fn apply_preset(f: &mut ServerFiles, p: AiPreset) {
+    f.extra_text = server::apply_ai_to_yaml(&f.extra_text, &f.ai);
+    for k in preset_keys() {
+        f.extra_text = yaml::set(&f.extra_text, &["AiParams", k], &preset_value(p, k));
+    }
+    f.ai = server::ai_from_yaml(&f.extra_text);
+}
+
+/// Welke preset nu precies geldt, als er een is.
+pub fn active_preset(f: &ServerFiles) -> Option<AiPreset> {
+    let text = server::apply_ai_to_yaml(&f.extra_text, &f.ai);
+    let same = |a: &str, b: &str| match (a.trim().parse::<f64>(), b.trim().parse::<f64>()) {
+        (Ok(x), Ok(y)) => (x - y).abs() < 1e-9,
+        _ => a.trim() == b.trim(),
+    };
+    AiPreset::ALL.into_iter().find(|p| {
+        preset_keys().iter().all(|k| {
+            let want = preset_value(*p, k);
+            let have = yaml::get(&text, &["AiParams", k]).filter(|v| !v.trim().is_empty()).unwrap_or_else(|| default_of(k));
+            same(&have, &want)
+        })
+    })
+}
+
+/// AiParams-velden voor de tab AI, in groepen. Velden die het formulier al toont, zitten er ook in.
+pub fn ai_field_group(key: &str) -> &'static str {
+    match key {
+        "MaxSpeedKph" | "RightLaneOffsetKph" | "MaxSpeedVariationPercent" | "CorneringSpeedFactor" | "CorneringBrakeDistanceFactor"
+        | "CorneringBrakeForceFactor" | "DefaultAcceleration" | "DefaultDeceleration" => "driving",
+        "AiPerPlayerTargetCount" | "MaxAiTargetCount" | "TrafficDensity" | "HourlyTrafficDensity" | "MaxPlayerCount" | "TwoWayTraffic"
+        | "WrongWayTraffic" | "LaneWidthMeters" => "amount",
+        "MinAiSafetyDistanceMeters" | "MaxAiSafetyDistanceMeters" | "MinCollisionStopTimeSeconds" | "MaxCollisionStopTimeSeconds"
+        | "IgnoreObstaclesAfterSeconds" | "IgnorePlayerObstacleSpheres" => "distance",
+        "PlayerRadiusMeters" | "PlayerPositionOffsetMeters" | "PlayerAfkTimeoutSeconds" | "MaxPlayerDistanceToAiSplineMeters"
+        | "MinSpawnDistancePoints" | "MaxSpawnDistancePoints" | "StateSpawnDistanceMeters" | "MinStateDistanceMeters"
+        | "SpawnSafetyDistanceToPlayerMeters" | "MinSpawnProtectionTimeSeconds" | "MaxSpawnProtectionTimeSeconds" | "AiBehaviorUpdateIntervalHz" => "spawn",
+        _ => "other",
+    }
+}
+
+pub const AI_FIELD_GROUPS: [&str; 5] = ["driving", "amount", "distance", "spawn", "other"];
+
+/// Alle losse AiParams-opties uit het schema.
+/// AiParams die Rubberband AI in race-modus zelf zet of per auto overschrijft.
+/// `physics`: of "auto-fysica aanpassen" aan staat (dan ook optrekken, remmen en bochten).
+pub fn rubberband_manages(key: &str, physics: bool) -> bool {
+    match key {
+        "MaxSpeedKph" | "RightLaneOffsetKph" | "MaxSpeedVariationPercent" | "MinSpawnDistancePoints" | "MaxSpawnDistancePoints"
+        | "SpawnSafetyDistanceToPlayerMeters" | "PlayerRadiusMeters" | "PlayerPositionOffsetMeters" | "IgnoreObstaclesAfterSeconds" | "LaneWidthMeters" => true,
+        "DefaultAcceleration" | "DefaultDeceleration" | "CorneringSpeedFactor" | "CorneringBrakeDistanceFactor" | "CorneringBrakeForceFactor" => physics,
+        _ => false,
+    }
+}
+
+pub fn ai_fields() -> impl Iterator<Item = &'static Field> {
+    schema().iter().filter(|fl| fl.path.len() == 2 && fl.path[0] == "AiParams" && fl.path[1] != "LaneCountSpecificOverrides")
+}
+
 #[derive(Default)]
 pub struct AdvancedState {
     pub filter: String,
@@ -384,7 +509,7 @@ pub fn advanced_tab(ui: &mut egui::Ui, f: &mut ServerFiles, st: &mut AdvancedSta
     changed
 }
 
-fn yaml_field_row(ui: &mut egui::Ui, f: &mut ServerFiles, fl: &Field) -> bool {
+pub(crate) fn yaml_field_row(ui: &mut egui::Ui, f: &mut ServerFiles, fl: &Field) -> bool {
     let path: Vec<&str> = fl.path.iter().map(String::as_str).collect();
     let present = yaml::get(&f.extra_text, &path);
     let mut value = present.clone().unwrap_or_else(|| fl.default.trim_matches('\'').to_string());
@@ -706,5 +831,26 @@ mod tests {
         let mut g = ServerFiles::new_default(t.path(), "n", "t", "");
         add_section(&mut g, "RACE", &[("NAME", "Race"), ("LAPS", "10")]);
         assert_eq!(g.server_ini.get("RACE", "LAPS"), Some("10"));
+    }
+
+    #[test]
+    fn presets_apply_and_are_recognised() {
+        let mut f = ServerFiles::new_default(std::path::Path::new("does-not-exist"), "s", "t", "");
+        f.ai.name_prefix = "Bot".into();
+        for p in AiPreset::ALL {
+            apply_preset(&mut f, p);
+            assert_eq!(active_preset(&f), Some(p), "{p:?}");
+            // Wat een preset niet aanraakt, blijft staan.
+            assert_eq!(f.ai.name_prefix, "Bot");
+        }
+        apply_preset(&mut f, AiPreset::Chaos);
+        assert_eq!(f.ai.max_speed_kph, 170.0);
+        f.ai.max_speed_kph = 171.0;
+        assert_eq!(active_preset(&f), None);
+        // Elke preset-key bestaat in het schema.
+        for k in preset_keys() {
+            assert!(ai_fields().any(|fl| fl.path[1] == k), "{k}");
+        }
+        assert!(ai_fields().count() >= 40);
     }
 }

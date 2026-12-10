@@ -638,16 +638,9 @@ track.params.none = '{name}' heeft geen geotags en geen bekend land in ui_track.
 track.params.write_failed = Kan {path} niet schrijven: {e}
 
 # AI-tab
-ai.preset = Rijgedrag-preset:
-ai.preset_traffic = 🚗 Verkeer (standaard)
-ai.preset_traffic_hover = Zet snelheid, bochten, afstanden en spawnen terug naar de standaard van AssettoServer
-ai.preset_race = 🏁 Race-achtig
-ai.preset_race_hover = Sneller (160 km/u), sneller door bochten, later en harder remmen, sneller optrekken, spawnt dichter vóór je en blijft langer in de buurt. Fijnafstemmen kan op de tab Geavanceerd.
-ai.note_traffic = Let op: AssettoServer-AI is verkeer op de spline. Echt rubberbanden (AI past snelheid aan de speler aan) kan niet met instellingen; daarvoor is een eigen serverplugin nodig.
 ai.enable = AI-verkeer inschakelen (EnableAi)
 ai.spline_found = ✔ AI-spline gevonden in {dir}
 ai.spline_missing = ⚠ Geen fast_lane.ai(p) in {dir}
-ai.slots_help = Welke slots AI zijn stel je in op de tab Entry list:\n• fixed: altijd AI, spelers kunnen dit slot niet kiezen\n• auto: AI zolang er geen speler in zit (gebruik dan MaxPlayerCount)\n• none: alleen spelers\nMeer slots in de entry list geeft drukker verkeer.
 ai.max_player_count_hover = Zachte spelerlimiet; houdt auto-slots vrij voor AI. 0 = uit.
 ai.per_player = AI per speler:
 ai.max_total = Max AI totaal:
@@ -740,7 +733,7 @@ rb.drivers.own_hover = Uit = volgt de soort auto
 rb.drivers.per_car_note = Soort komt uit ui_car.json (tags/klasse). Eigen karakter per auto geldt op elke server met die auto. Tempo telt op bij de moeilijkheid.
 rb.spawn.title = Spawnen
 rb.spawn.distance = AI verschijnt vanaf zoveel meter vóór je
-rb.spawn.per_player = AI-auto's per speler
+rb.spawn.per_player_ai_tab = AI-auto's per speler: {n} (in te stellen op de tab AI)
 rb.spawn.per_player_hover = AiPerPlayerTargetCount: zoveel AI-auto's probeert AssettoServer rond elke speler te houden. 5 tot 10 geeft een volle baan zonder dat het druk wordt.
 rb.spawn.ai_slots = {ai_slots} AI-slots in de entry list
 rb.spawn.overbooking = Meer AI per speler dan AI-slots: AssettoServer laat dan meerdere AI-auto's één slot delen (overbooking). Dat werkt, maar die auto's zijn hetzelfde model. Voeg AI-slots toe voor meer variatie.
@@ -920,7 +913,7 @@ rb.check.apply_recommended = Aanbevolen waarden toepassen
 rb.check.apply_recommended_hover = Zet het aantal extra lijnen, de tussenafstand en de wisselduur. Druk daarna op 'Rijlijnen genereren'.
 rb.check.already_recommended = aanbevolen waarden staan al ingesteld
 rb.check.spline_from = Spline gelezen uit {dir}
-rb.cars.title = Auto's
+rb.cars.title = Prestaties per auto (Rubberband)
 rb.cars.weight = Verschil tussen auto's telt mee:
 rb.cars.weight_none = nee (alle auto's gelijk)
 rb.cars.weight_realistic = realistisch
@@ -1293,3 +1286,69 @@ pl.unban = Ban opheffen
 pl.unbanned = {id} uit blacklist.txt gehaald. De server pakt dat zelf op.
 pl.unban_failed = Kon blacklist.txt niet aanpassen: {err}
 pl.banned_note = Bans staan per Steam-ID in blacklist.txt in de servermap.
+
+# AI-kaart (src/content/spline_map.rs)
+aim.err_empty = De AI-spline heeft geen punten.
+
+# Tab AI (src/app/ui/ai_tab.rs)
+ai.preset_title = Snel instellen
+ai.preset_quiet = 🚗 Rustig verkeer
+ai.preset_quiet_hover = Standaard van AssettoServer, met minder auto's en meer ruimte ertussen. Rustig cruisen.
+ai.preset_busy = 🚙 Druk verkeer
+ai.preset_busy_hover = Twee keer zoveel auto's per speler, iets sneller en dichter op elkaar, en ze verschijnen dichter vóór je.
+ai.preset_chaos = 🔥 Chaos
+ai.preset_chaos_hover = Veel snelle auto's dicht op elkaar, grote snelheidsverschillen, niet wachten na een botsing. Leuk voor de lol, niet voor net racen.
+ai.preset_active = Actief: {name}. Verander je hieronder iets, dan wordt het je eigen instelling.
+ai.preset_custom = Eigen instelling (geen preset past precies). Een preset verandert alleen snelheid, bochten, afstanden, verschijnen en het aantal auto's; de rest blijft staan.
+ai.basics_title = Belangrijkste instellingen
+ai.seats_title = AI vult lege plekken
+ai.seats_counts = Plekken: {players} alleen spelers · {auto} AI tot er een speler komt · {fixed} altijd AI
+ai.seats_help = Een "auto"-plek rijdt AI zolang hij vrij is; kiest een speler hem, dan verdwijnt de AI-auto, en hij komt terug als de speler weggaat. Zo is het veld altijd vol.
+ai.seats_fill = Laat AI alle vrije spelersplekken vullen
+ai.seats_fill_hover = Maakt van elke plek voor alleen spelers een auto-plek en zet AI aan. Spelers kunnen nog steeds elke plek nemen.
+ai.seats_fixed_to_auto = Spelers mogen ook AI-plekken nemen
+ai.seats_fixed_to_auto_hover = Maakt van "altijd AI"-plekken auto-plekken.
+ai.seats_players_only = Vrije plekken alleen voor spelers
+ai.seats_players_only_hover = Maakt van auto-plekken weer plekken voor alleen spelers.
+ai.max_players = Max spelers:
+ai.max_players_off = geen grens: spelers kunnen elke plek nemen
+ai.max_players_on = minstens {n} plekken blijven AI
+ai.adv_title = ⚙ Geavanceerd: elke AI-instelling
+ai.adv_intro = Elke AiParams-optie van AssettoServer, met eigen uitleg. Vet = anders dan standaard; ↺ zet de standaard terug. Ga met de muis op een naam staan voor de volledige tekst.
+ai.adv_reset_all = Alles naar standaard
+ai.adv_reset_all_hover = Zet elke AI-instelling in deze lijst terug op de standaard van AssettoServer. Plekken en instellingen per auto blijven.
+ai.grp_driving = Snelheid en bochten
+ai.grp_amount = Aantal auto's en rijstroken
+ai.grp_distance = Afstanden en botsingen
+ai.grp_spawn = Verschijnen en verdwijnen rond spelers
+ai.grp_other = Overig
+ai.cars_title = 🚘 AssettoServer-instellingen per automodel
+ai.cars_intro = Andere AI-instellingen voor één automodel, bijvoorbeeld een langzame vrachtwagen of een snelle sportauto tussen het verkeer. Alleen wat je hier toevoegt verandert; de rest volgt de instellingen hierboven.
+ai.cars_not_in_server = (staat niet in de entry list van deze server)
+ai.cars_remove = Instellingen voor deze auto verwijderen
+ai.cars_add = Instellingen voor deze auto toevoegen
+ai.cars_add_setting = + Instelling toevoegen
+ai.cars_unset = Deze instelling weghalen (de algemene waarde geldt weer)
+ai.cars_lanes = Alleen op deze rijstroken:
+ai.cars_empty_model = Een regel heeft geen automodel; AssettoServer slaat hem over.
+
+# AI-kaart (src/app/ui/ai_tab.rs)
+aim.title = 🗺 Spline-check
+aim.intro = Tekent de AI-lijn over de baankaart van de gekozen layout, zodat je ziet of de AI-spline bij deze layout hoort.
+aim.check = Spline controleren
+aim.again = Opnieuw controleren
+aim.stats = AI-lijn: {km} km, {n} punten.
+aim.open_line = De lijn is niet rond (gat van {m} m tussen eind en begin). Prima voor een weg van A naar B, vreemd voor een circuit.
+aim.good = ✔ De AI-lijn past bij deze layout: {fit}% ligt op de baankaart en hij dekt {cov}% van de baan.
+aim.partial = ⚠ De AI-lijn ligt op de baan ({fit}%) maar dekt maar {cov}% ervan. Delen van deze layout hebben geen AI, of de kaart toont meer wegen dan de AI rijdt.
+aim.mismatch = ✖ Maar {fit}% van de AI-lijn ligt op de baankaart ({cov}% gedekt). De spline hoort waarschijnlijk bij een andere layout of een andere versie van de baan.
+aim.no_map = Geen map.png of data/map.ini gevonden in {dir}; de lijn staat er zonder kaart.
+aim.legend = Oranje: AI-lijn. Groene stip: begin van de lijn. Grijs: baankaart van de layout.
+ai.kind_title = Soort AI
+ai.kind_traffic = Verkeer (free roam)
+ai.kind_traffic_explain = AssettoServer rijdt de AI als verkeer op de spline. Dat stel je hier in. Wil je AI die racet en het tempo van spelers volgt, zet dan race-modus aan op de tab Rubberband AI.
+ai.kind_race = Race (Rubberband AI)
+ai.kind_race_explain = Rubberband AI staat aan. Die bepaalt de snelheid van elke AI-auto, waar AI verschijnt en, met "auto-fysica aanpassen", optrekken, remmen en bochten. Die instellingen staan op de tab Rubberband AI; hier stel je het aantal auto's, de plekken, de spline en de rest in. Velden met 🏁 worden door Rubberband AI bepaald.
+ai.kind_open_rb = Tab Rubberband AI openen
+ai.rb_managed = Wordt in race-modus door Rubberband AI bepaald: die zet dit per AI-auto of uit zijn eigen instellingen, dus een waarde hier heeft weinig of geen effect. Verander het op de tab Rubberband AI.
+ai.adv_rb_note = 🏁 = bepaald door Rubberband AI zolang race-modus aan staat. Je kunt ze nog veranderen, maar Rubberband AI overschrijft ze of zet eigen waarden zodra je zijn instellingen wijzigt.
