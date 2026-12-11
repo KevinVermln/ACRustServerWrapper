@@ -1352,3 +1352,23 @@ ai.kind_race_explain = Rubberband AI is on. It sets the speed of each AI car, wh
 ai.kind_open_rb = Open Rubberband AI tab
 ai.rb_managed = Controlled by Rubberband AI in Race mode: it sets this per AI car or from its own settings, so a value here has little or no effect. Change it on the Rubberband AI tab.
 ai.adv_rb_note = 🏁 = controlled by Rubberband AI while Race mode is on. You can still change these, but Rubberband AI overrides them or writes its own values when you change its settings.
+
+# Duplicate server
+dup.err_exists = The folder {dir} already exists and is not empty. Pick another name or folder.
+dup.err_inside = The copy cannot go inside the server folder itself.
+dup.title = Duplicate server
+dup.intro = Makes a copy of '{name}' with its settings, entry list, AI, plugins, Rubberband AI settings and what it learned. The copy gets its own free ports.
+dup.name = Name:
+dup.parent = Folder:
+dup.target = New server folder: {dir}
+dup.what_sync = Content (track and cars) is set up again from your AC installation, like for a new server. Logs and shared content zips are not copied.
+dup.what_copy = No AC folder is set, so the content folder is copied as well. Logs and shared content zips are not copied.
+dup.unsaved = This server has unsaved changes. They are saved first, so the copy has them too.
+dup.go = Duplicate
+dup.default_name = {name} (copy)
+dup.default_name_n = {name} (copy {n})
+dup.err_save = Saving the server failed, so it was not duplicated.
+dup.log = [duplicate] Copied {n} files from {from}. New ports: TCP/UDP {tcp}, HTTP {http}.
+dup.done = '{name}' created, on ports TCP/UDP {tcp} and HTTP {http}.
+central.duplicate_btn = ⧉ Duplicate
+central.duplicate_hover = Copy this server to a new folder with its own name and ports

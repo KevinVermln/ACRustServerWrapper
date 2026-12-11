@@ -32,6 +32,7 @@ impl WrapperApp {
             Action::OpenFolder => {
                 let _ = std::process::Command::new("explorer").arg(&self.servers[i].folder).spawn();
             }
+            Action::Duplicate => self.open_duplicate(i),
             Action::Remove => self.confirm_remove = Some(i),
             Action::Fix(fix) => self.apply_fix(i, fix),
         }
@@ -396,6 +397,83 @@ impl WrapperApp {
         if self.ac.is_valid() {
             self.sync_content(i);
         }
+        Ok(())
+    }
+
+    pub(crate) fn open_duplicate(&mut self, i: usize) {
+        let s = &self.servers[i];
+        let parent = s.folder.parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_else(|| self.settings.servers_root.clone());
+        let mut name = t!("dup.default_name", name = s.name).to_string();
+        // Bestaat de map al, dan "(kopie 2)", "(kopie 3)"...
+        let mut n = 2;
+        while PathBuf::from(&parent).join(provision::folder_name_for(&name)).exists() {
+            name = t!("dup.default_name_n", name = s.name, n = n).to_string();
+            n += 1;
+        }
+        self.duplicate = Some(crate::app::DuplicateForm { source: i, name, parent, error: None });
+    }
+
+    /// Alle poorten die de servers in de lijst gebruiken (TCP, UDP, HTTP en RCON).
+    fn used_ports(&self) -> Vec<u16> {
+        self.servers
+            .iter()
+            .filter_map(|s| s.files.as_ref())
+            .flat_map(|f| [f.settings.tcp_port, f.settings.udp_port, f.settings.http_port, crate::app::ui::players_tab::rcon_port(f)])
+            .filter(|p| *p != 0)
+            .collect()
+    }
+
+    /// Kopieert server `i` naar een nieuwe map met eigen naam en vrije poorten, en zet hem in de lijst.
+    pub(crate) fn duplicate_server(&mut self) -> Result<(), String> {
+        let form = self.duplicate.as_ref().ok_or("no form")?;
+        let (i, name, parent) = (form.source, form.name.trim().to_string(), form.parent.trim().to_string());
+        if name.is_empty() {
+            return Err(t!("act.wizard.no_name").into());
+        }
+        if parent.is_empty() {
+            return Err(t!("act.wizard.no_parent").into());
+        }
+        if i >= self.servers.len() {
+            return Err("server gone".into());
+        }
+        // Niet-opgeslagen wijzigingen gaan mee: eerst opslaan.
+        if self.servers[i].dirty {
+            self.save_server(i, false);
+            if self.servers[i].dirty {
+                return Err(t!("dup.err_save").into());
+            }
+        }
+        let target = PathBuf::from(&parent).join(provision::folder_name_for(&name));
+        let copy_content = !self.ac.is_valid();
+        let n = provision::duplicate_folder(&self.servers[i].folder, &target, copy_content)?;
+
+        let mut files = ServerFiles::load(&target)?;
+        let mut used = self.used_ports();
+        let tcp = first_free_port(&used, 9600);
+        used.push(tcp);
+        let http = first_free_port(&used, 8081);
+        used.push(http);
+        files.settings.name = name.clone();
+        files.settings.tcp_port = tcp;
+        files.settings.udp_port = tcp;
+        files.settings.http_port = http;
+        if crate::app::ui::players_tab::rcon_port(&files) != 0 {
+            let rcon = first_free_port(&used, tcp.saturating_add(200));
+            files.extra_text = crate::server::yaml_edit::set(&files.extra_text, &["RconPort"], &rcon.to_string());
+        }
+        files.save()?;
+
+        let slot = ServerSlot::open(&ServerRef { name: name.clone(), folder: target.to_string_lossy().to_string() });
+        push(&slot.log, t!("dup.log", n = n, from = self.servers[i].folder.display(), tcp = tcp, http = http));
+        self.servers.push(slot);
+        let new = self.servers.len() - 1;
+        self.selected = Some(new);
+        self.tab = Tab::Server;
+        self.save_settings();
+        if !copy_content {
+            self.sync_content(new);
+        }
+        self.ok(t!("dup.done", name = name, tcp = tcp, http = http));
         Ok(())
     }
 

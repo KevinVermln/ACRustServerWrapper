@@ -112,8 +112,17 @@ pub(crate) enum Action {
     Start,
     Stop,
     OpenFolder,
+    Duplicate,
     Remove,
     Fix(Fix),
+}
+
+/// Venster "Server dupliceren".
+pub(crate) struct DuplicateForm {
+    pub(crate) source: usize,
+    pub(crate) name: String,
+    pub(crate) parent: String,
+    pub(crate) error: Option<String>,
 }
 
 struct Wizard {
@@ -149,6 +158,7 @@ pub struct WrapperApp {
     show_settings: bool,
     show_changelog: bool,
     confirm_remove: Option<usize>,
+    duplicate: Option<DuplicateForm>,
     thumbs: crate::content::thumbs::Thumbs,
     picker: Option<PickTarget>,
     picker_filter: String,
@@ -246,6 +256,7 @@ impl WrapperApp {
         self.picker_window(ctx);
         self.car_picker_window(ctx);
         self.confirm_window(ctx);
+        self.duplicate_window(ctx);
         self.onboarding_window(ctx);
     }
 }
@@ -282,6 +293,7 @@ impl WrapperApp {
             show_settings: false,
             show_changelog: false,
             confirm_remove: None,
+            duplicate: None,
             thumbs,
             picker: None,
             picker_filter: String::new(),

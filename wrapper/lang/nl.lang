@@ -1352,3 +1352,23 @@ ai.kind_race_explain = Rubberband AI staat aan. Die bepaalt de snelheid van elke
 ai.kind_open_rb = Tab Rubberband AI openen
 ai.rb_managed = Wordt in race-modus door Rubberband AI bepaald: die zet dit per AI-auto of uit zijn eigen instellingen, dus een waarde hier heeft weinig of geen effect. Verander het op de tab Rubberband AI.
 ai.adv_rb_note = 🏁 = bepaald door Rubberband AI zolang race-modus aan staat. Je kunt ze nog veranderen, maar Rubberband AI overschrijft ze of zet eigen waarden zodra je zijn instellingen wijzigt.
+
+# Server dupliceren
+dup.err_exists = De map {dir} bestaat al en is niet leeg. Kies een andere naam of map.
+dup.err_inside = De kopie kan niet in de servermap zelf.
+dup.title = Server dupliceren
+dup.intro = Maakt een kopie van '{name}' met instellingen, entry list, AI, plugins, Rubberband AI-instellingen en wat hij geleerd heeft. De kopie krijgt eigen vrije poorten.
+dup.name = Naam:
+dup.parent = Map:
+dup.target = Nieuwe servermap: {dir}
+dup.what_sync = Content (baan en auto's) wordt opnieuw klaargezet uit je AC-installatie, net als bij een nieuwe server. Logs en gedeelde content-zips gaan niet mee.
+dup.what_copy = Er is geen AC-map ingesteld, dus de contentmap gaat ook mee. Logs en gedeelde content-zips gaan niet mee.
+dup.unsaved = Deze server heeft niet-opgeslagen wijzigingen. Die worden eerst opgeslagen, zodat de kopie ze ook heeft.
+dup.go = Dupliceren
+dup.default_name = {name} (kopie)
+dup.default_name_n = {name} (kopie {n})
+dup.err_save = Opslaan van de server mislukte, dus hij is niet gedupliceerd.
+dup.log = [dupliceren] {n} bestanden gekopieerd uit {from}. Nieuwe poorten: TCP/UDP {tcp}, HTTP {http}.
+dup.done = '{name}' aangemaakt, op poorten TCP/UDP {tcp} en HTTP {http}.
+central.duplicate_btn = ⧉ Dupliceren
+central.duplicate_hover = Kopieer deze server naar een nieuwe map met eigen naam en poorten

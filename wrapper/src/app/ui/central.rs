@@ -261,6 +261,9 @@ fn server_header(
         if ui.button(t!("central.open_folder")).clicked() {
             *action = Some((i, Action::OpenFolder));
         }
+        if ui.add_enabled(slot.files.is_some(), egui::Button::new(t!("central.duplicate_btn"))).on_hover_text(t!("central.duplicate_hover")).clicked() {
+            *action = Some((i, Action::Duplicate));
+        }
         if ui.add_enabled(!running, egui::Button::new(t!("central.remove_btn"))).clicked() {
             *action = Some((i, Action::Remove));
         }
@@ -331,4 +334,68 @@ fn issues_panel(ui: &mut egui::Ui, issues: &[Issue], i: usize, action: &mut Opti
                 });
             }
         });
+}
+
+impl WrapperApp {
+    pub(crate) fn duplicate_window(&mut self, ctx: &egui::Context) {
+        let Some(form) = self.duplicate.as_mut() else { return };
+        if form.source >= self.servers.len() {
+            self.duplicate = None;
+            return;
+        }
+        let src = &self.servers[form.source];
+        let (src_name, dirty, ac_ok) = (src.name.clone(), src.dirty, self.ac.is_valid());
+        let mut go = false;
+        let mut close = false;
+        egui::Window::new(t!("dup.title")).id(egui::Id::new("duplicate_server")).collapsible(false).resizable(false).show(ctx, |ui| {
+            ui.label(t!("dup.intro", name = src_name));
+            ui.add_space(6.0);
+            egui::Grid::new("dup_grid").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
+                ui.label(t!("dup.name"));
+                ui.add(egui::TextEdit::singleline(&mut form.name).desired_width(300.0));
+                ui.end_row();
+                ui.label(t!("dup.parent"));
+                ui.horizontal(|ui| {
+                    ui.add(egui::TextEdit::singleline(&mut form.parent).desired_width(300.0));
+                    if ui.small_button("📁").clicked() {
+                        if let Some(p) = rfd::FileDialog::new().set_directory(&form.parent).pick_folder() {
+                            form.parent = p.to_string_lossy().to_string();
+                        }
+                    }
+                });
+                ui.end_row();
+            });
+            ui.label(theme::muted(t!("dup.target", dir = std::path::Path::new(&form.parent).join(crate::server::provision::folder_name_for(&form.name)).display())).size(12.0));
+            ui.add_space(4.0);
+            ui.label(theme::muted(if ac_ok { t!("dup.what_sync") } else { t!("dup.what_copy") }).size(12.0));
+            if dirty {
+                ui.colored_label(theme::palette().warning, t!("dup.unsaved"));
+            }
+            if let Some(e) = &form.error {
+                ui.colored_label(theme::palette().destructive, e);
+            }
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                if ui.add(theme::primary_button(t!("dup.go"))).clicked() {
+                    go = true;
+                }
+                if ui.button(t!("common.cancel")).clicked() {
+                    close = true;
+                }
+            });
+        });
+        if go {
+            match self.duplicate_server() {
+                Ok(()) => close = true,
+                Err(e) => {
+                    if let Some(f) = self.duplicate.as_mut() {
+                        f.error = Some(e);
+                    }
+                }
+            }
+        }
+        if close {
+            self.duplicate = None;
+        }
+    }
 }

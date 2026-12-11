@@ -532,6 +532,71 @@ pub fn folder_name_for(name: &str) -> String {
     }
 }
 
+/// Wat `duplicate_folder` overslaat of meeneemt (pad relatief aan de servermap, met `/`).
+fn duplicate_wants(rel: &str, copy_content: bool) -> bool {
+    let r = rel.to_ascii_lowercase();
+    let skip = ["logs", "cache", "cfg/cm_content"];
+    if skip.iter().any(|s| r == *s || r.starts_with(&format!("{s}/"))) || r.ends_with(".exe.old") {
+        return false;
+    }
+    if !copy_content && (r == "content" || r.starts_with("content/")) {
+        // Content komt opnieuw uit de AC-installatie; alleen de AI-lijnen (ook gegenereerde) gaan mee.
+        return r == "content" || r.split('/').any(|c| c == "ai") || !r.contains('.');
+    }
+    true
+}
+
+fn copy_filtered(src: &Path, dst: &Path, rel: &str, copy_content: bool, n: &mut usize) -> Result<(), String> {
+    for e in std::fs::read_dir(src).map_err(|e| format!("{}: {e}", src.display()))?.flatten() {
+        let name = e.file_name().to_string_lossy().to_string();
+        let r = if rel.is_empty() { name.clone() } else { format!("{rel}/{name}") };
+        if !duplicate_wants(&r, copy_content) {
+            continue;
+        }
+        let (from, to) = (e.path(), dst.join(&name));
+        if from.is_dir() {
+            copy_filtered(&from, &to, &r, copy_content, n)?;
+        } else {
+            std::fs::create_dir_all(dst).map_err(|e| format!("{}: {e}", dst.display()))?;
+            std::fs::copy(&from, &to).map_err(|e| format!("{}: {e}", to.display()))?;
+            *n += 1;
+        }
+    }
+    Ok(())
+}
+
+/// Kopieert een servermap naar een nieuwe map, zonder logs, cache en content-zips.
+/// `copy_content = false`: van `content/` alleen de AI-lijnen; de rest haalt de sync uit de AC-installatie.
+/// Geeft het aantal gekopieerde bestanden terug.
+pub fn duplicate_folder(src: &Path, dst: &Path, copy_content: bool) -> Result<usize, String> {
+    if dst.exists() && std::fs::read_dir(dst).map(|mut d| d.next().is_some()).unwrap_or(true) {
+        return Err(t!("dup.err_exists", dir = dst.display()));
+    }
+    let s = src.canonicalize().map_err(|e| e.to_string())?;
+    // Doelmap bestaat vaak nog niet: vergelijk via de dichtstbijzijnde bestaande bovenmap.
+    let mut probe = dst.to_path_buf();
+    let mut rest = Vec::new();
+    while !probe.exists() {
+        match (probe.file_name().map(|n| n.to_owned()), probe.parent()) {
+            (Some(n), Some(p)) => {
+                rest.push(n);
+                probe = p.to_path_buf();
+            }
+            _ => break,
+        }
+    }
+    let mut d_abs = probe.canonicalize().unwrap_or(probe);
+    for n in rest.iter().rev() {
+        d_abs.push(n);
+    }
+    if d_abs.starts_with(&s) {
+        return Err(t!("dup.err_inside").into());
+    }
+    let mut n = 0;
+    copy_filtered(&s, dst, "", copy_content, &mut n)?;
+    Ok(n)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -953,5 +1018,51 @@ mod tests {
         assert_eq!(r.copied, 0);
         assert_eq!(r.warnings.len(), 1);
         assert!(r.warnings[0].starts_with("Track 'missing' niet gevonden"));
+    }
+
+    #[test]
+    fn duplicate_skips_logs_and_content_but_keeps_ai_lines() {
+        let t = crate::test_util::TempDir::new("dup_folder");
+        let src = t.path().join("a");
+        for (p, body) in [
+            ("AssettoServer.exe", "exe"),
+            ("cfg/server_cfg.ini", "[SERVER]"),
+            ("cfg/cm_content/car_x.zip", "zip"),
+            ("logs/log-1.txt", "log"),
+            ("cache/x.bin", "c"),
+            ("blacklist.txt", "1"),
+            ("rubberband_learned/t/x.rbl", "l"),
+            ("content/tracks/t/1.kn5", "kn5"),
+            ("content/tracks/t/ai/fast_lane.ai", "ai"),
+            ("content/tracks/t/ai/fast_lane_rb1.ai", "rb"),
+            ("content/tracks/t/lay/ai/fast_lane.ai", "lay"),
+            ("content/cars/c/data.acd", "acd"),
+        ] {
+            write(&src.join(p), body);
+        }
+        let dst = t.path().join("b");
+        let n = duplicate_folder(&src, &dst, false).unwrap();
+        assert_eq!(n, 7);
+        for keep in ["AssettoServer.exe", "cfg/server_cfg.ini", "blacklist.txt", "rubberband_learned/t/x.rbl", "content/tracks/t/ai/fast_lane_rb1.ai", "content/tracks/t/lay/ai/fast_lane.ai"] {
+            assert!(dst.join(keep).is_file(), "{keep}");
+        }
+        for gone in ["cfg/cm_content", "logs", "cache", "content/tracks/t/1.kn5", "content/cars/c/data.acd"] {
+            assert!(!dst.join(gone).exists(), "{gone}");
+        }
+        // Met content: alles behalve logs, cache en zips.
+        let dst2 = t.path().join("c");
+        assert_eq!(duplicate_folder(&src, &dst2, true).unwrap(), 9);
+        // Bestaande, niet-lege map of een map binnen de bron: weigeren.
+        assert!(duplicate_folder(&src, &dst, false).is_err());
+        assert!(duplicate_folder(&src, &src.join("sub"), false).is_err());
+    }
+
+    /// `DUP_SRC=<servermap> DUP_DST=<lege map> cargo test --release real_duplicate -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn real_duplicate() {
+        let t0 = std::time::Instant::now();
+        let n = duplicate_folder(Path::new(&std::env::var("DUP_SRC").unwrap()), Path::new(&std::env::var("DUP_DST").unwrap()), false).unwrap();
+        println!("copied {n} files in {:.1} s", t0.elapsed().as_secs_f32());
     }
 }
