@@ -11,6 +11,7 @@ pub mod plugins;
 pub mod port_check;
 pub mod join_doctor;
 pub mod rcon;
+pub mod weather_fx;
 pub mod process;
 pub mod provision;
 pub mod yaml_edit;

@@ -91,6 +91,13 @@ pub fn tr(key: &'static str) -> &'static str {
     first.get(key).or_else(|| en.get(key)).map(String::as_str).unwrap_or(key)
 }
 
+/// Zoals `tr`, voor een sleutel die pas tijdens het draaien bekend is.
+pub fn tr_dyn(key: &str) -> String {
+    let [nl, en] = tables();
+    let first = if current() == Lang::Nl { nl } else { en };
+    first.get(key).or_else(|| en.get(key)).cloned().unwrap_or_else(|| key.to_string())
+}
+
 /// Dezelfde tekst in de huidige taal, als `nl_text` precies een Nederlandse tekst is. Voor het demoscript.
 pub fn from_nl(nl_text: &str) -> Option<&'static str> {
     let [nl, _] = tables();

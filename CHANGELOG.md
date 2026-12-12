@@ -11,7 +11,7 @@ Version numbers: **major.minor.patch**
 Wrapper and RubberbandPlugin share one version number (from Cargo.toml). The wrapper shows it at the bottom of the sidebar, the plugin in the server log.
 Dutch version: CHANGELOG.nl.md. New entries go into both files.
 
-## 0.6.2 (unreleased)
+## 0.6.2 (2026-12-13)
 
 ### Added
 - Join doctor in the Console tab: every join from the server log with its outcome (driving, left normally, game stopped while loading, file differs, missing DLC, Steam check failed, kicked, refused...) and, for problems, the cause in plain language with what to do. Reads the server's own log file, which also has the debug lines, so a normal exit and a dropped game can be told apart. When a game stops while loading, it lists the DLC and mod content of the session, AI cars included.
@@ -22,6 +22,8 @@ Dutch version: CHANGELOG.nl.md. New entries go into both files.
 - AI fills empty seats: shows how many seats are players only, auto or always AI, with one click to let AI fill all free player seats (players can still take them), and "Max players" to keep a number of seats for AI.
 - Spline check: draws the AI line over the track map of the chosen layout and says whether it fits. It catches a spline from another layout (tested: the Vallelunga club spline on the classic layout is flagged) and layouts where parts have no AI.
 - Duplicate a server: "⧉ Duplicate" copies a server to a new folder with its own name and free ports (TCP/UDP, HTTP and remote control). Settings, entry list, AI, plugins, Rubberband AI settings, what it learned, ban and admin lists come along; logs, cache and shared content zips do not. Track and cars are set up again from your AC installation, like for a new server. Unsaved changes are saved first.
+- WeatherFX weather, like in Content Manager: per weather choose Basic or WeatherFX, with all 33 CSP weather types (rain, snow, fog, storms and more) and a specific date, picked from a calendar. Players without CSP automatically get the most similar basic weather. The Basic list shows the Assetto Corsa weathers first and mod weathers (such as Sol) apart, since players need those installed too. The WeatherFX switch (EnableWeatherFx) is now on the Conditions tab, with a warning when WeatherFX weather is used while it is off. Content Manager presets are read and written in the same format. A per-weather start time from Content Manager is flagged: AssettoServer 0.0.54 ignores it and uses the Time card. Choosing a date turns off LockServerDate, which would otherwise keep the server on today's date.
+- Thanks to Roman for the feedback that led to WeatherFX weather and the custom date.
 
 ### Improved
 - The wrapper has its own icon: in the taskbar, the title bar, Alt-Tab, and on the exe in Explorer and shortcuts.

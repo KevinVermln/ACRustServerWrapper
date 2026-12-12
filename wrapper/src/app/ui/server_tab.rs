@@ -112,7 +112,7 @@ pub(crate) fn server_tab(ui: &mut egui::Ui, f: &mut ServerFiles, cx: ServerTabCt
         .auto_shrink([false, false])
         .show(ui, |ui| match *sub {
             ServerSub::Rules => ini_changed = cm_forms::rules(ui, &mut f.server_ini),
-            ServerSub::Conditions => ini_changed = cm_forms::conditions(ui, &mut f.server_ini, &weathers),
+            ServerSub::Conditions => ini_changed = cm_forms::conditions(ui, &mut f.server_ini, &mut f.extra_text, &weathers),
             ServerSub::Sessions => ini_changed = cm_forms::sessions(ui, &mut f.server_ini),
             ServerSub::Other => ini_changed = cm_forms::other(ui, &mut f.server_ini),
             ServerSub::Content => {

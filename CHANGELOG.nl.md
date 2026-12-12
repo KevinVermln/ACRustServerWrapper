@@ -11,7 +11,7 @@ Versienummers: **groot.middel.klein**
 Wrapper en RubberbandPlugin delen één versienummer (uit Cargo.toml). De wrapper toont het onderaan de zijbalk, de plugin in het serverlog.
 Engelse versie: CHANGELOG.md. Nieuwe punten komen in beide bestanden.
 
-## 0.6.2 (nog niet uitgebracht)
+## 0.6.2 (2026-12-13)
 
 ### Nieuw
 - Join-dokter in de tab Console: elke join uit het serverlog met de uitkomst (rijdt, netjes vertrokken, game stopte tijdens laden, bestand wijkt af, DLC ontbreekt, Steam-controle mislukt, gekickt, geweigerd...) en bij een probleem de oorzaak in gewone taal met wat je kunt doen. Leest het eigen logbestand van de server, met ook de debugregels, zodat een nette afmelding en een wegvallende game uit elkaar te houden zijn. Stopt een game tijdens het laden, dan noemt hij de DLC- en modcontent van de sessie, ook die van AI-auto's.
@@ -22,6 +22,8 @@ Engelse versie: CHANGELOG.md. Nieuwe punten komen in beide bestanden.
 - AI vult lege plekken: toont hoeveel plekken alleen voor spelers, auto of altijd AI zijn, met één klik om AI alle vrije spelersplekken te laten vullen (spelers kunnen ze nog steeds nemen), en "Max spelers" om plekken voor AI vrij te houden.
 - Spline-check: tekent de AI-lijn over de baankaart van de gekozen layout en zegt of hij past. Hij vangt een spline van een andere layout (getest: de club-spline van Vallelunga op de classic-layout wordt gemeld) en layouts waar delen geen AI hebben.
 - Server dupliceren: "⧉ Dupliceren" kopieert een server naar een nieuwe map met eigen naam en vrije poorten (TCP/UDP, HTTP en afstandsbediening). Instellingen, entry list, AI, plugins, Rubberband AI-instellingen, wat hij geleerd heeft en de ban- en adminlijsten gaan mee; logs, cache en gedeelde content-zips niet. Baan en auto's worden opnieuw klaargezet uit je AC-installatie, net als bij een nieuwe server. Niet-opgeslagen wijzigingen worden eerst opgeslagen.
+- WeatherFX-weer, zoals in Content Manager: per weer kies je Basis of WeatherFX, met alle 33 CSP-weertypes (regen, sneeuw, mist, onweer en meer) en een specifieke datum, te kiezen in een kalender. Spelers zonder CSP krijgen vanzelf het basisweer dat er het meest op lijkt. De lijst bij Basis toont eerst het weer van Assetto Corsa en daarna apart het weer van mods (zoals Sol), omdat spelers die ook moeten hebben. De WeatherFX-schakelaar (EnableWeatherFx) staat nu bij Condities, met een waarschuwing als er WeatherFX-weer is terwijl hij uit staat. Presets van Content Manager worden in hetzelfde formaat gelezen en geschreven. Een eigen begintijd per weer uit Content Manager wordt gemeld: AssettoServer 0.0.54 negeert die en gebruikt de kaart Tijd. Kies je een datum, dan gaat LockServerDate uit, anders houdt die de server op de datum van vandaag.
+- Dank aan Roman voor de feedback die leidde tot het WeatherFX-weer en de eigen datum.
 
 ### Verbeterd
 - De wrapper heeft een eigen icoon: in de taakbalk, de titelbalk, Alt-Tab, en op de exe in Verkenner en snelkoppelingen.

@@ -408,7 +408,7 @@ fn renumber_weather(ini: &mut Ini) {
     }
 }
 
-pub fn conditions(ui: &mut egui::Ui, ini: &mut Ini, weathers: &[String]) -> bool {
+pub fn conditions(ui: &mut egui::Ui, ini: &mut Ini, extra: &mut String, weathers: &[String]) -> bool {
     let mut c = false;
     let s = "SERVER";
     theme::card(ui, t!("form.cond.time"), |ui| {
@@ -471,31 +471,26 @@ pub fn conditions(ui: &mut egui::Ui, ini: &mut Ini, weathers: &[String]) -> bool
     theme::card(ui, t!("form.cond.weather"), |ui| {
         ui.label(theme::muted(t!("form.cond.weather_intro")));
         ui.add_space(6.0);
+        c |= weather_fx_switch(ui, ini, extra);
+        ui.add_space(6.0);
         let names = weather_sections(ini);
         let mut remove: Option<String> = None;
-        ui.horizontal_wrapped(|ui| {
+        // Kaarten bovenaan uitlijnen; ze zijn niet even hoog (WeatherFX heeft extra regels).
+        ui.with_layout(egui::Layout::left_to_right(egui::Align::TOP).with_main_wrap(true), |ui| {
             for (idx, sec) in names.iter().enumerate() {
                 egui::Frame::group(ui.style()).rounding(theme::RADIUS).show(ui, |ui| {
-                    ui.set_width(330.0);
+                    // Verticaal: de kaart staat in een horizontale rij, anders lopen de onderdelen naast elkaar door.
+                    ui.vertical(|ui| {
+                    ui.set_width(360.0);
                     ui.spacing_mut().slider_width = 150.0;
                     ui.horizontal(|ui| {
                         ui.label(egui::RichText::new(format!("#{}", idx + 1)).font(theme::semibold(14.0)));
-                        let cur = ini.get(sec, "GRAPHICS").unwrap_or("3_clear").to_string();
-                        egui::ComboBox::from_id_source(format!("wg_{sec}"))
-                            .width(200.0)
-                            .selected_text(&cur)
-                            .show_ui(ui, |ui| {
-                                for w in weathers {
-                                    if ui.selectable_label(&cur == w, w).clicked() {
-                                        ini.set(sec, "GRAPHICS", w.clone());
-                                        c = true;
-                                    }
-                                }
-                            });
+                        c |= weather_kind_row(ui, ini, sec, weathers);
                         if names.len() > 1 && ui.small_button("🗑").on_hover_text(t!("form.cond.weather_remove")).clicked() {
                             remove = Some(sec.clone());
                         }
                     });
+                    c |= weather_fx_details(ui, ini, extra, sec);
                     egui::Grid::new(format!("wgrid_{sec}")).num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
                         let amb = get_i(ini, sec, "BASE_TEMPERATURE_AMBIENT", 18);
                         ui.label(t!("form.cond.ambient"));
@@ -527,6 +522,7 @@ pub fn conditions(ui: &mut egui::Ui, ini: &mut Ini, weathers: &[String]) -> bool
                         });
                         ui.end_row();
                     });
+                    });
                 });
             }
             if ui.add_sized([120.0, 60.0], egui::Button::new(t!("form.cond.weather_add"))).clicked() {
@@ -555,6 +551,248 @@ pub fn conditions(ui: &mut egui::Ui, ini: &mut Ini, weathers: &[String]) -> bool
         }
     });
     c
+}
+
+/// Schakelaar `EnableWeatherFx` (extra_cfg.yml) met uitleg; waarschuwt als WeatherFX-weer gekozen is terwijl hij uit staat.
+fn weather_fx_switch(ui: &mut egui::Ui, ini: &Ini, extra: &mut String) -> bool {
+    use crate::server::yaml_edit as yaml;
+    let mut on = yaml::get_bool(extra, &["EnableWeatherFx"], false);
+    let mut c = false;
+    ui.horizontal_wrapped(|ui| {
+        if ui.checkbox(&mut on, egui::RichText::new(t!("wfx.enable")).strong()).on_hover_text(t!("wfx.enable_hover")).changed() {
+            *extra = yaml::set(extra, &["EnableWeatherFx"], if on { "true" } else { "false" });
+            c = true;
+        }
+    });
+    if !on && crate::server::weather_fx::any(ini) {
+        ui.horizontal_wrapped(|ui| {
+            ui.colored_label(theme::palette().warning, t!("wfx.needs_enable"));
+            if ui.add(theme::primary_button(t!("wfx.turn_on")).small()).clicked() {
+                *extra = yaml::set(extra, &["EnableWeatherFx"], "true");
+                c = true;
+            }
+        });
+    }
+    c
+}
+
+fn wfx_type_name(kind: i32) -> String {
+    let id = crate::server::weather_fx::TYPES.iter().find(|(k, _)| *k == kind).map(|(_, n)| *n).unwrap_or("clear");
+    crate::i18n::tr_dyn(&format!("wfx.t.{id}"))
+}
+
+/// Keuze Basis/WeatherFX plus het weertype.
+fn weather_kind_row(ui: &mut egui::Ui, ini: &mut Ini, sec: &str, weathers: &[String]) -> bool {
+    use crate::server::weather_fx as wfx;
+    let mut c = false;
+    let cur = wfx::read(ini, sec);
+    let base_now = match &cur {
+        Some(w) => w.base.clone(),
+        None => ini.get(sec, "GRAPHICS").unwrap_or("3_clear").to_string(),
+    };
+    if ui.selectable_label(cur.is_none(), t!("wfx.basic")).on_hover_text(t!("wfx.basic_hover")).clicked() && cur.is_some() {
+        wfx::write(ini, sec, None, &base_now);
+        c = true;
+    }
+    if ui.selectable_label(cur.is_some(), "WeatherFX").on_hover_text(t!("wfx.fx_hover")).clicked() && cur.is_none() {
+        let w = wfx::Wfx { base: wfx::base_for(wfx::CLEAR, weathers), kind: wfx::CLEAR, custom_time: false, time_s: 12 * 3600, mult: 1.0, custom_date: false, date: wfx::today() };
+        wfx::write(ini, sec, Some(&w), &base_now);
+        c = true;
+    }
+    match cur {
+        None => {
+            egui::ComboBox::from_id_source(format!("wg_{sec}")).width(150.0).height(400.0).selected_text(&base_now).show_ui(ui, |ui| {
+                // Eerst het weer van Kunos (heeft iedereen), daarna mods zoals Sol (spelers moeten die ook hebben).
+                let (kunos, mods): (Vec<&String>, Vec<&String>) = weathers.iter().partition(|w| WEATHER_PRESETS.contains(&w.as_str()));
+                ui.label(theme::muted(t!("wfx.list_kunos")));
+                for w in kunos {
+                    if ui.selectable_label(&base_now == w, w.as_str()).clicked() {
+                        ini.set(sec, "GRAPHICS", w.clone());
+                        c = true;
+                    }
+                }
+                if !mods.is_empty() {
+                    ui.separator();
+                    ui.label(theme::muted(t!("wfx.list_mods"))).on_hover_text(t!("wfx.list_mods_hover"));
+                    for w in mods {
+                        if ui.selectable_label(&base_now == w, w.as_str()).clicked() {
+                            ini.set(sec, "GRAPHICS", w.clone());
+                            c = true;
+                        }
+                    }
+                }
+            });
+        }
+        Some(mut w) => {
+            egui::ComboBox::from_id_source(format!("wfx_{sec}")).width(150.0).selected_text(wfx_type_name(w.kind)).show_ui(ui, |ui| {
+                for (k, _) in wfx::TYPES {
+                    if ui.selectable_label(w.kind == k, wfx_type_name(k)).clicked() {
+                        w.kind = k;
+                        w.base = wfx::base_for(k, weathers);
+                        wfx::write(ini, sec, Some(&w), "");
+                        c = true;
+                    }
+                }
+            });
+        }
+    }
+    c
+}
+
+/// Datum van een WeatherFX-weer. Het basisweer voor spelers zonder CSP kiest de wrapper zelf (`base_for`). Een eigen tijd per weer negeert AssettoServer 0.0.54
+/// ("Do not use WeatherFX start times or time multipliers"); die geldt via de kaart Tijd.
+fn weather_fx_details(ui: &mut egui::Ui, ini: &mut Ini, extra: &mut String, sec: &str) -> bool {
+    use crate::server::weather_fx as wfx;
+    use crate::server::yaml_edit as yaml;
+    let Some(mut w) = wfx::read(ini, sec) else { return false };
+    let before = w.clone();
+    let mut c = false;
+    if w.custom_time {
+        ui.horizontal_wrapped(|ui| {
+            ui.colored_label(theme::palette().warning, t!("wfx.time_ignored"));
+            if ui.small_button(t!("wfx.time_remove")).clicked() {
+                w.custom_time = false;
+            }
+        });
+    }
+    ui.horizontal(|ui| {
+        if ui.checkbox(&mut w.custom_date, t!("wfx.date")).on_hover_text(t!("wfx.date_hover")).changed() && w.custom_date && yaml::get_bool(extra, &["LockServerDate"], true) {
+            *extra = yaml::set(extra, &["LockServerDate"], "false");
+            c = true;
+        }
+        ui.add_enabled_ui(w.custom_date, |ui| date_picker(ui, egui::Id::new(("wfxdate", sec)), &mut w.date));
+    });
+    ui.add_space(4.0);
+    if w.custom_date && yaml::get_bool(extra, &["LockServerDate"], true) {
+        ui.horizontal_wrapped(|ui| {
+            ui.colored_label(theme::palette().warning, t!("wfx.lock_date"));
+            if ui.small_button(t!("wfx.lock_date_off")).clicked() {
+                *extra = yaml::set(extra, &["LockServerDate"], "false");
+                c = true;
+            }
+        });
+    }
+    if w != before {
+        wfx::write(ini, sec, Some(&w), "");
+        c = true;
+    }
+    c
+}
+
+/// Knop met de datum; klik opent een maandkalender. `date` is unix-tijd (UTC middernacht).
+fn date_picker(ui: &mut egui::Ui, id: egui::Id, date: &mut i64) -> bool {
+    use crate::server::weather_fx as wfx;
+    const CELL: egui::Vec2 = egui::vec2(30.0, 24.0);
+    const GAP: f32 = 2.0;
+    let width = 7.0 * CELL.x + 6.0 * GAP;
+    let p = theme::palette();
+    let (y, m, d) = wfx::civil_from_days(date.div_euclid(86_400));
+    let open_id = id.with("open");
+    let view_id = id.with("view");
+    let mut open = ui.data(|x| x.get_temp::<bool>(open_id).unwrap_or(false));
+    let btn = ui.button(format!("{d:02}-{m:02}-{y}")).on_hover_text(t!("wfx.pick_date"));
+    if btn.clicked() {
+        open = !open;
+        ui.data_mut(|x| x.insert_temp(view_id, (y, m)));
+    }
+    let mut changed = false;
+    if open {
+        let (mut vy, mut vm) = ui.data(|x| x.get_temp::<(i64, u32)>(view_id).unwrap_or((y, m)));
+        let months: Vec<&str> = t!("wfx.months").split(',').map(str::trim).collect();
+        let days: Vec<&str> = t!("wfx.weekdays").split(',').map(str::trim).collect();
+        let today = wfx::civil_from_days(wfx::today().div_euclid(86_400));
+        let weekend = p.muted_fg.gamma_multiply(0.6);
+        let nav = |ui: &mut egui::Ui, text: &str, hover: &str| ui.add_sized([24.0, CELL.y], egui::SelectableLabel::new(false, text)).on_hover_text(hover).clicked();
+        let area = egui::Area::new(id.with("area")).order(egui::Order::Foreground).fixed_pos(btn.rect.left_bottom() + egui::vec2(0.0, 4.0)).show(ui.ctx(), |ui| {
+            egui::Frame::popup(ui.style())
+                .fill(p.background)
+                .stroke(egui::Stroke::new(1.0_f32, p.ring))
+                .rounding(theme::RADIUS)
+                .inner_margin(10.0)
+                .show(ui, |ui| {
+                    ui.set_width(width);
+                    ui.spacing_mut().item_spacing = egui::vec2(GAP, GAP);
+                    // Kop: pijlen tegen de randen, maand en jaar in het midden, even breed als het raster.
+                    ui.horizontal(|ui| {
+                        if nav(ui, "<<", t!("wfx.prev_year")) {
+                            vy -= 1;
+                        }
+                        if nav(ui, "<", t!("wfx.prev_month")) {
+                            (vy, vm) = if vm == 1 { (vy - 1, 12) } else { (vy, vm - 1) };
+                        }
+                        let name = months.get(vm as usize - 1).copied().unwrap_or("");
+                        ui.add_sized([width - 4.0 * 24.0 - 4.0 * GAP, CELL.y], egui::Label::new(egui::RichText::new(format!("{name} {vy}")).strong()));
+                        if nav(ui, ">", t!("wfx.next_month")) {
+                            (vy, vm) = if vm == 12 { (vy + 1, 1) } else { (vy, vm + 1) };
+                        }
+                        if nav(ui, ">>", t!("wfx.next_year")) {
+                            vy += 1;
+                        }
+                    });
+                    ui.add_space(6.0);
+                    egui::Grid::new(id.with("grid")).spacing([GAP, GAP]).min_col_width(CELL.x).show(ui, |ui| {
+                        for (i, wd) in days.iter().enumerate() {
+                            let col = if i >= 5 { weekend } else { p.muted_fg };
+                            ui.add_sized([CELL.x, 18.0], egui::Label::new(egui::RichText::new(*wd).small().color(col)));
+                        }
+                        ui.end_row();
+                        // 1-1-1970 was een donderdag; maandag = 0.
+                        let lead = (wfx::days_from_civil(vy, vm, 1) + 3).rem_euclid(7) as u32;
+                        let count = wfx::days_in_month(vy, vm);
+                        // Altijd 6 weken, zodat de kalender niet van hoogte verspringt.
+                        for cell in 0..42u32 {
+                            let day = cell.wrapping_sub(lead) + 1;
+                            if cell < lead || day > count {
+                                ui.allocate_space(CELL);
+                            } else {
+                                let selected = (vy, vm, day) == (y, m, d);
+                                let mut text = egui::RichText::new(day.to_string());
+                                if selected {
+                                    text = text.color(p.primary_fg).strong();
+                                } else if cell % 7 >= 5 {
+                                    text = text.color(weekend.gamma_multiply(1.4));
+                                }
+                                let r = ui.add_sized(CELL, egui::SelectableLabel::new(selected, text));
+                                if selected {
+                                    ui.painter().rect_filled(r.rect, 4.0, p.primary);
+                                    ui.painter().text(r.rect.center(), egui::Align2::CENTER_CENTER, day.to_string(), egui::TextStyle::Body.resolve(ui.style()), p.primary_fg);
+                                } else if (vy, vm, day) == today {
+                                    ui.painter().rect_stroke(r.rect.shrink(1.0), 4.0, egui::Stroke::new(1.0_f32, p.ring));
+                                }
+                                if r.clicked() {
+                                    *date = wfx::days_from_civil(vy, vm, day) * 86_400;
+                                    changed = true;
+                                    open = false;
+                                }
+                            }
+                            if cell % 7 == 6 {
+                                ui.end_row();
+                            }
+                        }
+                    });
+                    ui.add_space(6.0);
+                    ui.separator();
+                    ui.horizontal(|ui| {
+                        ui.label(theme::muted(t!("wfx.picked", date = format!("{d:02}-{m:02}-{y}"))));
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if ui.small_button(t!("wfx.today")).clicked() {
+                                *date = wfx::today();
+                                changed = true;
+                                open = false;
+                            }
+                        });
+                    });
+                });
+        });
+        ui.data_mut(|x| x.insert_temp(view_id, (vy, vm)));
+        let pointer = ui.input(|i| i.pointer.interact_pos()).unwrap_or_default();
+        let clicked_outside = ui.input(|i| i.pointer.any_click()) && !btn.clicked() && !area.response.rect.contains(pointer);
+        if clicked_outside || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            open = false;
+        }
+    }
+    ui.data_mut(|x| x.insert_temp(open_id, open));
+    changed
 }
 
 fn drag(ui: &mut egui::Ui, ini: &mut Ini, sec: &str, key: &str, default: i64, range: RangeInclusive<i64>) -> bool {
