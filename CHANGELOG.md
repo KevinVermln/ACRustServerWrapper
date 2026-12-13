@@ -11,6 +11,15 @@ Version numbers: **major.minor.patch**
 Wrapper and RubberbandPlugin share one version number (from Cargo.toml). The wrapper shows it at the bottom of the sidebar, the plugin in the server log.
 Dutch version: CHANGELOG.nl.md. New entries go into both files.
 
+## 0.6.3 (unreleased)
+
+### Added
+- Own names for the AI cars: in the Rubberband AI tab (Drivers card) you enter one name per line per server. The plugin gives them out in entry list order instead of AssettoServer's "Traffic 5", "Traffic 6".
+
+### Fixed
+- Rubberband AI braked suddenly when a player was close: with a player beside it, even half behind it, the AI dropped to 85% of the player's speed in one go, so a player diagonally behind ran into it. Now, when racing (blue flag off), a player beside or behind is a rival and the AI keeps its line and speed. On a trackday (blue flag on) the AI moves aside for a faster player and lifts off the gas gently while the player is beside it. For a player ahead in its path (also a bit off-centre, as in a bend) the AI brakes smoothly to end up at the player's speed a few meters behind, instead of braking as hard as it can at the last moment. Found in a server log: 32 of 33 AI collisions came right after this braking.
+- Extra AI lanes were angular where the track narrows: the lane slid in and out along a straight slope with a kink at both ends (up to 6.5° per point at Mettet). The slide is now smoothed into a gentle S-curve after limiting it to the track edges (largest kinks at Mettet now 0.34°, close to the ideal line itself). Generate the extra lanes again to get the smooth version.
+
 ## 0.6.2 (2026-12-13)
 
 ### Added

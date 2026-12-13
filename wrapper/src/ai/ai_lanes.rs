@@ -130,10 +130,11 @@ pub fn has_track_limits(pts: &[SplinePt]) -> bool {
     pts.iter().filter(|p| p.room_left > 0.5 || p.room_right > 0.5).count() > pts.len() / 2
 }
 
-/// Bruikbare ruimte per punt, vooraf afgevlakt: eerst het minimum over ±`w` punten
-/// (zo wordt een versmalling ruim van tevoren ingezet), dan het gemiddelde over ±`w`.
-/// Elk gemiddeld punt j ligt binnen `w` van i, dus zijn minimum telt punt i mee:
-/// het resultaat komt nooit boven de echte ruimte op dat punt uit.
+/// Afgevlakte bovengrens: eerst het minimum over ±2`w` punten (zo wordt een versmalling ruim van
+/// tevoren ingezet), dan twee keer het gemiddelde over ±`w`. Twee rondes geven een zachte S-overgang
+/// in plaats van een rechte helling met een knik aan beide uiteinden.
+/// Elk punt dat meetelt ligt binnen 2`w` van i, dus zijn minimum telt punt i mee:
+/// het resultaat komt nooit boven de waarde op dat punt uit.
 fn smooth_limit(raw: &[f32], w: usize, closed: bool) -> Vec<f32> {
     let n = raw.len();
     let idx = |i: isize| -> Option<usize> {
@@ -145,16 +146,19 @@ fn smooth_limit(raw: &[f32], w: usize, closed: bool) -> Vec<f32> {
             None
         }
     };
-    let minf: Vec<f32> = (0..n as isize)
-        .map(|i| (i - w as isize..=i + w as isize).filter_map(idx).map(|j| raw[j]).fold(f32::MAX, f32::min))
-        .collect();
     let h = w as isize;
-    (0..n as isize)
-        .map(|i| {
-            let v: Vec<f32> = (i - h..=i + h).filter_map(idx).map(|j| minf[j]).collect();
-            v.iter().sum::<f32>() / v.len() as f32
-        })
-        .collect()
+    let minf: Vec<f32> = (0..n as isize)
+        .map(|i| (i - 2 * h..=i + 2 * h).filter_map(idx).map(|j| raw[j]).fold(f32::MAX, f32::min))
+        .collect();
+    let mean = |src: &[f32]| -> Vec<f32> {
+        (0..n as isize)
+            .map(|i| {
+                let v: Vec<f32> = (i - h..=i + h).filter_map(idx).map(|j| src[j]).collect();
+                v.iter().sum::<f32>() / v.len() as f32
+            })
+            .collect()
+    };
+    mean(&mean(&minf))
 }
 
 /// Offsets per punt voor elke rijlijn, binnen de baanranden.
@@ -166,10 +170,7 @@ pub fn limited_offsets(pts: &[SplinePt], offsets: &[f32]) -> Vec<Vec<f32>> {
         return offsets.iter().map(|o| vec![*o; n]).collect();
     }
     let closed = is_closed(pts);
-    let avail = |f: fn(&SplinePt) -> f32| -> Vec<f32> {
-        let raw: Vec<f32> = pts.iter().map(|p| (f(p) - EDGE_MARGIN).max(0.0)).collect();
-        smooth_limit(&raw, LIMIT_WINDOW, closed)
-    };
+    let avail = |f: fn(&SplinePt) -> f32| -> Vec<f32> { pts.iter().map(|p| (f(p) - EDGE_MARGIN).max(0.0)).collect() };
     let right = avail(|p| p.room_right);
     let left = avail(|p| p.room_left);
     let n_right = offsets.iter().filter(|o| **o > 0.0).count().max(1) as f32;
@@ -180,12 +181,14 @@ pub fn limited_offsets(pts: &[SplinePt], offsets: &[f32]) -> Vec<Vec<f32>> {
             let side_list: Vec<f32> = offsets.iter().copied().filter(|x| x.signum() == o.signum()).collect();
             // rang aan deze kant: 1 = dichtst bij de ideale lijn
             let rank = side_list.iter().filter(|x| x.abs() <= o.abs()).count() as f32;
-            (0..n)
+            // Afvlakken ná het begrenzen: ook de knik waar de lijn de ruimte raakt verdwijnt.
+            let clipped: Vec<f32> = (0..n)
                 .map(|i| {
                     let (room, count) = if o > 0.0 { (right[i], n_right) } else { (left[i], n_left) };
-                    o.signum() * o.abs().min(room * rank / count)
+                    o.abs().min(room * rank / count)
                 })
-                .collect()
+                .collect();
+            smooth_limit(&clipped, LIMIT_WINDOW, closed).into_iter().map(|x| o.signum() * x).collect()
         })
         .collect()
 }
@@ -696,6 +699,12 @@ mod tests {
         assert!(per[1][170].abs() < 3.0);
         for w in per[1].windows(2) {
             assert!((w[0] - w[1]).abs() < 0.5, "sprong {} -> {}", w[0], w[1]);
+        }
+        // Geen knik bij in- en uitschuiven: de helling verandert per punt maar een beetje
+        // (een rechte helling met knikken gaf hier 0,11 m; op de baan voelde dat hoekig).
+        for w in per[1].windows(3) {
+            let bend = (w[0] - 2.0 * w[1] + w[2]).abs();
+            assert!(bend < 0.03, "knik {bend} in {w:?}");
         }
     }
 

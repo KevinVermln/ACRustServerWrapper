@@ -397,6 +397,9 @@ public class RubberbandConfiguration : IValidateConfiguration<RubberbandConfigur
     [YamlMember(Description = "Write a summary line to the log every N seconds. 0 = off")]
     public int LogIntervalSeconds { get; set; } = 10;
 
+    [YamlMember(Description = "Names for the AI cars, given out in entry list order (repeated when there are more cars). Empty = AssettoServer's '<NamePrefix> <SessionId>'")]
+    public List<string> AiNames { get; set; } = new();
+
     [YamlMember(Description = "Performance data per car model. Filled in by the wrapper from ui_car.json; unknown cars count as average")]
     public List<CarPerformance> Cars { get; set; } = new();
 }

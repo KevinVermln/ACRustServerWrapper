@@ -197,6 +197,28 @@ public partial class Rubberband : CriticalBackgroundService, IAssettoServerAutos
 
         // AI extend debug overlay: client scripts must be registered before the server starts
         RegisterOverlay(scriptProvider);
+        ApplyAiNames(log: false);
+    }
+
+    /// <summary>
+    /// Own AI names instead of "&lt;NamePrefix&gt; &lt;SessionId&gt;", in entry list order. Set in the constructor
+    /// and again at start, in case the server fills in its own names in between; both before clients connect.
+    /// </summary>
+    private void ApplyAiNames(bool log)
+    {
+        var names = _cfg.AiNames.Select(n => n.Trim()).Where(n => n.Length > 0).ToList();
+        if (names.Count == 0) return;
+        // AiName has a non-public setter in 0.0.54.
+        var setName = typeof(EntryCar).GetProperty(nameof(EntryCar.AiName), BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.GetSetMethod(true);
+        if (setName == null)
+        {
+            if (log) Log.Warning("RubberbandPlugin AI names: cannot set EntryCar.AiName in this AssettoServer version");
+            return;
+        }
+        int i = 0;
+        foreach (var car in _entryCarManager.EntryCars.Where(c => c.AiMode != AiMode.None))
+            setName.Invoke(car, new object[] { names[i++ % names.Count] });
+        if (log) Log.Information("RubberbandPlugin AI names: {Count} names for {Cars} AI cars", names.Count, i);
     }
 
     /// <summary>Per-model character offsets (from the wrapper's global AI character), case-insensitive.</summary>
@@ -208,6 +230,7 @@ public partial class Rubberband : CriticalBackgroundService, IAssettoServerAutos
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        ApplyAiNames(log: true);
         if (_setInitialMaxSpeed == null)
         {
             Log.Error("RubberbandPlugin: AiState.InitialMaxSpeed setter not found, this AssettoServer version is not supported");
@@ -1610,9 +1633,13 @@ public partial class Rubberband : CriticalBackgroundService, IAssettoServerAutos
     // ---------- awareness / slipstream ----------
 
     /// <summary>
-    /// AssettoServer only sees players in a ~14 degree cone straight ahead. This zone also covers players
-    /// beside and diagonally in front of the AI. Returns a speed cap when the AI would run into a player.
-    /// Careful drivers look wider and further, aggressive drivers keep a smaller margin.
+    /// AssettoServer only sees players in a ~14 degree cone straight ahead. This covers the rest:
+    /// - a player ahead in the AI's path (also a bit off-centre, as in a bend): the AI brakes smoothly, with a
+    ///   comfortable deceleration, so it reaches the player's speed a few meters behind him instead of hitting him;
+    /// - racing (Yielding off): a player beside or diagonally behind is a rival; the AI keeps its line and speed;
+    /// - trackday (Yielding on): a faster player beside or just behind who is still in the way makes the AI lift
+    ///   gently (on top of moving aside), never a sudden brake.
+    /// Careful drivers look further ahead.
     /// </summary>
     private bool AwarenessCap(AiState ai, Vector3 forward, Personality personality, out float cap)
     {
@@ -1622,9 +1649,11 @@ public partial class Rubberband : CriticalBackgroundService, IAssettoServerAutos
 
         float width = MathF.Min(_cfg.AwarenessWidthMeters * personality.Awareness, _maxAwarenessWidth);
         float lookaheadSeconds = _cfg.AwarenessLookaheadSeconds * personality.Awareness;
-        float marginShift = (personality.Aggression - 0.5f) * 0.1f;
         float aiSpeed = ai.CurrentSpeed;
-        float preLength = ai.EntryCar.VehicleLengthPreMeters > 0 ? ai.EntryCar.VehicleLengthPreMeters : 2.5f;
+        float front = ai.EntryCar.VehicleLengthPreMeters > 0 ? ai.EntryCar.VehicleLengthPreMeters : 2.5f;
+        float rear = ai.EntryCar.VehicleLengthPostMeters > 0 ? ai.EntryCar.VehicleLengthPostMeters : 2.5f;
+        float comfort = Math.Clamp(ai.EntryCar.AiDeceleration * 0.6f, 2f, 6f); // m/s²
+        float dt = _cfg.UpdateIntervalMs / 1000f;
         bool found = false;
 
         foreach (var player in _players)
@@ -1633,26 +1662,33 @@ public partial class Rubberband : CriticalBackgroundService, IAssettoServerAutos
             if (MathF.Abs(delta.Y) > 3f) continue; // bridges / other level
             float along = Vector3.Dot(delta, forward);
             float side = MathF.Abs(Vector3.Dot(delta, right));
-            if (side > width || along < -preLength) continue;
-
             float playerFwd = MathF.Max(0, Vector3.Dot(player.Status.Velocity, forward));
-            float closing = aiSpeed - playerFwd;
 
-            // Player alongside (overlapping): hold position, do not push into him.
-            bool alongside = along < preLength * 2 + 1;
-            if (!alongside)
+            // Player ahead in our path. The path widens a little with distance (a player ahead in a bend), up to the set width.
+            float pathHalfWidth = MathF.Min(width, 2.3f + 0.04f * MathF.Max(0, along));
+            if (along > front && side < pathHalfWidth)
             {
+                float closing = aiSpeed - playerFwd;
                 if (closing <= 0) continue;
-                float brakingDist = closing * closing / (2 * MathF.Max(1f, ai.EntryCar.AiDeceleration));
-                float lookahead = 6 + closing * lookaheadSeconds + brakingDist;
-                if (along > lookahead) continue;
+                float gap = along - front - 2.5f; // to his rear bumper, roughly
+                float lookahead = 6 + closing * lookaheadSeconds + closing * closing / (2 * comfort);
+                if (gap > lookahead) continue;
+                // Highest speed from which a comfortable deceleration still ends at his speed, 4 m behind him.
+                // Relative to him (he keeps driving), so at the edge of the lookahead the cap is never below our speed.
+                float c = playerFwd + MathF.Sqrt(2 * comfort * MathF.Max(0, gap - 4f));
+                if (c < cap) cap = c;
+                found = true;
+                continue;
             }
 
-            // Closer = more margin. Never faster than the player along our direction.
-            float margin = Math.Clamp((along < 8 ? 0.85f : 0.95f) + marginShift, 0.75f, 0.98f);
-            float c = playerFwd * margin;
-            if (alongside && closing <= 0) c = MathF.Min(c, aiSpeed); // just don't accelerate into him
-            if (c < cap) cap = c;
+            // Racing: a player beside or behind is a rival, no braking for him.
+            if (!_cfg.Yielding) continue;
+            // Trackday: overlapping lengthwise, still in the way sideways, and faster.
+            if (along < -rear - 2.5f || along > front) continue;
+            if (side > MathF.Min(width, pathHalfWidth + 0.5f)) continue;
+            if (playerFwd < aiSpeed - 0.5f) continue;
+            float lift = MathF.Max(0.5f, aiSpeed - 1.5f * dt); // about 1.5 m/s² off the gas while he is beside
+            if (lift < cap) cap = lift;
             found = true;
         }
         return found;

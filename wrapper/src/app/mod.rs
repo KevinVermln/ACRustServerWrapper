@@ -2,7 +2,7 @@
 
 mod actions;
 pub(crate) mod demo;
-mod helpers;
+pub(crate) mod helpers;
 mod settings;
 mod ui;
 mod validate;

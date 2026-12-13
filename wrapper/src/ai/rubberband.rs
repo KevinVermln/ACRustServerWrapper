@@ -420,6 +420,8 @@ pub struct RubberbandSettings {
     pub extra_lanes: i32,
     pub lane_spacing_m: f32,
     pub cars: Vec<CarPerf>,
+    /// Eigen namen voor de AI-auto's (`AiNames`), op volgorde van de entry list. Leeg = "Traffic N".
+    pub ai_names: Vec<String>,
     /// AiParams van free roam, bewaard bij overschakelen naar race ("K=V;K=V").
     pub traffic_snapshot: Option<String>,
     /// Onbekende top-level regels blijven bewaard.
@@ -541,6 +543,7 @@ impl Default for RubberbandSettings {
             extra_lanes: 0,
             lane_spacing_m: 3.0,
             cars: Vec::new(),
+            ai_names: Vec::new(),
             traffic_snapshot: None,
             extra: Vec::new(),
         }
@@ -559,10 +562,35 @@ fn bool_of(v: &str) -> bool {
     v.trim().eq_ignore_ascii_case("true")
 }
 
+/// Leest een YAML-scalar terug: "dubbel" (escapes van `helpers::yaml_quote`), 'enkel' of kaal.
+fn yaml_unquote(v: &str) -> String {
+    if v.len() >= 2 && v.starts_with('"') && v.ends_with('"') {
+        let mut out = String::new();
+        let mut chars = v[1..v.len() - 1].chars();
+        while let Some(c) = chars.next() {
+            if c != '\\' {
+                out.push(c);
+                continue;
+            }
+            match chars.next() {
+                Some('n') => out.push('\n'),
+                Some('t') => out.push('\t'),
+                Some(other) => out.push(other),
+                None => {}
+            }
+        }
+        out
+    } else if v.len() >= 2 && v.starts_with('\'') && v.ends_with('\'') {
+        v[1..v.len() - 1].replace("''", "'")
+    } else {
+        v.to_string()
+    }
+}
+
 impl RubberbandSettings {
     pub fn parse(body: &str) -> Self {
         let mut s = Self::default();
-        let mut in_cars = false;
+        let (mut in_cars, mut in_names) = (false, false);
         for line in body.lines() {
             let t = line.trim();
             if let Some(snap) = t.strip_prefix(SNAPSHOT_PREFIX.trim_end()) {
@@ -573,6 +601,13 @@ impl RubberbandSettings {
                 continue;
             }
             let indented = line.starts_with(' ') || line.starts_with('-');
+            if in_names && indented {
+                if let Some(item) = t.strip_prefix('-') {
+                    s.ai_names.push(yaml_unquote(item.trim()));
+                }
+                continue;
+            }
+            in_names = false;
             if in_cars && indented {
                 let (item_start, kv) = match t.strip_prefix('-') {
                     Some(rest) => (true, rest.trim()),
@@ -724,6 +759,7 @@ impl RubberbandSettings {
                 "ExtraLanes" => s.extra_lanes = n.map(|x| x as i32).unwrap_or(0),
                 "LaneSpacingMeters" => num(&mut s.lane_spacing_m),
                 "Cars" => in_cars = true,
+                "AiNames" => in_names = true, // "AiNames: []" leaves the list empty
                 _ => s.extra.push(line.to_string()),
             }
         }
@@ -873,6 +909,13 @@ impl RubberbandSettings {
             format!("ExtraLanes: {}", self.extra_lanes),
             format!("LaneSpacingMeters: {}", fmt(self.lane_spacing_m)),
         ]);
+        let names: Vec<&str> = self.ai_names.iter().map(|n| n.trim()).filter(|n| !n.is_empty()).collect();
+        if names.is_empty() {
+            o.push("AiNames: []".into());
+        } else {
+            o.push("AiNames:".into());
+            o.extend(names.iter().map(|n| format!("- {}", crate::app::helpers::yaml_quote(n))));
+        }
         o.extend(self.extra.iter().cloned());
         if self.cars.is_empty() {
             o.push("Cars: []".into());
@@ -1444,6 +1487,14 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
                     });
                     ui.label(theme::muted(t!("rb.drivers.per_car_note")));
                 }
+                ui.add_space(6.0);
+                ui.label(t!("rb.drivers.names"));
+                // Splitsen op '\n' en weer samenvoegen is verliesvrij, dus lege regels tijdens het typen blijven staan.
+                let mut text = s.ai_names.join("\n");
+                if ui.add(egui::TextEdit::multiline(&mut text).desired_rows(4).hint_text(t!("rb.drivers.names_hint"))).changed() {
+                    s.ai_names = text.split('\n').map(str::to_string).collect();
+                }
+                ui.label(theme::muted(t!("rb.drivers.names_note")));
             });
             ui.add_space(8.0);
 
@@ -2398,7 +2449,7 @@ mod tests {
     fn written_keys(yaml_text: &str) -> (Vec<String>, Vec<String>) {
         let (mut top, mut car) = (Vec::new(), Vec::new());
         for line in yaml_text.lines() {
-            if line.trim_start().starts_with('#') || line.trim().is_empty() {
+            if line.trim_start().starts_with('#') || line.trim().is_empty() || line.starts_with("- \"") {
                 continue;
             }
             let (k, _) = line.split_once(':').unwrap_or_else(|| panic!("geen key in regel '{line}'"));
@@ -2425,7 +2476,22 @@ mod tests {
             ..Default::default()
         });
         s.traffic_snapshot = Some("MaxSpeedKph=80".into());
+        s.ai_names = vec!["Racer_A".into()];
         s
+    }
+
+    /// Namen met YAML-tekens (: # " ' \ -) komen ongeschonden terug; lege regels vallen weg.
+    #[test]
+    fn ai_names_roundtrip() {
+        let mut s = RubberbandSettings::default();
+        s.ai_names = vec!["Racer_A".into(), "  ".into(), "Dr. \"Q\": #1".into(), "- it's \\ me".into(), "".into()];
+        let yaml = s.to_yaml();
+        assert!(yaml.contains("AiNames:\n- \"Racer_A\"\n"), "{yaml}");
+        let back = RubberbandSettings::parse(&yaml);
+        assert_eq!(back.ai_names, vec!["Racer_A", "Dr. \"Q\": #1", "- it's \\ me"]);
+        assert!(back.extra.is_empty(), "{:?}", back.extra);
+        assert!(RubberbandSettings::parse("AiNames: []\nEnabled: true").ai_names.is_empty());
+        assert_eq!(RubberbandSettings::parse("AiNames:\n  - 'O''Neil'\n  - Plain Name\nEnabled: false").ai_names, vec!["O'Neil", "Plain Name"]);
     }
 
     /// Elke key die de wrapper schrijft moet als property bestaan in RubberbandConfiguration.cs,
@@ -2573,7 +2639,8 @@ mod tests {
     fn default_yaml_snapshot() {
         let text = RubberbandSettings::default().to_yaml();
         let lines: Vec<&str> = text.lines().collect();
-        assert_eq!(lines.len(), 116, "{text}");
+        assert_eq!(lines.len(), 117, "{text}");
+        assert!(lines.contains(&"AiNames: []"));
         assert!(lines.contains(&"DirectorEnabled: true"));
         assert!(lines.contains(&"DirectorMaxAttackersPerGroup: 1"));
         assert!(lines.contains(&"DirectorEventLog: false"));

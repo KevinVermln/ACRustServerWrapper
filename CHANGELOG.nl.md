@@ -11,6 +11,15 @@ Versienummers: **groot.middel.klein**
 Wrapper en RubberbandPlugin delen één versienummer (uit Cargo.toml). De wrapper toont het onderaan de zijbalk, de plugin in het serverlog.
 Engelse versie: CHANGELOG.md. Nieuwe punten komen in beide bestanden.
 
+## 0.6.3 (nog niet uitgebracht)
+
+### Nieuw
+- Eigen namen voor de AI-auto's: in de tab Rubberband AI (kaart Coureurs) vul je per server één naam per regel in. De plugin verdeelt ze op volgorde van de entry list, in plaats van AssettoServers "Traffic 5", "Traffic 6".
+
+### Opgelost
+- Rubberband AI remde plots als een speler dichtbij was: met een speler naast zich, zelfs half erachter, zakte de AI in één keer naar 85% van de snelheid van de speler, waardoor een speler schuin erachter erop botste. Nu geldt bij racen (blauwe vlag uit) een speler naast of achter de AI als tegenstander, en houdt de AI lijn en snelheid. Op een trackday (blauwe vlag aan) gaat de AI opzij voor een snellere speler en gaat hij rustig van het gas zolang de speler naast hem zit. Voor een speler vóór zich in zijn spoor (ook iets naast het midden, zoals in een bocht) remt de AI geleidelijk en komt hij een paar meter achter de speler uit op diens snelheid, in plaats van op het laatste moment zo hard mogelijk te remmen. Gevonden in een serverlog: 32 van de 33 botsingen met AI kwamen direct na dit remmen.
+- Extra AI-rijlijnen waren hoekig waar de baan smaller wordt: de lijn schoof in en uit langs een rechte helling met een knik aan beide uiteinden (tot 6,5° per punt op Mettet). Dat schuiven wordt nu, na het begrenzen op de baanranden, afgevlakt tot een zachte S-bocht (grootste knikken op Mettet nu 0,34°, bijna gelijk aan de ideale lijn zelf). Genereer de extra rijlijnen opnieuw voor de vloeiende versie.
+
 ## 0.6.2 (2026-12-13)
 
 ### Nieuw
