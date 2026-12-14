@@ -9,6 +9,7 @@ mod config;
 pub mod ini;
 pub mod plugins;
 pub mod port_check;
+pub mod upnp;
 pub mod join_doctor;
 pub mod rcon;
 pub mod weather_fx;

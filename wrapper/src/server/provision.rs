@@ -57,7 +57,9 @@ pub fn install_server_binaries(template: &Path, target: &Path) -> Result<usize, 
         let name = entry.file_name().to_string_lossy().to_string();
         let lower = name.to_ascii_lowercase();
         if lower == SERVER_EXE.to_ascii_lowercase() || lower.ends_with(".dll") {
-            copy_file(&path, &target.join(&name))?;
+            // Als hardlink: de exe is ~100 MB en verder gelijk voor elke server. Niemand schrijft erin
+            // (place en de download zetten altijd een nieuw bestand neer), dus delen is veilig.
+            place(&path, &target.join(&name), true)?;
             count += 1;
         }
     }
@@ -206,21 +208,46 @@ fn relink_dir(ac: &Path, server: &Path, rep: &mut RelinkReport) {
         let src = ac.join(e.file_name());
         if p.is_dir() {
             relink_dir(&src, &p, rep);
-        } else if src.is_file() && same_size_and_time(&src, &p) {
-            let len = e.metadata().map(|m| m.len()).unwrap_or(0);
-            // Eerst de link onder een tijdelijke naam maken en die dan over de kopie heen zetten
-            // (rename vervangt op Windows in één stap): zo raak je nooit een bestand kwijt.
-            let mut tmp_name = e.file_name();
-            tmp_name.push(".acwrap_link_tmp");
-            let tmp = p.with_file_name(tmp_name);
-            let _ = std::fs::remove_file(&tmp);
-            if std::fs::hard_link(&src, &tmp).is_ok() && std::fs::rename(&tmp, &p).is_ok() {
-                rep.files += 1;
-                rep.bytes += len;
-            } else {
-                let _ = std::fs::remove_file(&tmp);
-                rep.failed += 1;
-            }
+        } else {
+            relink_file(&src, &p, rep);
+        }
+    }
+}
+
+/// Zet een hardlink naar `src` over de kopie `p` heen, als grootte en wijzigingsdatum gelijk zijn.
+fn relink_file(src: &Path, p: &Path, rep: &mut RelinkReport) {
+    if !src.is_file() || !same_size_and_time(src, p) {
+        return;
+    }
+    let len = std::fs::metadata(p).map(|m| m.len()).unwrap_or(0);
+    // Eerst de link onder een tijdelijke naam maken en die dan over de kopie heen zetten
+    // (rename vervangt op Windows in één stap): zo raak je nooit een bestand kwijt.
+    let mut tmp_name = p.file_name().unwrap_or_default().to_os_string();
+    tmp_name.push(".acwrap_link_tmp");
+    let tmp = p.with_file_name(tmp_name);
+    let _ = std::fs::remove_file(&tmp);
+    if std::fs::hard_link(src, &tmp).is_ok() && std::fs::rename(&tmp, p).is_ok() {
+        rep.files += 1;
+        rep.bytes += len;
+    } else {
+        let _ = std::fs::remove_file(&tmp);
+        rep.failed += 1;
+    }
+}
+
+/// Vervangt kopieën van AssettoServer.exe en de dll's in `server` door hardlinks naar de bronmap,
+/// als grootte en wijzigingsdatum gelijk zijn (een kopie houdt de datum van de bron).
+pub fn relink_binaries(template: &Path, server: &Path) {
+    let mut rep = RelinkReport::default();
+    if same_dir(template, server) {
+        return;
+    }
+    let Ok(rd) = std::fs::read_dir(server) else { return };
+    for e in rd.flatten() {
+        let lower = e.file_name().to_string_lossy().to_ascii_lowercase();
+        let p = e.path();
+        if p.is_file() && (lower == SERVER_EXE.to_ascii_lowercase() || lower.ends_with(".dll")) {
+            relink_file(&template.join(e.file_name()), &p, &mut rep);
         }
     }
 }
@@ -787,14 +814,31 @@ mod tests {
         write(&tpl.join("utils/tool.exe"), "u");
         write(&tpl.join("logs/old.log"), "no");
         write(&tpl.join("cfg/server_cfg.ini"), "no");
-        let before = snapshot(&tpl);
         assert_eq!(install_server_binaries(&tpl, &srv).unwrap(), 4);
         assert_eq!(files(&srv), vec!["AssettoServer.exe", "lib.DLL", "plugins/P/P.dll", "utils/tool.exe"]);
-        // Opnieuw: overschrijft (update), zelfde aantal; bron onveranderd.
-        write(&srv.join("AssettoServer.exe"), "oud");
+        // De exe is een hardlink: schrijven in de server-exe raakt de bron (daarom schrijft niemand erin).
+        std::fs::write(srv.join("AssettoServer.exe"), "gedeeld").unwrap();
+        assert_eq!(std::fs::read_to_string(tpl.join("AssettoServer.exe")).unwrap(), "gedeeld");
+        std::fs::remove_file(tpl.join("AssettoServer.exe")).unwrap();
+        write(&tpl.join("AssettoServer.exe"), "exe");
+        let before = snapshot(&tpl);
+        // Opnieuw: vervangt (update), zelfde aantal; bron onveranderd.
         assert_eq!(install_server_binaries(&tpl, &srv).unwrap(), 4);
         assert_eq!(std::fs::read_to_string(srv.join("AssettoServer.exe")).unwrap(), "exe");
         assert_eq!(snapshot(&tpl), before);
+
+        // Een oude kopie met dezelfde grootte en datum wordt een hardlink; een afwijkende blijft staan.
+        let old = t.join("old");
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::copy(tpl.join("AssettoServer.exe"), old.join("AssettoServer.exe")).unwrap();
+        let mtime = std::fs::metadata(tpl.join("AssettoServer.exe")).unwrap().modified().unwrap();
+        std::fs::File::options().write(true).open(old.join("AssettoServer.exe")).unwrap().set_modified(mtime).unwrap();
+        write(&old.join("lib.DLL"), "eigen");
+        relink_binaries(&tpl, &old);
+        std::fs::write(old.join("AssettoServer.exe"), "gelinkt").unwrap();
+        assert_eq!(std::fs::read_to_string(tpl.join("AssettoServer.exe")).unwrap(), "gelinkt");
+        assert_eq!(std::fs::read_to_string(old.join("lib.DLL")).unwrap(), "eigen");
+        assert_eq!(std::fs::read_to_string(tpl.join("lib.DLL")).unwrap(), "dll");
         // Fouten.
         assert!(install_server_binaries(&srv.join("nope"), &t.join("x")).unwrap_err().contains("AssettoServer.exe"));
         assert_eq!(install_server_binaries(&tpl, &tpl).unwrap_err(), "Bronmap en servermap zijn dezelfde map");

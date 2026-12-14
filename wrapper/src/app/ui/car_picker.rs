@@ -2,9 +2,12 @@
 
 use crate::app::{WrapperApp, CarPickTarget};
 use crate::app::helpers::spread_skins;
-use crate::app::ui::widgets::{GOOD, BAD, pill, thumb_or_placeholder};
+use crate::app::ui::widgets::{BAD, pill, thumb_or_placeholder};
 use crate::theme;
-use eframe::egui::{self, Color32, RichText};
+use crate::app::ui::facets;
+use crate::content::ac_content::CarCard;
+use eframe::egui::{self, RichText};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Filters in de autokiezer. Binnen een filter geldt "één van" (tags: "allemaal"), tussen filters "en".
 #[derive(Clone, Copy, PartialEq)]
@@ -54,9 +57,7 @@ impl Facet {
 
 #[derive(Default)]
 pub(crate) struct CarFilters {
-    sel: [std::collections::BTreeSet<String>; 5],
-    /// Zoekveld binnen het geopende filtermenu.
-    search: String,
+    sel: [BTreeSet<String>; 5],
 }
 
 impl CarFilters {
@@ -64,12 +65,8 @@ impl CarFilters {
         Facet::ALL.iter().position(|x| *x == f).unwrap()
     }
 
-    fn set(&self, f: Facet) -> &std::collections::BTreeSet<String> {
+    fn set(&self, f: Facet) -> &BTreeSet<String> {
         &self.sel[Self::idx(f)]
-    }
-
-    fn active(&self) -> bool {
-        self.sel.iter().any(|s| !s.is_empty())
     }
 
     /// Voldoet de auto aan alle filters, behalve `skip` (voor de aantallen in dat filter).
@@ -89,97 +86,34 @@ impl CarFilters {
     }
 }
 
-/// Filterknoppen (multiselect met aantallen) plus de actieve filters als chips.
-fn car_filter_bar(ui: &mut egui::Ui, filters: &mut CarFilters, base: &[&crate::content::ac_content::CarCard]) {
-    ui.horizontal_wrapped(|ui| {
-        ui.label(t!("car.filters"));
-        for f in Facet::ALL {
-            // Aantallen binnen de andere filters, zoals in Content Manager.
-            let mut counts: std::collections::BTreeMap<String, usize> = Default::default();
-            for c in base.iter().filter(|c| filters.matches(c, Some(f))) {
-                for v in f.values(c) {
-                    *counts.entry(v).or_default() += 1;
-                }
-            }
-            let n = filters.set(f).len();
-            let text = if n > 0 { format!("{} ({n}) ⏷", f.label()) } else { format!("{} ⏷", f.label()) };
-            let title = if n > 0 { RichText::new(text).strong() } else { RichText::new(text) };
-            let resp = ui.menu_button(title, |ui| {
-                let facet_id = f.id();
-                ui.set_min_width(260.0);
-                let long = counts.len() > 15;
-                if long {
-                    ui.add(egui::TextEdit::singleline(&mut filters.search).hint_text(t!("car.search_hint_short")).desired_width(240.0));
-                }
-                ui.horizontal(|ui| {
-                    if ui.small_button(t!("car.clear")).clicked() {
-                        filters.sel[CarFilters::idx(f)].clear();
-                    }
-                    if f == Facet::Tags {
-                        ui.label(theme::muted(t!("car.tags_all_hint")).size(11.0));
-                    }
-                });
-                ui.separator();
-                let needle = filters.search.to_lowercase();
-                let mut items: Vec<(&String, &usize)> =
-                    counts.iter().filter(|(k, _)| !long || needle.is_empty() || k.to_lowercase().contains(&needle)).collect();
-                if matches!(f, Facet::Tags | Facet::Brand) {
-                    items.sort_by(|a, b| b.1.cmp(a.1).then(a.0.cmp(b.0)));
-                }
-                // Gekozen waarden die nu 0 auto's hebben blijven zichtbaar, zodat je ze kunt uitzetten.
-                let missing: Vec<String> = filters.set(f).iter().filter(|v| !counts.contains_key(*v)).cloned().collect();
-                egui::ScrollArea::vertical().max_height(380.0).show(ui, |ui| {
-                    let set = &mut filters.sel[CarFilters::idx(f)];
-                    for v in &missing {
-                        let mut on = true;
-                        if ui.checkbox(&mut on, format!("{v}  (0)")).changed() && !on {
-                            set.remove(v);
-                        }
-                    }
-                    for (v, c) in items {
-                        let mut on = set.contains(v);
-                        let cb = ui.checkbox(&mut on, format!("{v}  ({c})"));
-                        if crate::app::demo::active() {
-                            crate::app::demo::mark_resp(&format!("facet_val:{facet_id}:{v}"), &cb);
-                        }
-                        if cb.changed() {
-                            if on {
-                                set.insert(v.clone());
-                            } else {
-                                set.remove(v);
-                            }
-                        }
-                    }
-                });
-            });
-            if crate::app::demo::active() {
-                crate::app::demo::mark_resp(&format!("facet:{}", f.id()), &resp.response);
-            }
-            if resp.response.clicked() {
-                filters.search.clear();
+/// Filterkolom: per filter alle waarden met hun aantal binnen de andere filters, zoals in Content Manager.
+fn car_facets(ui: &mut egui::Ui, filters: &mut CarFilters, all: &[CarCard], base: &[&CarCard]) {
+    for f in Facet::ALL {
+        let universe: BTreeSet<String> = all.iter().flat_map(|c| f.values(c)).collect();
+        let mut counts: BTreeMap<String, usize> = BTreeMap::new();
+        for c in base.iter().filter(|c| filters.matches(c, Some(f))) {
+            for v in f.values(c) {
+                *counts.entry(v).or_default() += 1;
             }
         }
-        if filters.active() && ui.button(t!("car.clear_all_filters")).clicked() {
-            for s in &mut filters.sel {
-                s.clear();
-            }
+        let sel = &mut filters.sel[CarFilters::idx(f)];
+        let vals = facets::ordered(&universe, &counts, sel);
+        let hint = (f == Facet::Tags).then(|| t!("car.tags_all_hint"));
+        facets::facet_group(ui, f.label(), f.id(), hint, &vals, sel);
+    }
+}
+
+/// De actieve filters als chips boven de tegels.
+fn car_chips(ui: &mut egui::Ui, filters: &mut CarFilters) {
+    let items: Vec<(Facet, String)> = Facet::ALL.iter().flat_map(|&f| filters.set(f).iter().map(move |v| (f, v.clone()))).collect();
+    let labels: Vec<String> = items.iter().map(|(f, v)| format!("{}: {v}", f.label())).collect();
+    match facets::filter_chips(ui, &labels) {
+        facets::ChipAction::Remove(i) => {
+            let (f, v) = &items[i];
+            filters.sel[CarFilters::idx(*f)].remove(v);
         }
-    });
-    if filters.active() {
-        ui.horizontal_wrapped(|ui| {
-            for f in Facet::ALL {
-                let vals: Vec<String> = filters.set(f).iter().cloned().collect();
-                for v in vals {
-                    if ui
-                        .add(egui::Button::new(RichText::new(format!("{}: {v}  ✕", f.label())).size(12.0)).rounding(10.0))
-                        .on_hover_text(t!("car.remove_filter"))
-                        .clicked()
-                    {
-                        filters.sel[CarFilters::idx(f)].remove(&v);
-                    }
-                }
-            }
-        });
+        facets::ChipAction::ClearAll => filters.sel.iter_mut().for_each(|s| s.clear()),
+        facets::ChipAction::None => {}
     }
 }
 
@@ -208,21 +142,16 @@ fn car_tile(
         let img_w = w - 20.0;
         thumb_or_placeholder(&mut child, card.preview.as_ref(), thumbs, egui::vec2(img_w, img_w * 9.0 / 16.0));
         child.add(egui::Label::new(RichText::new(&card.name).font(theme::semibold(14.0))).truncate(true));
-        let mut sub = card.model.clone();
-        if let Some(cl) = &card.class {
-            sub.push_str(&format!(" · {cl}"));
-        }
-        sub.push_str(&format!(" · {}", t!("car.n_skins", n = card.skins)));
+        let sub = format!("{} · {}", card.model, t!("car.n_skins", n = card.skins));
         child.add(egui::Label::new(theme::muted(sub).size(12.0)).truncate(true));
+        // Klasse als label; data.acd alleen als hij ontbreekt (dan kan de server niet checken).
         child.horizontal(|ui| {
-            if card.has_acd {
-                pill(ui, "data.acd ✔", GOOD);
-            } else {
-                pill(ui, "data.acd ✖", BAD);
+            if let Some(cl) = &card.class {
+                let short: String = cl.to_uppercase().chars().take(16).collect();
+                pill(ui, &short, p.signal);
             }
-            if let Some(b) = &card.brand {
-                let short: String = b.chars().take(18).collect();
-                pill(ui, &short, Color32::GRAY);
+            if !card.has_acd {
+                pill(ui, "data.acd \u{EDDB}", BAD).on_hover_text(t!("car.check.no_acd"));
             }
         });
     }
@@ -258,7 +187,10 @@ impl WrapperApp {
         egui::Window::new(title)
             .id(egui::Id::new("car_picker"))
             .open(&mut open)
-            .default_size([960.0, 640.0])
+            .default_size([1120.0, 720.0])
+            // Panelen binnen een venster laten het venster anders krimpen tot de inhoud.
+            .min_width(960.0)
+            .min_height(560.0)
             .collapsible(false)
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
@@ -286,10 +218,21 @@ impl WrapperApp {
                             || c.tags.iter().any(|t| t.contains(&needle))
                     })
                     .collect();
-                car_filter_bar(ui, &mut self.car_filters, &base);
+                ui.add_space(8.0);
+                let all = self.ac.car_cards.as_deref().unwrap_or_default();
+                let filters = &mut self.car_filters;
+                ui.horizontal_top(|ui| {
+                let h = ui.available_height();
+                ui.allocate_ui_with_layout(egui::vec2(facets::FACET_W, h), egui::Layout::top_down(egui::Align::Min), |ui| {
+                        egui::ScrollArea::vertical().id_source("car_facet_scroll").auto_shrink([false, false]).show(ui, |ui| {
+                            car_facets(ui, filters, all, &base);
+                        });
+                });
                 ui.separator();
-                let filters = &self.car_filters;
-                let cards: Vec<&crate::content::ac_content::CarCard> = base.iter().copied().filter(|c| filters.matches(c, None)).collect();
+                ui.vertical(|ui| {
+                car_chips(ui, filters);
+                let filters = &*filters;
+                let cards: Vec<&CarCard> = base.iter().copied().filter(|c| filters.matches(c, None)).collect();
                 let multi = target == CarPickTarget::Bulk;
                 if multi {
                     let picked = &mut self.bulk.models;
@@ -324,7 +267,7 @@ impl WrapperApp {
                 } else {
                     ui.label(RichText::new(t!("car.n_cars", n = cards.len())).weak());
                 }
-                let (card_w, card_h) = (220.0, 216.0);
+                let (card_w, card_h) = (200.0, 196.0);
                 let gap = ui.spacing().item_spacing.x;
                 let cols = ((ui.available_width() + gap) / (card_w + gap)).floor().max(1.0) as usize;
                 let rows = cards.len().div_ceil(cols);
@@ -344,7 +287,7 @@ impl WrapperApp {
                                     let p = theme::palette();
                                     let center = resp.rect.right_top() + egui::vec2(-18.0, 18.0);
                                     ui.painter().circle_filled(center, 11.0, p.primary);
-                                    ui.painter().text(center, egui::Align2::CENTER_CENTER, "✔", egui::FontId::proportional(13.0), p.background);
+                                    ui.painter().text(center, egui::Align2::CENTER_CENTER, "\u{EA30}", egui::FontId::proportional(13.0), p.background);
                                 }
                                 if resp.clicked() {
                                     if multi {
@@ -360,6 +303,8 @@ impl WrapperApp {
                             }
                         });
                     }
+                });
+                });
                 });
             });
 
@@ -444,11 +389,11 @@ mod tests {
     fn car_filters_match() {
         let c = car_card(Some("race"), "Mod", Some("BMW"), &["gt3", "rwd"]);
         let mut fl = CarFilters::default();
-        assert!(!fl.active());
+        assert!(fl.sel.iter().all(|s| s.is_empty()));
         assert!(fl.matches(&c, None));
         // Binnen een filter: één van.
         fl.sel[CarFilters::idx(Facet::Brand)].extend(["Audi".to_string(), "BMW".to_string()]);
-        assert!(fl.active());
+        assert!(fl.sel.iter().any(|s| !s.is_empty()));
         assert!(fl.matches(&c, None));
         // Tussen filters: en.
         fl.sel[CarFilters::idx(Facet::Class)].insert("street".into());

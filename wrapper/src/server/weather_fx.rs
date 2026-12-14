@@ -148,6 +148,12 @@ pub fn any(ini: &Ini) -> bool {
     ini.sections.iter().filter(|s| s.name.to_ascii_uppercase().starts_with("WEATHER_")).any(|s| read(ini, &s.name).is_some())
 }
 
+/// Nummer van het eerste weer met een eigen datum (WEATHER_n). AssettoServer 0.0.54 zet bij het opstarten
+/// de datum terug op vandaag; `setweather n` via RCON daarna zet de eigen datum alsnog.
+pub fn first_custom_date(ini: &Ini) -> Option<usize> {
+    (0..32).find(|n| read(ini, &format!("WEATHER_{n}")).map(|w| w.custom_date).unwrap_or(false))
+}
+
 /// (jaar, maand, dag) uit dagen sinds 1970 (algoritme van Howard Hinnant).
 pub fn civil_from_days(z: i64) -> (i64, u32, u32) {
     let z = z + 719_468;
@@ -244,5 +250,31 @@ mod tests {
         assert_eq!(days_in_month(2100, 2), 28);
         // Weekdag zoals de kalender rekent (maandag = 0): 14-12-2026 is een maandag.
         assert_eq!((days_from_civil(2026, 12, 14) + 3).rem_euclid(7), 0);
+    }
+}
+
+/// Leesbare weernaam voor een `[WEATHER_n]`: "Clear", of "Light rain (WeatherFX)".
+pub fn display_name(ini: &Ini, sec: &str) -> String {
+    let pretty = |s: &str| {
+        let s = s.trim_start_matches(|c: char| c.is_ascii_digit()).trim_start_matches('_').replace('_', " ");
+        let mut c = s.chars();
+        c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+    };
+    match read(ini, sec) {
+        Some(w) => {
+            let name = TYPES.iter().find(|(k, _)| *k == w.kind).map(|(_, n)| pretty(n)).unwrap_or_else(|| pretty(&w.base));
+            format!("{name} (WeatherFX)")
+        }
+        None => pretty(ini.get(sec, "GRAPHICS").unwrap_or("3_clear")),
+    }
+}
+
+#[cfg(test)]
+mod display_tests {
+    #[test]
+    fn display_name_is_readable() {
+        let ini = super::Ini::parse("[WEATHER_0]\nGRAPHICS=3_clear_type=7_start=1780358400\n[WEATHER_1]\nGRAPHICS=7_heavy_clouds\n");
+        assert_eq!(super::display_name(&ini, "WEATHER_0"), "Rain (WeatherFX)");
+        assert_eq!(super::display_name(&ini, "WEATHER_1"), "Heavy clouds");
     }
 }

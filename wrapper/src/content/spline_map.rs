@@ -15,6 +15,8 @@ pub struct SplineMap {
     pub fit: Option<f32>,
     /// Deel van de getekende baan op map.png dat de spline afdekt (0..1). Laag = de kaart heeft stukken zonder AI-lijn.
     pub coverage: Option<f32>,
+    /// Spline-punten in wereldmeters (x, y = hoogte, z), voor de 3D-weergave en het hoogteprofiel.
+    pub world: Vec<[f32; 3]>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -119,7 +121,8 @@ pub fn load(spline: &Path, layout_dir: &Path) -> Result<SplineMap, String> {
         }
         _ => (pts.iter().map(|p| [p.pos[0], p.pos[2]]).collect(), None, None, None),
     };
-    Ok(SplineMap { points, image, length_m, gap_m, fit, coverage })
+    let world = pts.iter().map(|p| p.pos).collect();
+    Ok(SplineMap { points, image, length_m, gap_m, fit, coverage, world })
 }
 
 #[cfg(test)]

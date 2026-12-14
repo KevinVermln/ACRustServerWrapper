@@ -486,7 +486,7 @@ pub fn conditions(ui: &mut egui::Ui, ini: &mut Ini, extra: &mut String, weathers
                     ui.horizontal(|ui| {
                         ui.label(egui::RichText::new(format!("#{}", idx + 1)).font(theme::semibold(14.0)));
                         c |= weather_kind_row(ui, ini, sec, weathers);
-                        if names.len() > 1 && ui.small_button("🗑").on_hover_text(t!("form.cond.weather_remove")).clicked() {
+                        if names.len() > 1 && ui.small_button("\u{ED8A}").on_hover_text(t!("form.cond.weather_remove")).clicked() {
                             remove = Some(sec.clone());
                         }
                     });

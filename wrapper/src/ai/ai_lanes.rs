@@ -771,3 +771,29 @@ mod tests {
         assert!(s > 0.5 && s < 10.0, "{s}");
     }
 }
+
+#[cfg(test)]
+mod timing {
+    /// Hoe lang 2 rijlijnen maken duurt op een lange baan: `cargo test --release lanes_timing -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn lanes_timing_nordschleife() {
+        let src = std::path::Path::new(r"C:\Program Files (x86)\Steam\steamapps\common\assettocorsa\content\tracks\ks_nordschleife\endurance");
+        let t = crate::test_util::TempDir::new("lanes_timing");
+        let track = t.join("ks_nordschleife");
+        for sub in ["ai", "data"] {
+            let from = src.join(sub);
+            let Ok(rd) = std::fs::read_dir(&from) else { continue };
+            let to = if sub == "ai" { track.join("ai") } else { track.join("endurance").join(sub) };
+            std::fs::create_dir_all(&to).unwrap();
+            for e in rd.flatten() {
+                if e.path().is_file() {
+                    std::fs::copy(e.path(), to.join(e.file_name())).unwrap();
+                }
+            }
+        }
+        let start = std::time::Instant::now();
+        let r = super::generate(&track, "endurance", 2, 3.0);
+        println!("generate: {:?} in {:.2} s", r.map(|m| m.chars().take(80).collect::<String>()), start.elapsed().as_secs_f32());
+    }
+}

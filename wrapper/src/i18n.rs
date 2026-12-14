@@ -2,6 +2,7 @@
 //!
 //! Teksten staan in `lang/nl.lang` en `lang/en.lang` (ingebouwd in de exe), één per regel:
 //! `sleutel = tekst`. `#` aan het begin is commentaar, `\n` in een tekst is een nieuwe regel.
+//! Emoji zoals 🗑 worden bij het laden Phosphor-iconen (`theme::iconize`).
 //! Variabelen staan als `{naam}` in de tekst en worden met `t!("sleutel", naam = waarde)` ingevuld.
 //!
 //! Ontbreekt een sleutel in de gekozen taal, dan komt de Engelse tekst; ontbreekt hij ook
@@ -78,7 +79,7 @@ fn parse(src: &'static str) -> Table {
             continue;
         }
         if let Some((k, v)) = line.split_once('=') {
-            t.insert(k.trim(), v.trim().replace("\\n", "\n"));
+            t.insert(k.trim(), crate::theme::iconize(&v.trim().replace("\\n", "\n")));
         }
     }
     t

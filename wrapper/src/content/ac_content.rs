@@ -88,13 +88,18 @@ pub(crate) fn dlc_name(app_id: &str) -> Option<&'static str> {
     DLC_PACKS.iter().find(|(id, _)| *id == app_id).map(|(_, n)| *n)
 }
 
+/// Baan van Kunos (basisspel of DLC), alleen op naam.
+pub(crate) fn is_kunos_track(track: &str) -> bool {
+    let t = track.to_ascii_lowercase();
+    t.starts_with("ks_") || KUNOS_TRACKS.contains(&t.as_str())
+}
+
 /// Basisspel, Kunos DLC of Mod voor een baan. Kunos-DLC-banen hebben een `dlc_ui_track.json` in `ui\`.
 pub(crate) fn track_source(dir: &Path, track: &str) -> String {
     let dlc = std::fs::read_dir(dir.join("ui")).map(|rd| {
         rd.flatten().any(|e| e.path().join("dlc_ui_track.json").is_file()) || dir.join("ui").join("dlc_ui_track.json").is_file()
     });
-    let t = track.to_ascii_lowercase();
-    let kunos = t.starts_with("ks_") || KUNOS_TRACKS.contains(&t.as_str());
+    let kunos = is_kunos_track(track);
     if dlc.unwrap_or(false) && kunos {
         "Kunos DLC".into()
     } else if kunos {

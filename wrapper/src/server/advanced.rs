@@ -5,7 +5,7 @@
 use crate::server::ini::Section;
 use crate::server::{self, ServerFiles};
 use crate::server::yaml_edit as yaml;
-use eframe::egui::{self, Color32, RichText};
+use eframe::egui::{self, RichText};
 use std::sync::OnceLock;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -377,6 +377,15 @@ fn default_of(key: &str) -> String {
 fn preset_value(p: AiPreset, key: &str) -> String {
     p.values().iter().find(|(k, _)| *k == key).map(|(_, v)| v.to_string()).unwrap_or_else(|| default_of(key))
 }
+/// Knoptekst en uitleg van een preset.
+pub fn preset_text(p: AiPreset) -> (String, String) {
+    match p {
+        AiPreset::Quiet => (t!("ai.preset_quiet").into(), t!("ai.preset_quiet_hover").into()),
+        AiPreset::Busy => (t!("ai.preset_busy").into(), t!("ai.preset_busy_hover").into()),
+        AiPreset::Chaos => (t!("ai.preset_chaos").into(), t!("ai.preset_chaos_hover").into()),
+    }
+}
+
 
 pub fn apply_preset(f: &mut ServerFiles, p: AiPreset) {
     f.extra_text = server::apply_ai_to_yaml(&f.extra_text, &f.ai);
@@ -440,67 +449,245 @@ pub fn ai_fields() -> impl Iterator<Item = &'static Field> {
 pub struct AdvancedState {
     pub filter: String,
     pub only_changed: bool,
+    /// Gekozen categorie links, bv. "yaml:Netwerk", "srv:Netwerk" of "sections".
+    pub cat: String,
+    /// Na een klik links tijdens zoeken: naar die kop scrollen.
+    pub jump: bool,
 }
 
+/// Een categorie in de linkerkolom van de instellingenpagina.
+#[derive(Clone, Copy, PartialEq)]
+enum Cat {
+    Yaml(&'static str),
+    Srv(&'static str),
+    Sections,
+}
+
+impl Cat {
+    fn id(self) -> String {
+        match self {
+            Cat::Yaml(g) => format!("yaml:{g}"),
+            Cat::Srv(g) => format!("srv:{g}"),
+            Cat::Sections => "sections".into(),
+        }
+    }
+    fn label(self) -> &'static str {
+        match self {
+            Cat::Yaml(g) | Cat::Srv(g) => group_label(g),
+            Cat::Sections => t!("adv.cat.sections"),
+        }
+    }
+    fn file(self) -> &'static str {
+        match self {
+            Cat::Yaml(_) => "extra_cfg.yml",
+            Cat::Srv(_) => "server_cfg.ini [SERVER]",
+            Cat::Sections => "server_cfg.ini",
+        }
+    }
+}
+
+/// Maakt van een sleutel een leesbare titel: "MaxAfkTimeMinutes" en "MAX_AFK" worden "Max AFK …".
+fn humanize(key: &str) -> String {
+    let key = key.replace("UPnP", "Upnp");
+    let words: Vec<String> = if key.contains('_') || !key.chars().any(|c| c.is_lowercase()) {
+        key.split('_').filter(|w| !w.is_empty()).map(str::to_lowercase).collect()
+    } else {
+        let chars: Vec<char> = key.chars().collect();
+        let mut words = Vec::new();
+        let mut cur = String::new();
+        for (i, &c) in chars.iter().enumerate() {
+            if i > 0 && c.is_uppercase() {
+                let prev = chars[i - 1];
+                let next_lower = chars.get(i + 1).is_some_and(|n| n.is_lowercase());
+                if (prev.is_lowercase() || prev.is_ascii_digit() || (prev.is_uppercase() && next_lower)) && !cur.is_empty() {
+                    words.push(std::mem::take(&mut cur).to_lowercase());
+                }
+            }
+            cur.push(c);
+        }
+        if !cur.is_empty() {
+            words.push(cur.to_lowercase());
+        }
+        words
+    };
+    let words: Vec<String> = words
+        .into_iter()
+        .map(|w| match w.as_str() {
+            "ai" | "csp" | "dlc" | "afk" | "udp" | "tcp" | "http" | "rcon" | "cors" | "url" | "abs" | "tc" | "id" | "cm" => w.to_uppercase(),
+            "upnp" => "UPnP".into(),
+            "hz" => "Hz".into(),
+            _ => w,
+        })
+        .collect();
+    let s = words.join(" ");
+    let mut c = s.chars();
+    match c.next() {
+        Some(first) => first.to_uppercase().collect::<String>() + c.as_str(),
+        None => s,
+    }
+}
+
+fn yaml_path(fl: &Field) -> Vec<&str> {
+    fl.path.iter().map(String::as_str).collect()
+}
+
+/// Wijkt de waarde in extra_cfg.yml af van de standaard?
+fn yaml_changed(f: &ServerFiles, fl: &Field) -> bool {
+    yaml::get(&f.extra_text, &yaml_path(fl)).map(|v| v != fl.default.trim_matches('\'')).unwrap_or(false)
+}
+
+fn yaml_matches(f: &ServerFiles, fl: &Field, needle: &str, only_changed: bool) -> bool {
+    (needle.is_empty()
+        || fl.key().to_lowercase().contains(needle)
+        || humanize(fl.path.last().unwrap()).to_lowercase().contains(needle)
+        || fl.help.to_lowercase().contains(needle))
+        && (!only_changed || yaml_changed(f, fl))
+}
+
+fn srv_keys(f: &ServerFiles) -> Vec<(String, String)> {
+    f.server_ini.section("SERVER").map(|s| s.entries.clone()).unwrap_or_default()
+}
+
+fn srv_matches(k: &str, needle: &str) -> bool {
+    needle.is_empty()
+        || k.to_lowercase().contains(needle)
+        || humanize(k).to_lowercase().contains(needle)
+        || server_key_info(k).1.to_lowercase().contains(needle)
+}
+
+fn section_names(f: &ServerFiles) -> Vec<String> {
+    f.server_ini
+        .sections
+        .iter()
+        .map(|s| s.name.clone())
+        .filter(|n| !n.eq_ignore_ascii_case("SERVER") && !n.is_empty())
+        .collect()
+}
+
+fn section_matches(f: &ServerFiles, name: &str, needle: &str) -> bool {
+    needle.is_empty()
+        || name.to_lowercase().contains(needle)
+        || f.server_ini.section(name).is_some_and(|s| s.entries.iter().any(|(k, _)| k.to_lowercase().contains(needle)))
+}
+
+const NAV_W: f32 = 220.0;
+const CONTROL_W: f32 = 300.0;
 
 pub fn advanced_tab(ui: &mut egui::Ui, f: &mut ServerFiles, st: &mut AdvancedState) -> bool {
+    use crate::theme::{self, ph};
     sync_forms_into_raw(f);
     let mut changed = false;
+    let p = theme::palette();
+    let n_changed = schema().iter().filter(|fl| yaml_changed(f, fl)).count();
 
-    ui.horizontal_wrapped(|ui| {
-        ui.label(t!("adv.search"));
-        ui.add(egui::TextEdit::singleline(&mut st.filter).desired_width(220.0).hint_text(t!("adv.search_hint")));
-        ui.checkbox(&mut st.only_changed, t!("adv.only_changed"));
-        ui.separator();
-        let cfg = f.folder.join("cfg");
-        for file in ["server_cfg.ini", "entry_list.ini", "extra_cfg.yml"] {
-            if ui.small_button(format!("📝 {file}")).on_hover_text(t!("adv.open_notepad")).clicked() {
-                let _ = std::process::Command::new("notepad").arg(cfg.join(file)).spawn();
+    ui.horizontal(|ui| {
+        ui.add(
+            egui::TextEdit::singleline(&mut st.filter)
+                .desired_width(280.0)
+                .hint_text(format!("{} {}", ph::MAGNIFYING_GLASS, t!("adv.search_hint"))),
+        );
+        ui.toggle_value(&mut st.only_changed, t!("adv.only_changed_n", n = n_changed))
+            .on_hover_text(t!("adv.only_changed_hover"));
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let cfg = f.folder.join("cfg");
+            for file in ["extra_cfg.yml", "entry_list.ini", "server_cfg.ini"] {
+                if ui.small_button(format!("{} {file}", ph::NOTE_PENCIL)).on_hover_text(t!("adv.open_notepad")).clicked() {
+                    let _ = std::process::Command::new("notepad").arg(cfg.join(file)).spawn();
+                }
             }
-        }
+        });
     });
-    ui.label(
-        RichText::new(t!("adv.intro"))
-            .weak(),
-    );
-    ui.separator();
+    ui.label(theme::muted(t!("adv.intro")).size(12.0));
+    ui.add_space(8.0);
 
-    let needle = st.filter.to_lowercase();
-    let only_changed = st.only_changed;
+    let needle = st.filter.trim().to_lowercase();
+    let only = st.only_changed;
+    let filtering = !needle.is_empty() || only;
 
-    egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-        ui.heading("extra_cfg.yml");
-        for group in YAML_GROUP_ORDER {
-            let fields: Vec<&Field> = schema()
-                .iter()
-                .filter(|fl| yaml_group(fl) == *group)
-                .filter(|fl| needle.is_empty() || fl.key().to_lowercase().contains(&needle) || fl.help.to_lowercase().contains(&needle))
-                .filter(|fl| {
-                    !only_changed
-                        || yaml::get(&f.extra_text, &fl.path.iter().map(String::as_str).collect::<Vec<_>>())
-                            .map(|v| v != fl.default.trim_matches('\''))
-                            .unwrap_or(false)
-                })
-                .collect();
-            if fields.is_empty() {
-                continue;
-            }
-            egui::CollapsingHeader::new(format!("{} ({})", group_label(group), fields.len()))
-                .id_source(("yaml_group", *group))
-                .default_open(!needle.is_empty() || only_changed)
-                .show(ui, |ui| {
-                    egui::Grid::new(("yaml_grid", *group)).num_columns(3).striped(true).spacing([10.0, 4.0]).show(ui, |ui| {
-                        for fl in fields {
-                            changed |= yaml_field_row(ui, f, fl);
-                            ui.end_row();
-                        }
-                    });
-                });
+    // (categorie, totaal, treffers, gewijzigd)
+    let mut cats: Vec<(Cat, usize, usize, usize)> = Vec::new();
+    for g in YAML_GROUP_ORDER {
+        let all: Vec<&Field> = schema().iter().filter(|fl| yaml_group(fl) == *g).collect();
+        if all.is_empty() {
+            continue;
         }
+        let hits = all.iter().filter(|fl| yaml_matches(f, fl, &needle, only)).count();
+        let ch = all.iter().filter(|fl| yaml_changed(f, fl)).count();
+        cats.push((Cat::Yaml(g), all.len(), hits, ch));
+    }
+    let keys = srv_keys(f);
+    for g in SERVER_GROUP_ORDER {
+        let all: Vec<&(String, String)> = keys.iter().filter(|(k, _)| server_key_info(k).0 == *g).collect();
+        if all.is_empty() {
+            continue;
+        }
+        let hits = if only { 0 } else { all.iter().filter(|(k, _)| srv_matches(k, &needle)).count() };
+        cats.push((Cat::Srv(g), all.len(), hits, 0));
+    }
+    let secs = section_names(f);
+    let hits = if only { 0 } else { secs.iter().filter(|n| section_matches(f, n, &needle)).count() };
+    cats.push((Cat::Sections, secs.len(), hits, 0));
+    if !cats.iter().any(|c| c.0.id() == st.cat) {
+        st.cat = cats[0].0.id();
+    }
 
-        ui.add_space(12.0);
-        ui.heading("server_cfg.ini");
-        changed |= server_cfg_section(ui, f, &needle);
+    let height = ui.available_height();
+    ui.horizontal_top(|ui| {
+        // Linkerkolom: categorieën met het aantal opties (of treffers tijdens zoeken).
+        ui.allocate_ui_with_layout(egui::vec2(NAV_W, height), egui::Layout::top_down(egui::Align::Min), |ui| {
+            ui.set_width(NAV_W);
+            egui::ScrollArea::vertical().id_source("adv_nav").auto_shrink([false, false]).show(ui, |ui| {
+                let mut last_file = "";
+                for (cat, total, hits, ch) in &cats {
+                    let file = cat.file().split(' ').next().unwrap_or("");
+                    if file != last_file {
+                        if !last_file.is_empty() {
+                            ui.add_space(8.0);
+                        }
+                        ui.label(RichText::new(file).monospace().size(11.0).color(p.muted_fg));
+                        last_file = file;
+                    }
+                    let count = if filtering { *hits } else { *total };
+                    let dim = filtering && *hits == 0;
+                    if nav_item(ui, cat.label(), count, *ch > 0, st.cat == cat.id(), dim) {
+                        st.cat = cat.id();
+                        st.jump = filtering;
+                    }
+                }
+            });
+        });
+        ui.add_space(16.0);
+        // Rechts: de opties van de gekozen categorie, of alle treffers tijdens zoeken.
+        // Eigen verticale laag: anders erft de scroll de horizontale rij en staan de opties naast elkaar.
+        ui.vertical(|ui| {
+        egui::ScrollArea::vertical().id_source("adv_body").auto_shrink([false, false]).show(ui, |ui| {
+            ui.set_max_width(ui.available_width().min(1000.0));
+            let show: Vec<Cat> = if filtering {
+                cats.iter().filter(|c| c.2 > 0).map(|c| c.0).collect()
+            } else {
+                cats.iter().filter(|c| c.0.id() == st.cat).map(|c| c.0).collect()
+            };
+            if show.is_empty() {
+                ui.add_space(16.0);
+                ui.label(theme::muted(t!("adv.no_results")));
+            }
+            for cat in show {
+                let h = ui.label(RichText::new(cat.label().to_uppercase()).font(theme::display(22.0)).color(p.foreground));
+                if st.jump && cat.id() == st.cat {
+                    h.scroll_to_me(Some(egui::Align::TOP));
+                }
+                ui.label(RichText::new(cat.file()).monospace().size(11.0).color(p.muted_fg));
+                ui.add_space(4.0);
+                changed |= match cat {
+                    Cat::Yaml(g) => yaml_rows(ui, f, g, &needle, only),
+                    Cat::Srv(g) => srv_rows(ui, f, g, &needle),
+                    Cat::Sections => sections_body(ui, f, &needle),
+                };
+                ui.add_space(24.0);
+            }
+            st.jump = false;
+        });
+        });
     });
 
     if changed {
@@ -509,154 +696,136 @@ pub fn advanced_tab(ui: &mut egui::Ui, f: &mut ServerFiles, st: &mut AdvancedSta
     changed
 }
 
-pub(crate) fn yaml_field_row(ui: &mut egui::Ui, f: &mut ServerFiles, fl: &Field) -> bool {
-    let path: Vec<&str> = fl.path.iter().map(String::as_str).collect();
-    let present = yaml::get(&f.extra_text, &path);
-    let mut value = present.clone().unwrap_or_else(|| fl.default.trim_matches('\'').to_string());
-    let default_plain = fl.default.trim_matches('\'').to_string();
-    let differs = value != default_plain;
-    let mut new_value: Option<String> = None;
-
-    let label = fl.path.last().unwrap().clone();
-    let mut text = RichText::new(label);
-    if differs {
-        text = text.strong();
+/// Regel in de linkerkolom: naam, aantal rechts, blauw bolletje als er iets gewijzigd is.
+fn nav_item(ui: &mut egui::Ui, label: &str, count: usize, has_changes: bool, selected: bool, dim: bool) -> bool {
+    let p = crate::theme::palette();
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 30.0), egui::Sense::click());
+    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+    let painter = ui.painter();
+    if selected {
+        painter.rect_filled(rect, crate::theme::RADIUS, p.muted);
+        painter.rect_filled(egui::Rect::from_min_size(rect.min + egui::vec2(0.0, 7.0), egui::vec2(2.0, 16.0)), 1.0, p.signal);
+    } else if resp.hovered() {
+        painter.rect_filled(rect, crate::theme::RADIUS, p.muted.gamma_multiply(0.5));
     }
-    ui.label(text).on_hover_text(if fl.help.is_empty() { fl.key() } else { format!("{}\n\n{}", fl.key(), fl.help) });
-
-    ui.horizontal(|ui| match fl.kind {
-        Kind::Bool => {
-            let mut b = value == "true";
-            if ui.checkbox(&mut b, "").changed() {
-                new_value = Some(if b { "true" } else { "false" }.to_string());
-            }
-        }
-        Kind::Number => {
-            let resp = ui.add(egui::TextEdit::singleline(&mut value).desired_width(90.0));
-            let valid = value.trim().parse::<f64>().is_ok();
-            if !valid {
-                ui.colored_label(Color32::from_rgb(220, 80, 80), t!("adv.not_a_number"));
-            }
-            if resp.changed() && valid {
-                new_value = Some(value.trim().to_string());
-            }
-        }
-        Kind::Text => {
-            // Meerregelig zodat lange waarden (URL's, beschrijvingen, lijsten) volledig leesbaar zijn.
-            let resp = ui.add(egui::TextEdit::multiline(&mut value).desired_rows(1).desired_width(320.0));
-            if resp.changed() {
-                new_value = Some(format_text(&value.replace(['\r', '\n'], " ")));
-            }
-        }
-    });
-
-    ui.horizontal(|ui| {
-        if differs && ui.small_button("↺").on_hover_text(t!("adv.reset_default", value = fl.default)).clicked() {
-            new_value = Some(fl.default.clone());
-        }
-        ui.vertical(|ui| {
-            ui.set_max_width(460.0);
-            ui.add(egui::Label::new(RichText::new(&fl.help).size(12.0).weak()).wrap(true));
-        });
-    });
-
-    if let Some(v) = new_value {
-        f.extra_text = yaml::set(&f.extra_text, &path, &v);
-        return true;
+    let color = if dim { p.muted_fg.gamma_multiply(0.5) } else if selected { p.foreground } else { p.muted_fg };
+    let text_rect = rect.shrink2(egui::vec2(12.0, 0.0));
+    // Lange namen afknippen vóór het aantal.
+    let label_clip = egui::Rect::from_min_max(text_rect.min, egui::pos2(text_rect.right() - 34.0, text_rect.max.y));
+    painter.with_clip_rect(label_clip).text(text_rect.left_center(), egui::Align2::LEFT_CENTER, label, egui::FontId::proportional(13.0), color);
+    painter.text(text_rect.right_center(), egui::Align2::RIGHT_CENTER, count.to_string(), egui::FontId::monospace(11.0), color);
+    if has_changes {
+        let w = painter.layout_no_wrap(count.to_string(), egui::FontId::monospace(11.0), color).size().x;
+        painter.circle_filled(egui::pos2(text_rect.right() - w - 8.0, rect.center().y), 3.0, p.signal);
     }
-    false
+    resp.clicked()
 }
 
-fn server_cfg_section(ui: &mut egui::Ui, f: &mut ServerFiles, needle: &str) -> bool {
-    let mut changed = false;
-
-    // [SERVER] in groepen
-    let server_keys: Vec<(String, String)> = f
-        .server_ini
-        .section("SERVER")
-        .map(|s| s.entries.clone())
-        .unwrap_or_default();
-    for group in SERVER_GROUP_ORDER {
-        let keys: Vec<&(String, String)> = server_keys
-            .iter()
-            .filter(|(k, _)| server_key_info(k).0 == *group)
-            .filter(|(k, _)| needle.is_empty() || k.to_lowercase().contains(needle) || server_key_info(k).1.to_lowercase().contains(needle))
-            .collect();
-        if keys.is_empty() {
-            continue;
-        }
-        egui::CollapsingHeader::new(format!("[SERVER] {} ({})", group_label(group), keys.len()))
-            .id_source(("srv_group", *group))
-            .default_open(!needle.is_empty())
-            .show(ui, |ui| {
-                egui::Grid::new(("srv_grid", *group)).num_columns(3).striped(true).spacing([10.0, 4.0]).show(ui, |ui| {
-                    for (k, v) in keys {
-                        let (_, help) = server_key_info(k);
-                        ui.label(k.as_str()).on_hover_text(help);
-                        let mut val = v.clone();
-                        let managed = matches!(k.to_ascii_uppercase().as_str(), "TRACK" | "CONFIG_TRACK" | "CARS");
-                        let resp = ui.add_enabled(!managed, egui::TextEdit::multiline(&mut val).desired_rows(1).desired_width(320.0));
-                        if resp.changed() {
-                            f.server_ini.set("SERVER", k, val.replace(['\r', '\n'], " "));
-                            changed = true;
-                        }
-                        ui.vertical(|ui| {
-                            ui.set_max_width(460.0);
-                            ui.add(egui::Label::new(RichText::new(help).size(12.0).weak()).wrap(true));
-                        });
-                        ui.end_row();
-                    }
-                });
+/// Eén instelling: titel met de sleutel klein ernaast, uitleg eronder, invoer rechts.
+/// Een gewijzigde waarde krijgt een blauwe streep links; elke rij eindigt met een haarlijn.
+fn setting_row(ui: &mut egui::Ui, title: &str, key: &str, help: &str, changed: bool, control: impl FnOnce(&mut egui::Ui) -> bool) -> bool {
+    let p = crate::theme::palette();
+    let mut out = false;
+    let top = ui.cursor().top();
+    let x = ui.max_rect().x_range();
+    ui.add_space(4.0);
+    ui.horizontal_top(|ui| {
+        ui.add_space(12.0);
+        let text_w = (ui.available_width() - CONTROL_W - 16.0).max(200.0);
+        ui.allocate_ui_with_layout(egui::vec2(text_w, 0.0), egui::Layout::top_down(egui::Align::Min), |ui| {
+            ui.set_width(text_w);
+            ui.spacing_mut().item_spacing.y = 2.0;
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new(title).font(crate::theme::semibold(14.0)).color(p.foreground));
+                ui.label(RichText::new(key).monospace().size(11.0).color(p.muted_fg));
             });
+            if !help.is_empty() {
+                ui.add(egui::Label::new(crate::theme::muted(help).size(12.0)).wrap(true));
+            }
+        });
+        ui.add_space(16.0);
+        ui.allocate_ui_with_layout(egui::vec2(CONTROL_W, 0.0), egui::Layout::left_to_right(egui::Align::Min), |ui| {
+            out = control(ui);
+        });
+    });
+    ui.add_space(4.0);
+    let bottom = ui.cursor().top();
+    let painter = ui.painter();
+    if changed {
+        painter.rect_filled(egui::Rect::from_x_y_ranges(x.min..=x.min + 3.0, top + 6.0..=bottom - 10.0), 1.5, p.signal);
     }
+    painter.hline(x, bottom - 4.0, egui::Stroke::new(1.0_f32, p.border));
+    out
+}
 
-    // Overige secties: [PRACTICE], [QUALIFY], [RACE], [DYNAMIC_TRACK], [WEATHER_n], …
+fn yaml_rows(ui: &mut egui::Ui, f: &mut ServerFiles, group: &str, needle: &str, only: bool) -> bool {
+    let fields: Vec<&Field> = schema().iter().filter(|fl| yaml_group(fl) == group && yaml_matches(f, fl, needle, only)).collect();
+    let mut c = false;
+    for fl in fields {
+        let ch = yaml_changed(f, fl);
+        let title = humanize(fl.path.last().unwrap());
+        c |= setting_row(ui, &title, &fl.key(), &fl.help, ch, |ui| yaml_control(ui, f, fl));
+    }
+    c
+}
+
+fn srv_rows(ui: &mut egui::Ui, f: &mut ServerFiles, group: &str, needle: &str) -> bool {
+    let keys: Vec<(String, String)> =
+        srv_keys(f).into_iter().filter(|(k, _)| server_key_info(k).0 == group && srv_matches(k, needle)).collect();
+    let mut c = false;
+    for (k, v) in keys {
+        let (_, help) = server_key_info(&k);
+        let managed = matches!(k.to_ascii_uppercase().as_str(), "TRACK" | "CONFIG_TRACK" | "CARS");
+        c |= setting_row(ui, &humanize(&k), &k, help, false, |ui| {
+            let mut val = v.clone();
+            if text_input(ui, &mut val, !managed).changed() {
+                f.server_ini.set("SERVER", &k, val.replace(['\r', '\n'], " "));
+                return true;
+            }
+            false
+        });
+    }
+    c
+}
+
+/// Overige secties van server_cfg.ini: [PRACTICE], [RACE], [WEATHER_n], … plus sectie toevoegen.
+fn sections_body(ui: &mut egui::Ui, f: &mut ServerFiles, needle: &str) -> bool {
+    let p = crate::theme::palette();
+    let mut changed = false;
     let mut remove: Option<String> = None;
-    let names: Vec<String> = f
-        .server_ini
-        .sections
-        .iter()
-        .map(|s| s.name.clone())
-        .filter(|n| !n.eq_ignore_ascii_case("SERVER") && !n.is_empty())
-        .collect();
-    for name in names {
-        let Some(sec) = f.server_ini.section(&name).cloned() else { continue };
-        if !needle.is_empty()
-            && !name.to_lowercase().contains(needle)
-            && !sec.entries.iter().any(|(k, _)| k.to_lowercase().contains(needle))
-        {
+    for name in section_names(f) {
+        if !section_matches(f, &name, needle) {
             continue;
         }
-        egui::CollapsingHeader::new(format!("[{name}] ({})", sec.entries.len()))
-            .id_source(("sec", name.clone()))
-            .default_open(!needle.is_empty())
-            .show(ui, |ui| {
-                egui::Grid::new(("sec_grid", name.clone())).num_columns(2).striped(true).spacing([10.0, 4.0]).show(ui, |ui| {
-                    for (k, v) in &sec.entries {
-                        ui.label(k.as_str());
-                        let mut val = v.clone();
-                        if ui.add(egui::TextEdit::multiline(&mut val).desired_rows(1).desired_width(320.0)).changed() {
-                            f.server_ini.set(&name, k, val.replace(['\r', '\n'], " "));
-                            changed = true;
-                        }
-                        ui.end_row();
-                    }
-                });
-                let removable = name.starts_with("QUALIFY")
-                    || name.starts_with("RACE")
-                    || name.starts_with("BOOK")
-                    || (name.starts_with("WEATHER_") && name != "WEATHER_0");
-                if removable && ui.small_button(t!("adv.remove_section", name = name)).clicked() {
-                    remove = Some(name.clone());
+        let Some(sec) = f.server_ini.section(&name).cloned() else { continue };
+        ui.add_space(8.0);
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(format!("[{name}]")).monospace().size(13.0).color(p.foreground));
+            let removable = name.starts_with("QUALIFY")
+                || name.starts_with("RACE")
+                || name.starts_with("BOOK")
+                || (name.starts_with("WEATHER_") && name != "WEATHER_0");
+            if removable && ui.add(crate::theme::destructive_button(t!("adv.remove_section", name = name)).small()).clicked() {
+                remove = Some(name.clone());
+            }
+        });
+        for (k, v) in &sec.entries {
+            changed |= setting_row(ui, &humanize(k), k, "", false, |ui| {
+                let mut val = v.clone();
+                if text_input(ui, &mut val, true).changed() {
+                    f.server_ini.set(&name, k, val.replace(['\r', '\n'], " "));
+                    return true;
                 }
+                false
             });
+        }
     }
     if let Some(name) = remove {
         f.server_ini.sections.retain(|s| s.name != name);
         changed = true;
     }
 
-    ui.add_space(6.0);
+    ui.add_space(12.0);
     ui.horizontal_wrapped(|ui| {
         ui.label(t!("adv.add_section"));
         let has_qualify = f.server_ini.section("QUALIFY").is_some();
@@ -670,9 +839,7 @@ fn server_cfg_section(ui: &mut egui::Ui, f: &mut ServerFiles, needle: &str) -> b
             changed = true;
         }
         if ui.small_button("[WEATHER_n]").on_hover_text(t!("adv.weather_hint")).clicked() {
-            let n = (0..)
-                .find(|i| f.server_ini.section(&format!("WEATHER_{i}")).is_none())
-                .unwrap_or(1);
+            let n = (0..).find(|i| f.server_ini.section(&format!("WEATHER_{i}")).is_none()).unwrap_or(1);
             add_section(
                 f,
                 &format!("WEATHER_{n}"),
@@ -694,6 +861,103 @@ fn server_cfg_section(ui: &mut egui::Ui, f: &mut ServerFiles, needle: &str) -> b
     changed
 }
 
+/// Raster voor sleutel-waarde-rijen: sleutel, invoer, uitleg. De AI-tab gebruikt dit.
+pub(crate) fn field_grid(id: impl std::hash::Hash) -> egui::Grid {
+    egui::Grid::new(id).striped(true).spacing([16.0, 8.0]).min_row_height(28.0)
+}
+
+/// Breedte van de invoerkolom: getallen smal, tekst breed, zodat de kolommen recht staan.
+const NUMBER_W: f32 = 120.0;
+const TEXT_W: f32 = 280.0;
+
+/// Sleutel in monospace; een gewijzigde waarde krijgt een blauw bolletje ervoor.
+fn key_label(ui: &mut egui::Ui, key: &str, changed: bool, hover: String) {
+    let p = crate::theme::palette();
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 6.0;
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(6.0, 14.0), egui::Sense::hover());
+        if changed {
+            ui.painter().circle_filled(rect.center(), 3.0, p.signal);
+        }
+        ui.label(RichText::new(key).monospace().color(if changed { p.foreground } else { p.muted_fg }))
+            .on_hover_text(hover);
+    });
+}
+
+/// Tekstveld: één regel, behalve als de waarde te lang is om in één regel te lezen.
+fn text_input(ui: &mut egui::Ui, value: &mut String, enabled: bool) -> egui::Response {
+    let edit = if value.chars().count() > 40 {
+        egui::TextEdit::multiline(value).desired_rows(2)
+    } else {
+        egui::TextEdit::singleline(value)
+    };
+    ui.add_enabled(enabled, edit.desired_width(TEXT_W))
+}
+
+/// Uitleg in de derde kolom: grijs, klein, en niet breder dan de rest van het venster toelaat.
+fn help_text(ui: &mut egui::Ui, help: &str) {
+    let w = ui.available_width().clamp(240.0, 520.0);
+    ui.allocate_ui(egui::vec2(w, 0.0), |ui| {
+        ui.add(egui::Label::new(crate::theme::muted(help).size(12.0)).wrap(true));
+    });
+}
+
+/// Rij in een raster (AI-tab): sleutel, invoer met herstel, uitleg.
+pub(crate) fn yaml_field_row(ui: &mut egui::Ui, f: &mut ServerFiles, fl: &Field) -> bool {
+    let differs = yaml_changed(f, fl);
+    let label = fl.path.last().unwrap().clone();
+    key_label(ui, &label, differs, if fl.help.is_empty() { fl.key() } else { format!("{}\n\n{}", fl.key(), fl.help) });
+    let c = yaml_control(ui, f, fl);
+    help_text(ui, &fl.help);
+    c
+}
+
+/// Invoer voor één extra_cfg-optie plus de herstelknop als de waarde afwijkt; schrijft direct.
+fn yaml_control(ui: &mut egui::Ui, f: &mut ServerFiles, fl: &Field) -> bool {
+    let path = yaml_path(fl);
+    let default_plain = fl.default.trim_matches('\'').to_string();
+    let mut value = yaml::get(&f.extra_text, &path).unwrap_or_else(|| default_plain.clone());
+    let differs = value != default_plain;
+    let mut new_value: Option<String> = None;
+
+    ui.horizontal(|ui| {
+        match fl.kind {
+            Kind::Bool => {
+                let mut b = value == "true";
+                if ui.checkbox(&mut b, "").changed() {
+                    new_value = Some(if b { "true" } else { "false" }.to_string());
+                }
+            }
+            Kind::Number => {
+                let valid = value.trim().parse::<f64>().is_ok();
+                let mut edit = egui::TextEdit::singleline(&mut value).desired_width(NUMBER_W).horizontal_align(egui::Align::Max);
+                if !valid {
+                    edit = edit.text_color(crate::theme::palette().destructive);
+                }
+                let resp = ui.add(edit);
+                let resp = if valid { resp } else { resp.on_hover_text(t!("adv.not_a_number")) };
+                if resp.changed() && value.trim().parse::<f64>().is_ok() {
+                    new_value = Some(value.trim().to_string());
+                }
+            }
+            Kind::Text => {
+                if text_input(ui, &mut value, true).changed() {
+                    new_value = Some(format_text(&value.replace(['\r', '\n'], " ")));
+                }
+            }
+        }
+        if differs && ui.small_button(crate::theme::ph::ARROW_COUNTER_CLOCKWISE).on_hover_text(t!("adv.reset_default", value = fl.default)).clicked() {
+            new_value = Some(fl.default.clone());
+        }
+    });
+
+    if let Some(v) = new_value {
+        f.extra_text = yaml::set(&f.extra_text, &path, &v);
+        return true;
+    }
+    false
+}
+
 fn add_section(f: &mut ServerFiles, name: &str, entries: &[(&str, &str)]) {
     let mut sec = Section::new(name);
     for (k, v) in entries {
@@ -705,6 +969,15 @@ fn add_section(f: &mut ServerFiles, name: &str, entries: &[(&str, &str)]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn humanize_makes_readable_titles() {
+        assert_eq!(humanize("MaxAfkTimeMinutes"), "Max AFK time minutes");
+        assert_eq!(humanize("EnableUPnP"), "Enable UPnP");
+        assert_eq!(humanize("MAX_CLIENTS"), "Max clients");
+        assert_eq!(humanize("CLIENT_SEND_INTERVAL_HZ"), "Client send interval Hz");
+        assert_eq!(humanize("AiPerPlayerTargetCount"), "AI per player target count");
+    }
 
     #[test]
     fn schema_has_expected_fields() {

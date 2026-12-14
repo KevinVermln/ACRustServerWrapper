@@ -1073,6 +1073,278 @@ fn switch_to_race(f: &mut ServerFiles, s: &mut RubberbandSettings, spacing: f32)
     f.ai = crate::server::ai_from_yaml(&f.extra_text);
 }
 
+/// Wat de eenvoudige weergave toont: geen AI, verkeer (free roam) of tegenstanders (Rubberband AI).
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum EasyMode {
+    NoAi,
+    Traffic,
+    Race,
+}
+
+fn easy_mode(f: &ServerFiles) -> EasyMode {
+    if plugins::is_enabled(f, RUBBERBAND) {
+        EasyMode::Race
+    } else if f.ai.enable_ai && crate::server::ai_switch::ai_count(f) > 0 {
+        EasyMode::Traffic
+    } else {
+        EasyMode::NoAi
+    }
+}
+
+/// `f.ai` in extra_cfg zetten, zodat een latere `ai_from_yaml` de wijziging niet terugdraait.
+fn commit_ai(f: &mut ServerFiles) {
+    f.extra_text = crate::server::apply_ai_to_yaml(&f.extra_text, &f.ai);
+}
+
+/// Alle AI-plekken mogen rond één speler rijden (anders blijft een deel van de AI ongebruikt).
+fn sync_per_player(f: &mut ServerFiles) {
+    f.ai.ai_per_player_target_count = crate::server::ai_switch::ai_count(f).max(1) as u32;
+    commit_ai(f);
+}
+
+/// Wisselen tussen Geen AI, Verkeer en Tegenstanders. Geeft een melding terug.
+fn set_easy_mode(f: &mut ServerFiles, s: &mut RubberbandSettings, template: &Path, spacing: Option<f32>, to: EasyMode) -> Option<(String, bool)> {
+    use crate::server::ai_switch;
+    let leave_race = |f: &mut ServerFiles, s: &mut RubberbandSettings| {
+        if plugins::is_enabled(f, RUBBERBAND) {
+            switch_to_free_roam(f, s);
+            plugins::set_enabled(f, RUBBERBAND, false);
+        }
+    };
+    match to {
+        EasyMode::NoAi => {
+            leave_race(f, s);
+            ai_switch::turn_off(f);
+            commit_ai(f);
+            None
+        }
+        EasyMode::Traffic => {
+            leave_race(f, s);
+            if !f.ai.enable_ai || ai_switch::ai_count(f) == 0 {
+                ai_switch::turn_on(f);
+            }
+            // turn_on zet een eerder aangezette Rubberband terug; verkeer is zonder.
+            leave_race(f, s);
+            commit_ai(f);
+            None
+        }
+        EasyMode::Race => {
+            let msg = enter_race(f, s, template, plugins::is_installed(&f.folder, RUBBERBAND), spacing);
+            if plugins::is_enabled(f, RUBBERBAND) {
+                // Eerste keer (of nog geen profiel): meteen het profiel Race, niet "aangepast".
+                if Profile::detect(s).is_none() {
+                    Profile::Race.apply(s);
+                    apply_spawn(f, s.spawn_distance_m, spacing.unwrap_or(2.0));
+                    f.ai = crate::server::ai_from_yaml(&f.extra_text);
+                }
+                sync_per_player(f);
+            }
+            msg
+        }
+    }
+}
+
+/// Inhaalstroken (2 extra rijlijnen) maken of weghalen. Lukt maken nu niet (rijlijn nog niet in de
+/// servermap), dan doet de start het alsnog.
+fn set_overtake_lanes(f: &mut ServerFiles, s: &mut RubberbandSettings, on: bool) -> (String, bool) {
+    s.extra_lanes = if on { 2 } else { 0 };
+    if on {
+        f.extra_text = yaml::set(&f.extra_text, &["AiParams", "LaneWidthMeters"], &fmt(s.lane_spacing_m));
+    }
+    let track_dir = f.track_content_dir();
+    match ai_lanes::generate(&track_dir, &f.settings.config_track, s.extra_lanes as usize, s.lane_spacing_m) {
+        Ok(msg) => (msg, true),
+        Err(_) if on => (t!("rb.easy.lanes_at_start").to_string(), true),
+        Err(e) => (e, false),
+    }
+}
+
+/// Eenvoudige weergave: één kaart met de soort AI, het aantal, de belangrijkste keuzes en een checklist.
+/// Alles wat hier gebeurt, kan ook in Geavanceerd (dezelfde instellingen).
+fn easy_view(
+    ui: &mut egui::Ui,
+    f: &mut ServerFiles,
+    s: &mut RubberbandSettings,
+    ac: &AcContent,
+    template: &Path,
+    spacing: Option<f32>,
+    out: &mut TabOut,
+) {
+    use crate::server::ai_switch;
+    let p = theme::palette();
+    theme::card(ui, t!("rb.easy.title"), |ui| {
+        let mut mode = easy_mode(f);
+        let old = mode;
+        theme::tabs(
+            ui,
+            &mut mode,
+            &[
+                (EasyMode::NoAi, t!("rb.easy.mode_none").to_string()),
+                (EasyMode::Traffic, t!("rb.easy.mode_traffic").to_string()),
+                (EasyMode::Race, t!("rb.easy.mode_race").to_string()),
+            ],
+        );
+        if mode != old {
+            out.message = set_easy_mode(f, s, template, spacing, mode);
+            out.changed = true;
+            mode = easy_mode(f);
+        }
+        ui.add_space(4.0);
+        ui.label(theme::muted(match mode {
+            EasyMode::NoAi => t!("rb.easy.explain_none"),
+            EasyMode::Traffic => t!("rb.easy.explain_traffic"),
+            EasyMode::Race => t!("rb.easy.explain_race"),
+        }));
+        if mode == EasyMode::NoAi {
+            return;
+        }
+
+        ui.add_space(6.0);
+        egui::Grid::new("rb_easy").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
+            ui.label(t!("rb.easy.count"));
+            let total = f.entries.len();
+            if total >= 2 {
+                // Minstens één plek blijft voor een speler.
+                let mut n = ai_switch::ai_count(f).clamp(1, total - 1);
+                let r = ui.add(egui::Slider::new(&mut n, 1..=total - 1)).on_hover_text(t!("rb.easy.count_hover", total = total));
+                if r.changed() {
+                    ai_switch::set_ai_count(f, n);
+                    sync_per_player(f);
+                    out.changed = true;
+                }
+            } else {
+                ui.label(theme::muted(t!("rb.easy.count_few")));
+            }
+            ui.end_row();
+
+            if mode == EasyMode::Traffic {
+                ui.label(t!("rb.easy.busy"));
+                ui.horizontal_wrapped(|ui| {
+                    let active = crate::server::advanced::active_preset(f);
+                    for preset in crate::server::advanced::AiPreset::ALL {
+                        let (label, hover) = crate::server::advanced::preset_text(preset);
+                        if ui.selectable_label(active == Some(preset), label).on_hover_text(hover).clicked() {
+                            crate::server::advanced::apply_preset(f, preset);
+                            out.changed = true;
+                        }
+                    }
+                });
+                ui.end_row();
+
+                ui.label(t!("rb.easy.two_way"));
+                if ui.checkbox(&mut f.ai.two_way_traffic, "").on_hover_text(t!("rb.easy.two_way_hover")).changed() {
+                    commit_ai(f);
+                    out.changed = true;
+                }
+                ui.end_row();
+            } else {
+                ui.label(t!("rb.easy.kind"));
+                ui.horizontal_wrapped(|ui| {
+                    let current = Profile::detect(s);
+                    for pr in Profile::ALL {
+                        if ui.selectable_label(current == Some(pr), pr.label()).on_hover_text(pr.explain()).clicked() {
+                            pr.apply(s);
+                            apply_spawn(f, s.spawn_distance_m, spacing.unwrap_or(2.0));
+                            f.ai = crate::server::ai_from_yaml(&f.extra_text);
+                        }
+                    }
+                    if current.is_none() {
+                        theme::badge(ui, t!("rb.profile.modified"), p.muted_fg);
+                    }
+                });
+                ui.end_row();
+
+                ui.label(t!("rb.diff.title"));
+                ui.horizontal_wrapped(|ui| {
+                    for d in Difficulty::ALL {
+                        ui.selectable_value(&mut s.difficulty, d, d.label()).on_hover_text(d.explain());
+                    }
+                });
+                ui.end_row();
+
+                ui.label(t!("rb.easy.spawn"));
+                let mut d = if s.spawn_distance_m > 0.0 { s.spawn_distance_m } else { 80.0 };
+                if ui.add(egui::Slider::new(&mut d, 30.0..=400.0).suffix(" m")).on_hover_text(t!("rb.easy.spawn_hover")).changed() {
+                    s.spawn_distance_m = d.round();
+                    apply_spawn(f, s.spawn_distance_m, spacing.unwrap_or(2.0));
+                    f.ai = crate::server::ai_from_yaml(&f.extra_text);
+                    out.changed = true;
+                }
+                ui.end_row();
+
+                ui.label(t!("rb.easy.lanes"));
+                ui.horizontal_wrapped(|ui| {
+                    let mut on = s.extra_lanes > 0;
+                    if ui.checkbox(&mut on, "").on_hover_text(t!("rb.easy.lanes_hover")).changed() {
+                        out.message = Some(set_overtake_lanes(f, s, on));
+                        out.changed = true;
+                    }
+                    let existing = ai_lanes::existing_lanes(&f.track_content_dir());
+                    if existing > 0 {
+                        theme::badge(ui, &t!("rb.lanes.existing", n = existing), p.success);
+                    }
+                });
+                ui.end_row();
+
+                ui.label(t!("rb.easy.names"));
+                let mut text = s.ai_names.join("\n");
+                if ui.add(egui::TextEdit::multiline(&mut text).desired_rows(3).hint_text(t!("rb.drivers.names_hint"))).changed() {
+                    s.ai_names = text.split('\n').map(str::to_string).collect();
+                }
+                ui.end_row();
+            }
+        });
+
+        ui.add_space(6.0);
+        ui.separator();
+        let slots = ai_switch::ai_count(f);
+        let spline = f.has_ai_spline()
+            || ac
+                .card(crate::server::track_folder_name(&f.settings.track), &f.settings.config_track)
+                .map(|c| c.spline == crate::content::ac_content::SplineStatus::Ok)
+                .unwrap_or(false);
+        let mut checks = Vec::new();
+        if mode == EasyMode::Race {
+            checks.push((plugins::is_installed(&f.folder, RUBBERBAND), t!("rb.easy.chk_plugin").to_string()));
+        }
+        checks.push((f.ai.enable_ai, t!("rb.easy.chk_ai").to_string()));
+        checks.push((slots > 0, t!("rb.easy.chk_slots", n = slots)));
+        checks.push((spline, t!("rb.easy.chk_spline").to_string()));
+        let all_ok = checks.iter().all(|(ok, _)| *ok);
+        for (ok, text) in checks {
+            ui.colored_label(if ok { p.success } else { p.destructive }, format!("{} {text}", if ok { "\u{EA30}" } else { "\u{EDDB}" }));
+        }
+        if (!f.ai.enable_ai || slots == 0) && ui.add(theme::outline_button(t!("val.fix.turn_on_ai"))).clicked() {
+            ai_switch::turn_on(f);
+            commit_ai(f);
+            out.changed = true;
+        }
+        ui.add_space(4.0);
+        if all_ok {
+            ui.label(theme::muted(t!("rb.easy.tip")));
+        }
+    });
+}
+
+/// Race aan: plugin installeren, AI en AI-plekken aanzetten, race-instellingen. Mislukt de installatie,
+/// dan blijft alles zoals het was (een aangezette plugin zonder dll laat de server niet starten).
+fn enter_race(f: &mut ServerFiles, s: &mut RubberbandSettings, template: &Path, installed: bool, spacing: Option<f32>) -> Option<(String, bool)> {
+    let mut msg = None;
+    if !installed {
+        match plugins::install(template, &f.folder, RUBBERBAND) {
+            Ok(n) => msg = Some((t!("rb.mode.plugin_installed", n = n).to_string(), true)),
+            Err(e) => return Some((e, false)),
+        }
+    }
+    // Zonder EnableAi en AI-plekken doet de plugin niets en blijft de baan leeg.
+    if !f.ai.enable_ai || crate::server::ai_switch::ai_count(f) == 0 {
+        crate::server::ai_switch::turn_on(f);
+    }
+    switch_to_race(f, s, spacing.unwrap_or(2.0));
+    plugins::set_enabled(f, RUBBERBAND, true);
+    msg
+}
+
 fn switch_to_free_roam(f: &mut ServerFiles, s: &mut RubberbandSettings) {
     match s.traffic_snapshot.take() {
         Some(snap) => restore_traffic(f, &snap),
@@ -1242,7 +1514,8 @@ fn character_editors(ui: &mut egui::Ui, ch: &mut Character) {
 }
 
 /// `character` is het globale AI-karakter (wrapper_settings.json); `out.character_changed` meldt een wijziging.
-pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, template: &Path, character: &mut AiCharacter) -> TabOut {
+/// `easy`: de eenvoudige kaart (Geen AI, Verkeer, Tegenstanders) in plaats van alle Rubberband-kaarten.
+pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, template: &Path, character: &mut AiCharacter, easy: bool) -> TabOut {
     let mut out = TabOut { changed: false, message: None, character_changed: false };
     let character_before = character.clone();
     let mut s = RubberbandSettings::load(f);
@@ -1263,6 +1536,10 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
 
     // Eigen id: anders deelt deze tab de scrollpositie met de andere tabs en opent hij halverwege.
     egui::ScrollArea::vertical().id_source("rubberband_tab").auto_shrink([false, false]).show(ui, |ui| {
+        if easy {
+            easy_view(ui, f, &mut s, ac, template, spacing, &mut out);
+            return;
+        }
         // --- modus
         theme::card(ui, t!("rb.mode.title"), |ui| {
             let installed = plugins::is_installed(&f.folder, RUBBERBAND);
@@ -1275,14 +1552,7 @@ pub fn rubberband_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent, te
             );
             if mode != old {
                 if mode == Mode::Race {
-                    if !installed {
-                        match plugins::install(template, &f.folder, RUBBERBAND) {
-                            Ok(n) => out.message = Some((t!("rb.mode.plugin_installed", n = n), true)),
-                            Err(e) => out.message = Some((e, false)),
-                        }
-                    }
-                    switch_to_race(f, &mut s, spacing.unwrap_or(2.0));
-                    plugins::set_enabled(f, RUBBERBAND, true);
+                    out.message = enter_race(f, &mut s, template, installed, spacing);
                 } else {
                     switch_to_free_roam(f, &mut s);
                     plugins::set_enabled(f, RUBBERBAND, false);
@@ -2340,6 +2610,53 @@ mod tests {
         assert!(sync_character(&mut f, &c));
         let back = RubberbandSettings::load(&f);
         assert_eq!(back.car("ks_mazda_mx5_cup").unwrap().character, Character::new(-0.2, 0.2, -1.0));
+    }
+
+    #[test]
+    fn easy_modes_none_traffic_race_and_back() {
+        use crate::server::{ai_switch, EntrySlot};
+        let t = crate::test_util::TempDir::new("rb_easy");
+        let template = t.join("template");
+        crate::test_util::write(&template.join("plugins/RubberbandPlugin/RubberbandPlugin.dll"), "dll");
+        let mut f = ServerFiles::new_default(&t.join("server"), "n", "t", "");
+        for _ in 0..6 {
+            f.entries.push(EntrySlot::new("car", "", AiMode::None));
+        }
+        let mut s = RubberbandSettings::default();
+        assert_eq!(easy_mode(&f), EasyMode::NoAi);
+
+        // Verkeer: AI aan, de helft van de plekken AI, geen plugin.
+        set_easy_mode(&mut f, &mut s, &template, None, EasyMode::Traffic);
+        assert_eq!(easy_mode(&f), EasyMode::Traffic);
+        assert_eq!(ai_switch::ai_count(&f), 3);
+        assert!(!plugins::is_enabled(&f, RUBBERBAND));
+
+        // Tegenstanders: plugin geïnstalleerd en aan, profiel Race, alle AI rond één speler.
+        set_easy_mode(&mut f, &mut s, &template, None, EasyMode::Race);
+        assert_eq!(easy_mode(&f), EasyMode::Race);
+        assert!(plugins::is_installed(&f.folder, RUBBERBAND));
+        assert_eq!(Profile::detect(&s), Some(Profile::Race));
+        assert_eq!(f.ai.ai_per_player_target_count, 3);
+        assert_eq!(yaml::get(&f.extra_text, &["AiParams", "AiPerPlayerTargetCount"]).as_deref(), Some("3"));
+        assert_eq!(yaml::get(&f.extra_text, &["EnableAi"]).as_deref(), Some("true"));
+
+        // Terug naar Verkeer: plugin uit, AI blijft.
+        set_easy_mode(&mut f, &mut s, &template, None, EasyMode::Traffic);
+        assert_eq!(easy_mode(&f), EasyMode::Traffic);
+
+        // Geen AI, dan weer Tegenstanders: dezelfde plekken komen terug.
+        set_easy_mode(&mut f, &mut s, &template, None, EasyMode::NoAi);
+        assert_eq!(easy_mode(&f), EasyMode::NoAi);
+        assert_eq!(yaml::get(&f.extra_text, &["EnableAi"]).as_deref(), Some("false"));
+        set_easy_mode(&mut f, &mut s, &template, None, EasyMode::Race);
+        assert_eq!((easy_mode(&f), ai_switch::ai_count(&f)), (EasyMode::Race, 3));
+
+        // Zonder plugin in de bronmap: blijft Geen AI, met een foutmelding.
+        let mut g = ServerFiles::new_default(&t.join("other"), "n", "t", "");
+        g.entries.push(EntrySlot::new("car", "", AiMode::None));
+        let msg = set_easy_mode(&mut g, &mut s, &t.join("nope"), None, EasyMode::Race);
+        assert!(matches!(msg, Some((_, false))));
+        assert_eq!(easy_mode(&g), EasyMode::NoAi);
     }
 
     #[test]

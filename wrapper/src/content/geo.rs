@@ -299,7 +299,7 @@ impl Globe {
         if btn(ui, corner - Vec2::new(0.0, 30.0), "−") {
             self.zoom = (self.zoom / 1.4).max(0.9);
         }
-        if btn(ui, corner, "⟲") {
+        if btn(ui, corner, "\u{E939}") {
             *self = Globe::default();
         }
         clicked

@@ -297,6 +297,33 @@ pub fn checksum_item(file: &str) -> Option<String> {
     None
 }
 
+/// Waarom de Rubberband-AI niets doet, volgens de laatste statusregel van de plugin in de consolelog.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum AiHint {
+    /// "EnableAi is false, plugin does nothing".
+    AiOff,
+    /// "no active AI cars": geen AI-plek of geen rijdende speler op de rijlijn.
+    NoActiveAi,
+}
+
+/// Kijkt in de laatste 500 regels van de huidige run; een gewone statistiekregel daarna betekent dat het weer goed is.
+/// "no active AI cars" telt alleen als er een speler verbonden is: zonder speler spawnt AssettoServer geen AI.
+pub fn rubberband_hint(lines: &[String]) -> Option<AiHint> {
+    let run: Vec<&String> = lines.iter().rev().take(500).take_while(|l| !l.starts_with("--- Server stopped")).collect();
+    let players = run.iter().filter(|l| l.contains(") has connected")).count() as i64 - run.iter().filter(|l| l.contains(" has disconnected")).count() as i64;
+    run.iter().find_map(|l| {
+        if l.contains("RubberbandPlugin: EnableAi is false") {
+            Some(Some(AiHint::AiOff))
+        } else if l.contains("RubberbandPlugin: no active AI cars") {
+            Some((players > 0).then_some(AiHint::NoActiveAi))
+        } else if l.contains("RubberbandPlugin [") {
+            Some(None)
+        } else {
+            None
+        }
+    })?
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -428,5 +455,26 @@ mod tests {
         let c = parse_chat(&t);
         assert_eq!(c[0], Chat { time: "18:00:20".into(), name: "Racer (C)".into(), text: "hi (all): ok".into() });
         assert_eq!(c[1], Chat { time: "18:00:25".into(), name: "Server".into(), text: "welcome".into() });
+    }
+}
+
+#[cfg(test)]
+mod hint_tests {
+    use super::*;
+
+    #[test]
+    fn rubberband_hint_uses_the_latest_status_line() {
+        let l = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(rubberband_hint(&l(&["[WRN] RubberbandPlugin: EnableAi is false, plugin does nothing"])), Some(AiHint::AiOff));
+        // Zonder speler is "no active AI cars" normaal: geen melding.
+        assert_eq!(rubberband_hint(&l(&["x", "[INF] RubberbandPlugin: no active AI cars", "y"])), None);
+        let joined = "[INF] Racer_A (7656119000000001, 0 (car)) has connected";
+        assert_eq!(rubberband_hint(&l(&[joined, "[INF] RubberbandPlugin: no active AI cars"])), Some(AiHint::NoActiveAi));
+        assert_eq!(rubberband_hint(&l(&[joined, "[INF] Racer_A has disconnected", "[INF] RubberbandPlugin: no active AI cars"])), None);
+        // Een vorige run telt niet mee.
+        assert_eq!(rubberband_hint(&l(&[joined, "--- Server stopped by user ---", "[INF] RubberbandPlugin: no active AI cars"])), None);
+        // Daarna toch AI actief: geen melding meer.
+        assert_eq!(rubberband_hint(&l(&["[INF] RubberbandPlugin: no active AI cars", "[INF] RubberbandPlugin [Medium]: players=1 samples=20"])), None);
+        assert_eq!(rubberband_hint(&l(&["[INF] Starting server"])), None);
     }
 }

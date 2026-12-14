@@ -110,10 +110,73 @@ enum Act {
     /// Scrollen (onder de muis) tot de bovenkant van een element netjes in beeld staat.
     Reveal(&'static str),
     Run(fn(&mut WrapperApp)),
+    /// Iets in de egui-staat zetten (zoals een gekozen weergave).
+    RunCtx(fn(&egui::Context)),
 }
 
 use Act::*;
 use Target::*;
+
+/// Rondleiding langs elk scherm, voor screenshots ter controle (`WRAPPER_DEMO_SCRIPT=tour`).
+fn tour() -> Vec<Act> {
+    use crate::server::cm_forms::ServerSub;
+    vec![
+        WaitLoaded,
+        NoCaption,
+        Run(|a| a.tab = Tab::Server),
+        Wait(1.5),
+        Reveal("pick_track"),
+        Wait(1.5),
+        Run(|a| a.server_sub = ServerSub::Rules),
+        Wait(1.5),
+        Run(|a| a.server_sub = ServerSub::Conditions),
+        Wait(1.5),
+        Run(|a| a.server_sub = ServerSub::Sessions),
+        Wait(1.5),
+        Run(|a| a.server_sub = ServerSub::Other),
+        Wait(1.5),
+        Run(|a| a.server_sub = ServerSub::Content),
+        Wait(1.5),
+        Run(|a| a.server_sub = ServerSub::Main),
+        Run(|a| a.picker = Some(crate::app::PickTarget::Server(0))),
+        Wait(2.5),
+        Run(|a| a.picker = None),
+        Run(|a| a.car_picker = Some(crate::app::CarPickTarget::Bulk)),
+        Wait(2.5),
+        Run(|a| a.car_picker = None),
+        Run(|a| a.tab = Tab::EntryList),
+        Wait(1.5),
+        Move(Mark("sel:AI"), 0.4),
+        Click,
+        Wait(1.5),
+        Run(|a| a.tab = Tab::Ai),
+        RunCtx(|c| c.data_mut(|d| d.insert_persisted(egui::Id::new("ai_view_advanced"), true))),
+        Wait(1.5),
+        Reveal("spline_check"),
+        Move(Mark("spline_check"), 0.4),
+        Click,
+        Wait(1.5),
+        Reveal("t3d_toggle"),
+        Move(Mark("t3d_toggle"), 0.4),
+        Click,
+        Wait(2.0),
+        Run(|a| a.tab = Tab::Plugins),
+        Wait(1.5),
+        Run(|a| a.tab = Tab::Advanced),
+        Wait(1.5),
+        Run(|a| a.tab = Tab::Players),
+        Wait(1.5),
+        Run(|a| a.tab = Tab::Log),
+        Wait(1.5),
+        Run(|a| a.show_settings = true),
+        Wait(1.5),
+        Run(|a| a.show_settings = false),
+        Run(|a| a.tab = Tab::Server),
+        Move(Mark("new_server"), 0.4),
+        Click,
+        Wait(2.0),
+    ]
+}
 
 /// Het script van de productvideo.
 fn script() -> Vec<Act> {
@@ -251,8 +314,7 @@ fn script() -> Vec<Act> {
         Move(Mark("tab:Plugins"), 0.7),
         Click,
         Wait(1.3),
-        Move(Mark("tab:AI-verkeer"), 0.5),
-        Click,
+        Run(|a| a.tab = Tab::Ai),
         Wait(1.3),
         Move(Mark("tab:Geavanceerd"), 0.5),
         Click,
@@ -279,8 +341,7 @@ fn script() -> Vec<Act> {
         NoCaption,
         Title("Rubberband AI", "Racen tegen AI die zich aanpast aan jouw tempo", 3.0),
         Caption("Eigen plugin voor AssettoServer", "Standaard rijdt AI als verkeer. De RubberbandPlugin maakt er tegenstanders van die met je meevechten"),
-        Move(Mark("tab:🏁 Rubberband"), 0.8),
-        Click,
+        Run(|a| a.tab = Tab::Ai),
         Wait(2.4),
         Caption("Van verkeer naar race in één klik", "Free roam is gewoon AssettoServer-verkeer. Race zet de plugin aan met race-instellingen; terug zet je oude instellingen terug"),
         Move(Mark("tab:Free roam"), 0.7),
@@ -473,7 +534,7 @@ impl Demo {
         let shots = std::env::var_os("WRAPPER_DEMO_SHOTS").map(PathBuf::from);
         let capture = (video.is_some() || shots.is_some()).then(|| Capture::start(video, shots, fps));
         Some(Box::new(Self {
-            script: script(),
+            script: if std::env::var("WRAPPER_DEMO_SCRIPT").is_ok_and(|v| v.trim() == "tour") { tour() } else { script() },
             idx: 0,
             act_t: 0.0,
             fresh: true,
@@ -534,12 +595,17 @@ impl Demo {
     pub(crate) fn frame(&mut self, app: &mut WrapperApp, ctx: &egui::Context) {
         self.frame += 1;
         // Venster op een vaste 1536×864 punten en 1920×1080 pixels zetten.
-        let target_ppp = 1.25;
+        // WRAPPER_DEMO_PPP en WRAPPER_DEMO_SIZE (bijv. 2000x1080): ander schermformaat voor controle-screenshots.
+        let target_ppp: f32 = std::env::var("WRAPPER_DEMO_PPP").ok().and_then(|v| v.parse().ok()).unwrap_or(1.25);
+        let size = std::env::var("WRAPPER_DEMO_SIZE")
+            .ok()
+            .and_then(|v| v.split_once('x').and_then(|(w, h)| Some(egui::vec2(w.parse().ok()?, h.parse().ok()?))))
+            .unwrap_or(egui::vec2(1536.0, 864.0));
         if self.frame == 1 {
             ctx.set_zoom_factor(target_ppp / ctx.native_pixels_per_point().unwrap_or(1.0));
         }
         if self.frame == 3 {
-            ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(1536.0, 864.0)));
+            ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
         }
         let loading = app.loading.is_some();
         let recording = self.capture.is_some();
@@ -715,6 +781,10 @@ impl Demo {
                     f(app);
                     true
                 }
+                RunCtx(f) => {
+                    f(ctx);
+                    true
+                }
                 Reveal(key) => match find(ctx, key) {
                     None => {
                         if self.act_t > 3.0 {
@@ -809,7 +879,7 @@ impl Demo {
                 painter.rect_filled(screen, 0.0, Color32::from_rgba_unmultiplied(10, 12, 16, (238.0 * alpha) as u8));
                 let c = screen.center();
                 let rise = (1.0 - alpha) * 12.0;
-                painter.text(c + egui::vec2(0.0, -78.0 + rise), egui::Align2::CENTER_CENTER, "🏁", egui::FontId::proportional(54.0), a(Color32::WHITE));
+                painter.text(c + egui::vec2(0.0, -78.0 + rise), egui::Align2::CENTER_CENTER, "\u{EB15}", egui::FontId::proportional(54.0), a(Color32::WHITE));
                 painter.text(c + egui::vec2(0.0, -10.0 + rise), egui::Align2::CENTER_CENTER, title, theme::semibold(48.0), a(Color32::WHITE));
                 painter.text(c + egui::vec2(0.0, 44.0 + rise), egui::Align2::CENTER_CENTER, sub, egui::FontId::proportional(21.0), a(Color32::from_gray(190)));
                 painter.rect_filled(

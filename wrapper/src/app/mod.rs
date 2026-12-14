@@ -35,6 +35,8 @@ struct ServerSlot {
     params_form: Option<ParamsForm>,
     /// Content delen (cm_content); wordt geladen bij het openen van dat tabblad.
     share: Option<crate::content::content_share::ShareState>,
+    /// Na het opstarten via RCON `setweather n` sturen (poort, wachtwoord, n), voor een eigen datum.
+    set_weather: Option<(u16, String, usize)>,
 }
 
 impl ServerSlot {
@@ -52,6 +54,7 @@ impl ServerSlot {
             log_start: 0,
             params_form: None,
             share: None,
+            set_weather: None,
         };
         slot.reload();
         slot
@@ -80,7 +83,6 @@ enum Tab {
     EntryList,
     Ai,
     Plugins,
-    Rubberband,
     Advanced,
     Players,
     Log,
@@ -162,7 +164,7 @@ pub struct WrapperApp {
     thumbs: crate::content::thumbs::Thumbs,
     picker: Option<PickTarget>,
     picker_filter: String,
-    picker_only_ai: bool,
+    pub(crate) track_filters: crate::app::ui::track_picker::TrackFilters,
     advanced: crate::server::advanced::AdvancedState,
     car_picker: Option<CarPickTarget>,
     car_filter: String,
@@ -275,6 +277,10 @@ impl WrapperApp {
         // Het demoscript zoekt knoppen, tabs en kaarten op hun Nederlandse tekst.
         crate::i18n::set(if demo::active() { demo::lang() } else { settings.language });
         let servers: Vec<ServerSlot> = settings.servers.iter().map(ServerSlot::open).collect();
+        // Oude kopieën van AssettoServer.exe (~100 MB per server) omzetten naar hardlinks naar de bronmap.
+        for s in &servers {
+            crate::server::provision::relink_binaries(Path::new(&settings.template_folder), &s.folder);
+        }
         let selected = if servers.is_empty() { None } else { Some(0) };
         let mut app = Self {
             settings,
@@ -297,7 +303,7 @@ impl WrapperApp {
             thumbs,
             picker: None,
             picker_filter: String::new(),
-            picker_only_ai: false,
+            track_filters: Default::default(),
             advanced: Default::default(),
             car_picker: None,
             car_filter: String::new(),
@@ -378,7 +384,7 @@ impl WrapperApp {
             let h = ui.available_height();
             ui.add_space((h / 2.0 - 90.0).max(20.0));
             ui.vertical_centered(|ui| {
-                ui.label(RichText::new("🏁").size(40.0));
+                ui.label(RichText::new("\u{EB15}").size(40.0));
                 ui.heading("Assetto Corsa Server Wrapper");
                 ui.add_space(14.0);
                 let frac = if total > 0 { done as f32 / total as f32 } else { 0.0 };
@@ -429,6 +435,19 @@ impl WrapperApp {
                     slot.invite = None;
                 } else if slot.invite.is_none() {
                     slot.invite = crate::server::process::find_invite_link(&slot.log, slot.log_start);
+                }
+                // Server is online (invite-link staat in de log): nu pas blijft een eigen datum staan.
+                if slot.invite.is_some() {
+                    if let Some((port, pw, n)) = slot.set_weather.take() {
+                        let log = slot.log.clone();
+                        std::thread::spawn(move || {
+                            let msg = match crate::server::rcon::exec(port, &pw, &format!("setweather {n}")) {
+                                Ok(_) => t!("act.log.date_set", n = n).to_string(),
+                                Err(e) => t!("act.log.date_failed", err = e).to_string(),
+                            };
+                            push(&log, msg);
+                        });
+                    }
                 }
             }
         }

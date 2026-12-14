@@ -36,9 +36,9 @@ pub(crate) fn acd_pill(ui: &mut egui::Ui, ac: &AcContent, model: &str) {
         return;
     }
     if ac.car_dir(model).join("data.acd").is_file() {
-        pill(ui, "data.acd ✔", GOOD).on_hover_text(t!("wid.acd_ok_hover"));
+        pill(ui, "data.acd \u{EA30}", GOOD).on_hover_text(t!("wid.acd_ok_hover"));
     } else {
-        pill(ui, "data.acd ✖", BAD).on_hover_text(
+        pill(ui, "data.acd \u{EDDB}", BAD).on_hover_text(
             t!("wid.acd_missing_hover"),
         );
     }
@@ -46,16 +46,16 @@ pub(crate) fn acd_pill(ui: &mut egui::Ui, ac: &AcContent, model: &str) {
 
 pub(crate) fn track_pills(ui: &mut egui::Ui, card: &TrackCard) {
     let _ = match card.spline {
-        SplineStatus::Ok => pill(ui, "AI ✔", GOOD).on_hover_text(t!("wid.spline_ok_hover")),
+        SplineStatus::Ok => pill(ui, "AI \u{EA30}", GOOD).on_hover_text(t!("wid.spline_ok_hover")),
         SplineStatus::InvalidAip => pill(ui, t!("wid.spline_invalid"), BAD)
             .on_hover_text(t!("wid.spline_invalid_hover")),
-        SplineStatus::Missing => pill(ui, "AI ✖", BAD).on_hover_text(t!("wid.spline_missing_hover")),
+        SplineStatus::Missing => pill(ui, "AI \u{EDDB}", BAD).on_hover_text(t!("wid.spline_missing_hover")),
     };
     let _ = match card.params {
-        ParamsSource::Geotags => pill(ui, "Params ✔", GOOD).on_hover_text(t!("wid.params_geotags_hover")),
+        ParamsSource::Geotags => pill(ui, "Params \u{EA30}", GOOD).on_hover_text(t!("wid.params_geotags_hover")),
         ParamsSource::Country => pill(ui, "Params ~", WARN)
             .on_hover_text(t!("wid.params_country_hover")),
-        ParamsSource::None => pill(ui, "Params ✖", BAD)
+        ParamsSource::None => pill(ui, "Params \u{EDDB}", BAD)
             .on_hover_text(t!("wid.params_none_hover")),
     };
     if let Some(p) = card.pitboxes {
@@ -121,7 +121,7 @@ pub(crate) fn car_button(ui: &mut egui::Ui, ac: &AcContent, model: &str, width: 
     // Lange namen (mods als "- AiO.v2 - GravyGarage BMW E36 Touring") inkorten, anders wordt de knop
     // breder dan de tegel en schuift de rest van de tegel mee. De volledige naam staat in de hover.
     let padding = ui.spacing().button_padding.x * 2.0 + 4.0;
-    let shown = fit_text(ui, &format!("🚗  {name}"), egui::TextStyle::Button, width - padding);
+    let shown = fit_text(ui, &format!("\u{EA03}  {name}"), egui::TextStyle::Button, width - padding);
     let text = RichText::new(shown).color(if model.is_empty() { p.muted_fg } else { p.foreground });
     let hover = if model.is_empty() { t!("wid.choose_car_hover").to_string() } else { format!("{name}\n{}", t!("wid.change_car_hover", model = model)) };
     ui.add_sized([width, 28.0], egui::Button::new(text).wrap(false)).on_hover_text(hover)
@@ -176,7 +176,7 @@ mod tests {
         let _ = ctx.run(Default::default(), |ctx| {
             egui::CentralPanel::default().show(ctx, |ui| {
                 assert_eq!(fit_text(ui, "BMW M3", egui::TextStyle::Button, 200.0), "BMW M3");
-                let long = "🚗  - AiO.v2 - GravyGarage BMW E36 Touring";
+                let long = "\u{EA03}  - AiO.v2 - GravyGarage BMW E36 Touring";
                 let short = fit_text(ui, long, egui::TextStyle::Button, 150.0);
                 assert!(short.ends_with('…'), "{short}");
                 assert!(short.len() < long.len());

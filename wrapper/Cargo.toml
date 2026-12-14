@@ -1,6 +1,6 @@
 [package]
 name = "ac_server_wrapper"
-version = "0.6.3"
+version = "0.7.0"
 edition = "2021"
 
 # Naam van de exe voor gebruikers: ACServerWrapper.exe
@@ -20,6 +20,7 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg"]
 zip = { version = "2.2", default-features = false, features = ["deflate"] }
 ureq = { version = "2.10", features = ["json"] }
 sha2 = "0.10"
+egui-phosphor = "0.5.0"
 
 # Afbeeldingen decoderen is in een debug-build erg traag; dependencies wel optimaliseren.
 [profile.dev.package."*"]

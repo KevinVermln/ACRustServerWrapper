@@ -113,6 +113,9 @@ fn extract(bytes: &[u8], target: &Path) -> Result<usize, String> {
         if let Some(parent) = out.parent() {
             std::fs::create_dir_all(parent).map_err(|e| t!("dl.err_write", path = parent.display(), err = e))?;
         }
+        // Eerst weghalen: servermappen kunnen deze exe als hardlink delen, en schrijven
+        // in een gedeeld bestand zou alle servers tegelijk (en halverwege) veranderen.
+        let _ = std::fs::remove_file(&out);
         let mut file = std::fs::File::create(&out).map_err(|e| t!("dl.err_write", path = out.display(), err = e))?;
         std::io::copy(&mut f, &mut file).map_err(|e| t!("dl.err_write", path = out.display(), err = e))?;
         count += 1;

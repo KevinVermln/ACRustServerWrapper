@@ -45,7 +45,7 @@ pub(crate) fn ai_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent) -> 
                 ui.label(t!("ai.kind_traffic_explain"));
             }
             if ui.add(theme::outline_button(t!("ai.kind_open_rb"))).clicked() {
-                ui.ctx().data_mut(|d| d.insert_temp(open_rubberband_request_id(), true));
+                show_rubberband_advanced(ui.ctx());
             }
         });
 
@@ -56,7 +56,7 @@ pub(crate) fn ai_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent) -> 
             let active = advanced::active_preset(f);
             ui.horizontal_wrapped(|ui| {
                 for preset in AiPreset::ALL {
-                    let (label, hover) = preset_text(preset);
+                    let (label, hover) = advanced::preset_text(preset);
                     let btn = if active == Some(preset) { theme::primary_button(label) } else { theme::outline_button(label) };
                     if ui.add(btn).on_hover_text(hover).clicked() {
                         advanced::apply_preset(f, preset);
@@ -65,7 +65,7 @@ pub(crate) fn ai_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent) -> 
                 }
             });
             let now: String = match active {
-                Some(a) => t!("ai.preset_active", name = preset_text(a).0),
+                Some(a) => t!("ai.preset_active", name = advanced::preset_text(a).0),
                 None => t!("ai.preset_custom").to_string(),
             };
             ui.label(theme::muted(now).size(12.0));
@@ -134,14 +134,6 @@ pub(crate) fn ai_tab(ui: &mut egui::Ui, f: &mut ServerFiles, ac: &AcContent) -> 
     c
 }
 
-fn preset_text(p: AiPreset) -> (String, String) {
-    match p {
-        AiPreset::Quiet => (t!("ai.preset_quiet").into(), t!("ai.preset_quiet_hover").into()),
-        AiPreset::Busy => (t!("ai.preset_busy").into(), t!("ai.preset_busy_hover").into()),
-        AiPreset::Chaos => (t!("ai.preset_chaos").into(), t!("ai.preset_chaos_hover").into()),
-    }
-}
-
 /// AI die lege plekken opvult: `auto`-slots zijn AI tot een speler ze neemt.
 fn seats_card(ui: &mut egui::Ui, f: &mut ServerFiles) -> bool {
     let mut c = false;
@@ -189,6 +181,7 @@ struct SplineCheck {
     result: Result<Arc<crate::content::spline_map::SplineMap>, String>,
     texture: Option<egui::TextureHandle>,
     layout_dir: std::path::PathBuf,
+    prep: Option<Arc<crate::app::ui::track3d::Prepared>>,
 }
 
 fn spline_card(ui: &mut egui::Ui, f: &ServerFiles, ac: &AcContent) {
@@ -199,14 +192,17 @@ fn spline_card(ui: &mut egui::Ui, f: &ServerFiles, ac: &AcContent) {
         ui.label(theme::muted(t!("aim.intro")).size(12.0));
         let mut check: Option<SplineCheck> = ui.ctx().data(|d| d.get_temp(id));
         let label = if check.is_some() { t!("aim.again") } else { t!("aim.check") };
-        if ui.add_enabled(f.has_ai_spline(), theme::primary_button(label)).clicked() {
+        let check_btn = ui.add_enabled(f.has_ai_spline(), theme::primary_button(label));
+        crate::app::demo::mark_resp("spline_check", &check_btn);
+        if check_btn.clicked() {
             let layout_dir = spline_map::layout_dir(&ac.track_dir(&f.settings.track), &f.settings.config_track);
             let spline = crate::ai::ai_lanes::base_spline(&f.ai_spline_dir());
             let result = spline_map::load(&spline, &layout_dir).map(Arc::new);
             let texture = result.as_ref().ok().and_then(|m| m.image.as_ref()).map(|(w, h, px)| {
                 ui.ctx().load_texture(format!("spline_map_{}", f.folder.display()), egui::ColorImage::from_rgba_unmultiplied([*w, *h], px), Default::default())
             });
-            check = Some(SplineCheck { result, texture, layout_dir });
+            let prep = result.as_ref().ok().and_then(|m| crate::app::ui::track3d::prepare(&m.world)).map(Arc::new);
+            check = Some(SplineCheck { result, texture, layout_dir, prep });
             ui.ctx().data_mut(|d| d.insert_temp(id, check.clone().unwrap()));
         }
         let Some(check) = check else { return };
@@ -236,7 +232,28 @@ fn spline_card(ui: &mut egui::Ui, f: &ServerFiles, ac: &AcContent) {
                 ui.colored_label(p.warning, t!("aim.no_map", dir = check.layout_dir.display()));
             }
         }
-        draw_map(ui, &m, check.texture.as_ref());
+        // Kaart of 3D, met het hoogteprofiel eronder.
+        let view_id = id.with("show_3d");
+        let mut show_3d: bool = ui.ctx().data(|d| d.get_temp(view_id)).unwrap_or(false);
+        ui.horizontal(|ui| {
+            ui.selectable_value(&mut show_3d, false, t!("t3d.map"));
+            let r = ui.selectable_value(&mut show_3d, true, t!("t3d.view"));
+            crate::app::demo::mark_resp("t3d_toggle", &r);
+        });
+        ui.ctx().data_mut(|d| d.insert_temp(view_id, show_3d));
+        match (&check.prep, show_3d) {
+            (Some(prep), true) => crate::app::ui::track3d::track_view(ui, id, prep, 420.0),
+            _ => draw_map(ui, &m, check.texture.as_ref()),
+        }
+        if let Some(prep) = &check.prep {
+            ui.add_space(8.0);
+            let (up, down) = crate::app::ui::track3d::steepest(prep);
+            ui.label(
+                RichText::new(t!("t3d.profile", m = format!("{:.0}", prep.range()), up = format!("{up:.0}"), down = format!("{down:.0}")))
+                    .font(theme::semibold(13.0)),
+            );
+            crate::app::ui::track3d::elevation_profile(ui, id, prep, m.length_m);
+        }
     });
 }
 
@@ -311,10 +328,10 @@ fn advanced_all(ui: &mut egui::Ui, f: &mut ServerFiles, st: &mut UiState, race: 
         }
         ui.add_space(6.0);
         ui.label(RichText::new(format!("{} ({})", group_label(group), fields.len())).strong());
-        egui::Grid::new(("ai_adv_grid", group, f.folder.clone())).num_columns(4).striped(true).spacing([10.0, 4.0]).show(ui, |ui| {
+        advanced::field_grid(("ai_adv_grid", group, f.folder.clone())).num_columns(4).show(ui, |ui| {
             for fl in fields {
                 if race && advanced::rubberband_manages(&fl.path[1], physics) {
-                    ui.label(RichText::new("🏁").color(theme::palette().info)).on_hover_text(t!("ai.rb_managed"));
+                    ui.label(RichText::new("\u{EB15}").color(theme::palette().info)).on_hover_text(t!("ai.rb_managed"));
                 } else {
                     ui.label("");
                 }
@@ -357,7 +374,7 @@ fn car_overrides(ui: &mut egui::Ui, f: &mut ServerFiles, st: &mut UiState) -> bo
                 if !models.iter().any(|m| m.eq_ignore_ascii_case(&o.model)) {
                     ui.label(theme::muted(t!("ai.cars_not_in_server")).size(12.0));
                 }
-                if ui.small_button("🗑").on_hover_text(t!("ai.cars_remove")).clicked() {
+                if ui.small_button("\u{ED8A}").on_hover_text(t!("ai.cars_remove")).clicked() {
                     remove = Some(i);
                 }
             });
@@ -409,7 +426,7 @@ fn override_editor(ui: &mut egui::Ui, o: &mut CarOverride, i: usize) {
                 }
             });
             ui.horizontal(|ui| {
-                if ui.small_button("✕").on_hover_text(t!("ai.cars_unset")).clicked() {
+                if ui.small_button("\u{EDDB}").on_hover_text(t!("ai.cars_unset")).clicked() {
                     drop = Some(j);
                 }
                 ui.add(egui::Label::new(theme::muted(help).size(12.0)).wrap(true));
@@ -451,7 +468,45 @@ fn override_editor(ui: &mut egui::Ui, o: &mut CarOverride, i: usize) {
     }
 }
 
-/// Verzoek van de tab AI om naar de tab Rubberband AI te gaan.
-pub(crate) fn open_rubberband_request_id() -> egui::Id {
-    egui::Id::new("open_rubberband_tab")
+const VIEW_ID: &str = "ai_view_advanced";
+const SUB_ID: &str = "ai_sub_rubberband";
+
+/// Open de tab AI op Geavanceerd > Rubberband (vanuit de tab Plugins of de kaart Soort AI).
+pub(crate) fn show_rubberband_advanced(ctx: &egui::Context) {
+    ctx.data_mut(|d| {
+        d.insert_persisted(egui::Id::new(VIEW_ID), true);
+        d.insert_persisted(egui::Id::new(SUB_ID), true);
+    });
+}
+
+/// De tab AI: Eenvoudig (één kaart) of Geavanceerd (Verkeer en plekken, en Rubberband).
+/// Beide keuzes blijven bewaard.
+pub(crate) fn ai_main(
+    ui: &mut egui::Ui,
+    f: &mut ServerFiles,
+    ac: &AcContent,
+    template: &std::path::Path,
+    character: &mut crate::ai::character::AiCharacter,
+) -> crate::ai::rubberband::TabOut {
+    let view_id = egui::Id::new(VIEW_ID);
+    let sub_id = egui::Id::new(SUB_ID);
+    let mut advanced = ui.ctx().data_mut(|d| *d.get_persisted_mut_or(view_id, false));
+    if theme::tabs(ui, &mut advanced, &[(false, t!("rb.view.easy").to_string()), (true, t!("rb.view.advanced").to_string())]) {
+        ui.ctx().data_mut(|d| d.insert_persisted(view_id, advanced));
+    }
+    ui.add_space(8.0);
+    if !advanced {
+        return crate::ai::rubberband::rubberband_tab(ui, f, ac, template, character, true);
+    }
+    let mut rubberband = ui.ctx().data_mut(|d| *d.get_persisted_mut_or(sub_id, false));
+    let rb_label = if crate::server::plugins::is_enabled(f, crate::server::plugins::RUBBERBAND) { "\u{EB15} Rubberband ●" } else { "\u{EB15} Rubberband" };
+    if theme::tabs(ui, &mut rubberband, &[(false, t!("ai.sub_traffic").to_string()), (true, rb_label.to_string())]) {
+        ui.ctx().data_mut(|d| d.insert_persisted(sub_id, rubberband));
+    }
+    ui.add_space(8.0);
+    if rubberband {
+        crate::ai::rubberband::rubberband_tab(ui, f, ac, template, character, false)
+    } else {
+        crate::ai::rubberband::TabOut { changed: ai_tab(ui, f, ac), message: None, character_changed: false }
+    }
 }

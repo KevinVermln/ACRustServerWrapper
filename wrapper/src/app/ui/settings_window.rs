@@ -146,7 +146,7 @@ impl WrapperApp {
             ui.add_space(4.0);
             ui.label(RichText::new(t!("links.precheck")).strong());
             for (ok, line) in &check.lines {
-                ui.colored_label(if *ok { GOOD } else { WARN }, format!("{} {line}", if *ok { "✔" } else { "✖" }));
+                ui.colored_label(if *ok { GOOD } else { WARN }, format!("{} {line}", if *ok { "\u{EA30}" } else { "\u{EDDB}" }));
             }
             ui.add_space(4.0);
             let resp = ui.add_enabled(

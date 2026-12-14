@@ -3,7 +3,7 @@
 use crate::content::ac_content::AcContent;
 use crate::app::helpers::{split_csp, yaml_quote};
 use crate::app::ParamsForm;
-use crate::app::ui::widgets::{GOOD, WARN, BAD, pill, thumb_or_placeholder, track_summary};
+use crate::app::ui::widgets::{GOOD, WARN, BAD, pill, thumb_or_placeholder};
 use crate::server::{track_folder_name, ServerFiles};
 use crate::theme;
 use crate::content::track_params::{ParamsSource, TrackParams};
@@ -44,8 +44,7 @@ fn params_editor(
         });
     }
     let p = form.as_mut().unwrap();
-    ui.horizontal_wrapped(|ui| {
-        ui.label(t!("srv.params.label"));
+    ui.horizontal(|ui| {
         if p.exists {
             pill(ui, t!("srv.params.saved_in_server"), GOOD);
         } else {
@@ -55,9 +54,9 @@ fn params_editor(
                 ParamsSource::None => pill(ui, t!("srv.params.missing"), BAD),
             };
         }
-        ui.label(RichText::new(t!("srv.params.purpose")).weak());
+        ui.label(theme::muted(t!("srv.params.purpose")).size(12.0));
     });
-    ui.horizontal_wrapped(|ui| {
+    ui.horizontal(|ui| {
         ui.label("Lat");
         ui.add(egui::DragValue::new(&mut p.params.lat).clamp_range(-90.0..=90.0).speed(0.01).min_decimals(4).max_decimals(6));
         ui.label("Lon");
@@ -90,10 +89,12 @@ pub(crate) struct ServerTabCtx<'a> {
     pub(crate) share: &'a mut Option<crate::content::content_share::ShareState>,
     pub(crate) share_cfg: &'a crate::content::content_share::ShareSettings,
     pub(crate) server_name: &'a str,
+    /// Gevraagde hoofdtab na een klik op een samenvattingstegel.
+    pub(crate) goto: &'a mut Option<crate::app::Tab>,
 }
 
 pub(crate) fn server_tab(ui: &mut egui::Ui, f: &mut ServerFiles, cx: ServerTabCtx<'_>) -> bool {
-    let ServerTabCtx { params_form, ac, thumbs, open_picker, sub, share, share_cfg, server_name } = cx;
+    let ServerTabCtx { params_form, ac, thumbs, open_picker, sub, share, share_cfg, server_name, goto } = cx;
     use crate::server::cm_forms::{self, ServerSub};
     theme::tabs(ui, sub, &ServerSub::items());
     ui.add_space(8.0);
@@ -102,6 +103,8 @@ pub(crate) fn server_tab(ui: &mut egui::Ui, f: &mut ServerFiles, cx: ServerTabCt
     crate::server::apply_settings_to_ini(&mut f.server_ini, &f.settings, &models);
     let _ = ac.car_cards();
     if *sub == ServerSub::Main {
+        summary_strip(ui, f, ac, sub, open_picker, goto);
+        ui.add_space(12.0);
         return main_section(ui, f, params_form, ac, thumbs, open_picker, share_cfg.port());
     }
     let weathers = cm_forms::weather_names(&ac.root);
@@ -207,6 +210,8 @@ fn main_section(
             ui.add_space(6.0);
             ui.separator();
             c |= port_check_ui(ui, f, share_port);
+            ui.add_space(6.0);
+            upnp_ui(ui, f, share_port);
             });
             }
         });
@@ -234,47 +239,75 @@ fn main_section(
         ui.add_space(10.0);
         theme::card(ui, t!("srv.track"), |ui| {
         let s = &mut f.settings;
-        ui.horizontal(|ui| {
-            let card = ac.card(track_folder_name(&s.track), &s.config_track);
-            track_summary(ui, card, &s.track, thumbs);
+        let card = ac.card(track_folder_name(&s.track), &s.config_track);
+        // Kop: grote preview, naam en kenmerken, met de kiesknop eronder.
+        ui.horizontal_top(|ui| {
+            thumb_or_placeholder(ui, card.and_then(|c| c.preview.as_ref()), thumbs, egui::vec2(208.0, 117.0));
+            ui.add_space(8.0);
             ui.vertical(|ui| {
-                let pick = ui.button(t!("srv.pick_track"));
+                match card {
+                    Some(c) => {
+                        ui.label(RichText::new(&c.title).font(theme::semibold(16.0)));
+                        let sub = if c.layout.is_empty() { c.track.clone() } else { format!("{} / {}", c.track, c.layout) };
+                        ui.label(RichText::new(sub).monospace().size(11.0).color(theme::palette().muted_fg));
+                        ui.add_space(2.0);
+                        ui.horizontal_wrapped(|ui| crate::app::ui::widgets::track_pills(ui, c));
+                    }
+                    None if s.track.is_empty() => {
+                        ui.label(theme::muted(t!("wid.no_track")));
+                    }
+                    None => {
+                        ui.label(RichText::new(&s.track).font(theme::semibold(16.0)));
+                        ui.colored_label(WARN, t!("wid.track_not_found"));
+                    }
+                }
+                ui.add_space(6.0);
+                let pick = ui.add(theme::outline_button(t!("srv.pick_track")));
                 crate::app::demo::mark_resp("pick_track", &pick);
                 if pick.clicked() {
                     *open_picker = true;
                 }
-                ui.horizontal(|ui| {
-                    ui.label(t!("srv.manual"));
-                    c |= ui.add(egui::TextEdit::singleline(&mut s.track).desired_width(200.0).hint_text(t!("srv.manual_track_hint"))).changed();
-                    c |= ui.add(egui::TextEdit::singleline(&mut s.config_track).desired_width(120.0).hint_text("layout")).changed();
-                });
             });
         });
-        ui.add_space(4.0);
-        params_editor(ui, &folder, &s.track, &s.config_track, ac, params_form);
 
-        ui.add_space(6.0);
-        ui.separator();
-        ui.label(RichText::new("Custom Shaders Patch").font(theme::semibold(14.0)));
-        let (ver, base) = split_csp(&s.track);
-        let mut require = ver.is_some();
-        let mut min = ver.unwrap_or(2144);
-        ui.horizontal(|ui| {
-            let mut changed = ui
-                .checkbox(&mut require, t!("srv.csp_required"))
-                .on_hover_text(t!("srv.csp_required_hover"))
-                .changed();
-            if require {
-                ui.label(t!("srv.csp_min_version"));
-                changed |= ui
-                    .add(egui::DragValue::new(&mut min).clamp_range(1000..=9999))
-                    .on_hover_text(t!("srv.csp_min_version_hover"))
+        ui.add_space(12.0);
+        // Details in een raster met vaste labelkolom.
+        egui::Grid::new("track_details").striped(false).num_columns(2).spacing([16.0, 10.0]).min_col_width(150.0).show(ui, |ui| {
+            ui.label(theme::muted(t!("srv.params.label").trim_end_matches(':')));
+            ui.vertical(|ui| params_editor(ui, &folder, &s.track, &s.config_track, ac, params_form));
+            ui.end_row();
+
+            ui.label(theme::muted("Custom Shaders Patch"));
+            let (ver, base) = split_csp(&s.track);
+            let mut require = ver.is_some();
+            let mut min = ver.unwrap_or(2144);
+            ui.horizontal(|ui| {
+                let mut changed = ui
+                    .checkbox(&mut require, t!("srv.csp_required"))
+                    .on_hover_text(t!("srv.csp_required_hover"))
                     .changed();
-            }
-            if changed {
-                s.track = if require { format!("csp/{min}/../{base}") } else { base.clone() };
-                c = true;
-            }
+                if require {
+                    ui.label(t!("srv.csp_min_version"));
+                    changed |= ui
+                        .add(egui::DragValue::new(&mut min).clamp_range(1000..=9999))
+                        .on_hover_text(t!("srv.csp_min_version_hover"))
+                        .changed();
+                }
+                if changed {
+                    s.track = if require { format!("csp/{min}/../{base}") } else { base.clone() };
+                    c = true;
+                }
+            });
+            ui.end_row();
+
+            ui.label(theme::muted(t!("srv.manual").trim_end_matches(':')));
+            egui::CollapsingHeader::new(theme::muted(t!("srv.manual_toggle")).size(13.0)).id_source("track_manual").show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    c |= ui.add(egui::TextEdit::singleline(&mut s.track).desired_width(240.0).hint_text(t!("srv.manual_track_hint"))).changed();
+                    c |= ui.add(egui::TextEdit::singleline(&mut s.config_track).desired_width(140.0).hint_text("layout")).changed();
+                });
+            });
+            ui.end_row();
         });
         });
 
@@ -484,4 +517,143 @@ fn port_check_ui(ui: &mut egui::Ui, f: &mut ServerFiles, share_port: u16) -> boo
     ui.label(theme::muted(t!("pc.udp_note")).size(12.0));
     ui.label(theme::muted(t!("pc.privacy")).size(11.0));
     changed
+}
+
+/// Poorten openzetten via UPnP en zien of de router zelf op internet zit (of achter CGNAT / een tweede router).
+fn upnp_ui(ui: &mut egui::Ui, f: &ServerFiles, share_port: u16) {
+    use crate::server::upnp::{self, Job, Nat};
+    let p = theme::palette();
+    let id = egui::Id::new(("upnp", f.folder.clone()));
+    let job: upnp::Shared = ui.ctx().data_mut(|d| d.get_temp_mut_or_default::<upnp::Shared>(id).clone());
+    let running = matches!(*job.lock().unwrap_or_else(|e| e.into_inner()), Job::Running);
+    ui.horizontal_wrapped(|ui| {
+        if ui.add_enabled(!running, theme::outline_button(t!("upnp.button"))).on_hover_text(t!("upnp.button_hover")).clicked() {
+            let sharing = crate::content::content_share::content_json_path(&f.folder).is_file();
+            let s = &f.settings;
+            let specs = crate::server::port_check::specs_for(s.udp_port, s.tcp_port, s.http_port, share_port, sharing);
+            // Publiek IP uit een eerdere poortcheck, dan hoeft het niet opnieuw opgevraagd te worden.
+            let pc_id = egui::Id::new(("port_check", f.folder.clone()));
+            let known = ui.ctx().data_mut(|d| d.get_temp::<crate::server::port_check::Shared>(pc_id)).and_then(|j| {
+                match &*j.lock().unwrap_or_else(|e| e.into_inner()) {
+                    crate::server::port_check::Job::Done(r) => r.public_ip.as_deref().and_then(|ip| ip.parse().ok()),
+                    _ => None,
+                }
+            });
+            let ctx = ui.ctx().clone();
+            upnp::start(&job, specs, known, move || ctx.request_repaint());
+        }
+        if running {
+            ui.spinner();
+        }
+    });
+    let guard = job.lock().unwrap_or_else(|e| e.into_inner());
+    let Job::Done(out) = &*guard else { return };
+    if let Some(e) = &out.error {
+        ui.colored_label(p.warning, t!("upnp.no_router")).on_hover_text(e.as_str());
+        return;
+    }
+    for (port, proto, r) in &out.mapped {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(egui::RichText::new(format!("{} {port}", proto.as_str())).monospace());
+            match r {
+                Ok(()) => theme::badge(ui, t!("upnp.mapped"), p.success),
+                Err(e) => theme::badge(ui, t!("upnp.refused"), p.destructive).on_hover_text(e.as_str()),
+            };
+        });
+    }
+    let wan = out.wan_ip.map(|w| w.to_string()).unwrap_or_else(|| "?".into());
+    match out.nat() {
+        Nat::Direct => ui.colored_label(p.success, t!("upnp.direct", wan = wan)),
+        Nat::Cgnat => ui.colored_label(p.destructive, t!("upnp.cgnat", wan = wan)),
+        Nat::Double => ui.colored_label(p.warning, t!("upnp.double_nat", wan = wan)),
+        Nat::Unknown => ui.label(theme::muted(t!("upnp.unknown")).size(12.0)),
+    };
+    if out.mapped.iter().any(|(_, _, r)| r.is_ok()) {
+        ui.label(theme::muted(t!("upnp.check_again")).size(12.0));
+    }
+}
+
+/// Strook bovenaan Main: per onderdeel de huidige keuze in één tegel; een klik opent het juiste scherm.
+fn summary_strip(
+    ui: &mut egui::Ui,
+    f: &ServerFiles,
+    ac: &AcContent,
+    sub: &mut crate::server::cm_forms::ServerSub,
+    open_picker: &mut bool,
+    goto: &mut Option<crate::app::Tab>,
+) {
+    use crate::app::Tab;
+    use crate::server::cm_forms::ServerSub;
+    let ini = &f.server_ini;
+    let models = f.car_models();
+    let car_value = match models.len() {
+        0 => t!("srv.sum.none").to_string(),
+        1 => ac.car_card(&models[0]).map(|c| c.name.clone()).unwrap_or_else(|| models[0].clone()),
+        n => t!("srv.sum.models", n = n).to_string(),
+    };
+    let card = ac.card(track_folder_name(&f.settings.track), &f.settings.config_track);
+    let (track_value, track_detail) = match card {
+        Some(c) => {
+            let mut d: Vec<String> = Vec::new();
+            if !c.layout.is_empty() {
+                d.push(c.layout.clone());
+            }
+            d.extend(c.country.clone());
+            if let Some(p) = c.pitboxes {
+                d.push(t!("srv.sum.pits", n = p).to_string());
+            }
+            (c.title.clone(), d.join(" · "))
+        }
+        None if f.settings.track.is_empty() => (t!("srv.sum.none").to_string(), String::new()),
+        None => (f.settings.track.clone(), t!("wid.track_not_found").to_string()),
+    };
+    let sun: f64 = ini.get_or("SERVER", "SUN_ANGLE", 0.0);
+    let mins = ((sun / 16.0 + 13.0) * 60.0).round() as i64;
+    let weathers = (0..16).filter(|n| ini.has_section(&format!("WEATHER_{n}"))).count();
+    let weather = crate::server::weather_fx::display_name(ini, "WEATHER_0");
+    let weather_detail = if weathers > 1 { t!("srv.sum.weather_more", w = weather, n = weathers - 1).to_string() } else { weather };
+    let mut sessions = Vec::new();
+    for (sec, key) in [("PRACTICE", "srv.sum.practice"), ("QUALIFY", "srv.sum.qualify")] {
+        if ini.has_section(sec) {
+            sessions.push(format!("{} {}", crate::i18n::tr(key), t!("srv.sum.min", n = ini.get_or(sec, "TIME", 10_i64))));
+        }
+    }
+    if ini.has_section("RACE") {
+        let laps: i64 = ini.get_or("RACE", "LAPS", 0);
+        let v = if laps > 0 { t!("srv.sum.laps", n = laps) } else { t!("srv.sum.min", n = ini.get_or("RACE", "TIME", 0_i64)) };
+        sessions.push(format!("{} {v}", t!("srv.sum.race")));
+    }
+    let session_value = if sessions.is_empty() { t!("srv.sum.none").to_string() } else { sessions.join(" · ") };
+    let ai_n = crate::server::ai_switch::ai_count(f);
+    let (ai_value, ai_detail) = if !f.ai.enable_ai {
+        (t!("srv.sum.ai_off").to_string(), t!("srv.ai_switch.players").to_string())
+    } else if crate::server::plugins::is_enabled(f, crate::server::plugins::RUBBERBAND) {
+        (t!("srv.sum.ai_race").to_string(), t!("srv.sum.ai_cars", n = ai_n).to_string())
+    } else {
+        (t!("srv.sum.ai_traffic").to_string(), t!("srv.sum.ai_cars", n = ai_n).to_string())
+    };
+
+    let gap = 8.0;
+    let avail = ui.available_width();
+    let cols = (((avail + gap) / (190.0 + gap)).floor() as usize).clamp(1, 5);
+    let w = ((avail - gap * (cols as f32 - 1.0)) / cols as f32).floor() - 1.0;
+    ui.spacing_mut().item_spacing = egui::vec2(gap, gap);
+    ui.horizontal_wrapped(|ui| {
+        if theme::summary_tile(ui, w, theme::ph::CAR, t!("srv.cars"), &car_value, &t!("srv.sum.slots", n = f.entries.len())).clicked() {
+            *goto = Some(Tab::EntryList);
+        }
+        if theme::summary_tile(ui, w, theme::ph::FLAG_CHECKERED, t!("srv.track"), &track_value, &track_detail).clicked() {
+            *open_picker = true;
+        }
+        let time = format!("{:02}:{:02}", (mins / 60).rem_euclid(24), mins.rem_euclid(60));
+        if theme::summary_tile(ui, w, theme::ph::SUN, t!("srv.sum.conditions"), &time, &weather_detail).clicked() {
+            *sub = ServerSub::Conditions;
+        }
+        if theme::summary_tile(ui, w, theme::ph::TIMER, t!("form.tab.sessions"), &session_value, t!("srv.sum.sessions_hint")).clicked() {
+            *sub = ServerSub::Sessions;
+        }
+        if theme::summary_tile(ui, w, theme::ph::ROBOT, "AI", &ai_value, &ai_detail).clicked() {
+            *goto = Some(Tab::Ai);
+        }
+    });
 }

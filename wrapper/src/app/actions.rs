@@ -72,6 +72,14 @@ impl WrapperApp {
                 self.tab = Tab::Server;
                 self.ok(t!("act.fill_params"));
             }
+            Fix::TurnOnAi => {
+                let slot = &mut self.servers[i];
+                if let Some(f) = slot.files.as_mut() {
+                    crate::server::ai_switch::turn_on(f);
+                    slot.dirty = true;
+                }
+                self.save_server(i, false);
+            }
             Fix::IgnoreCarChecksums | Fix::MaxClientsToSlots => {
                 let slot = &mut self.servers[i];
                 if let Some(f) = slot.files.as_mut() {
@@ -226,6 +234,16 @@ impl WrapperApp {
             let slot = &self.servers[i];
             let f = slot.files.as_ref().unwrap();
             if crate::server::plugins::is_enabled(f, crate::server::plugins::RUBBERBAND) {
+                // Inhaalstroken aangezet toen de rijlijn nog niet in de servermap stond: nu alsnog maken.
+                let rb = crate::ai::rubberband::RubberbandSettings::load(f);
+                let track_dir = f.track_content_dir();
+                if rb.extra_lanes > 0 && crate::ai::ai_lanes::existing_lanes(&track_dir) == 0 {
+                    let msg = match crate::ai::ai_lanes::generate(&track_dir, &f.settings.config_track, rb.extra_lanes as usize, rb.lane_spacing_m) {
+                        Ok(m) => format!("[lanes] {m}"),
+                        Err(e) => format!("[lanes] {e}"),
+                    };
+                    push(&slot.log, msg);
+                }
                 let msg = match crate::content::track_hints::write_for_server(&f.folder, &f.track_content_dir(), &f.settings.config_track) {
                     Ok(s) => format!("[hints] {s}"),
                     Err(e) => t!("act.log.hints_failed", err = e),
@@ -241,6 +259,18 @@ impl WrapperApp {
         let slot = &mut self.servers[i];
         slot.invite = None;
         slot.log_start = slot.log.lock().map(|l| l.len()).unwrap_or(0);
+        // Eigen datum: AssettoServer 0.0.54 zet bij het opstarten de datum op vandaag; setweather daarna via RCON.
+        slot.set_weather = None;
+        let f = slot.files.as_ref().unwrap();
+        if let Some(n) = crate::server::weather_fx::first_custom_date(&f.server_ini) {
+            let port = crate::app::ui::players_tab::rcon_port(f);
+            let pw = f.settings.admin_password.clone();
+            if port != 0 && !pw.trim().is_empty() {
+                slot.set_weather = Some((port, pw, n));
+            } else {
+                push(&slot.log, t!("act.log.date_needs_rcon").to_string());
+            }
+        }
         match RunningServer::spawn(&slot.folder, &exe, slot.log.clone()) {
             Ok(p) => {
                 slot.process = Some(p);

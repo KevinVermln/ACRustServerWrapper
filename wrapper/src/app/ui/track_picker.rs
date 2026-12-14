@@ -2,11 +2,124 @@
 
 use crate::content::ac_content::{SplineStatus, TrackCard};
 use crate::app::{PickTarget, WrapperApp};
-use crate::app::ui::widgets::{GOOD, WARN, BAD, pill, track_pills, thumb_or_placeholder};
+use crate::app::ui::widgets::{GOOD, track_pills, thumb_or_placeholder};
 use crate::server::track_folder_name;
 use crate::theme;
 use crate::content::track_params::ParamsSource;
+use crate::app::ui::facets;
 use eframe::egui::{self, RichText};
+use std::collections::{BTreeMap, BTreeSet};
+
+/// Filters in de baankiezer. Binnen een filter "één van", tussen filters "en".
+#[derive(Clone, Copy, PartialEq)]
+enum TFacet {
+    Country,
+    Ai,
+    Params,
+    Pits,
+    Source,
+}
+
+impl TFacet {
+    const ALL: [TFacet; 5] = [TFacet::Ai, TFacet::Country, TFacet::Pits, TFacet::Source, TFacet::Params];
+
+    fn label(self) -> &'static str {
+        match self {
+            TFacet::Country => t!("car.facet_country"),
+            TFacet::Ai => t!("track.f.ai"),
+            TFacet::Params => t!("track.f.params"),
+            TFacet::Pits => t!("track.f.pits"),
+            TFacet::Source => t!("track.f.source"),
+        }
+    }
+
+    fn id(self) -> &'static str {
+        match self {
+            TFacet::Country => "Land",
+            TFacet::Ai => "AI",
+            TFacet::Params => "Params",
+            TFacet::Pits => "Pits",
+            TFacet::Source => "Bron",
+        }
+    }
+
+    fn value(self, c: &TrackCard) -> String {
+        match self {
+            TFacet::Country => c.country.clone().unwrap_or_else(|| t!("car.unknown").into()),
+            TFacet::Ai => match c.spline {
+                SplineStatus::Ok => t!("track.f.ai_ok"),
+                SplineStatus::InvalidAip => t!("track.f.ai_invalid"),
+                SplineStatus::Missing => t!("track.f.ai_missing"),
+            }
+            .into(),
+            TFacet::Params => match c.params {
+                ParamsSource::Geotags => t!("track.f.params_geo"),
+                ParamsSource::Country => t!("track.f.params_country"),
+                ParamsSource::None => t!("track.f.params_none"),
+            }
+            .into(),
+            TFacet::Pits => match c.pitboxes {
+                None => t!("car.unknown").into(),
+                Some(n) if n <= 12 => "1 – 12".into(),
+                Some(n) if n <= 24 => "13 – 24".into(),
+                Some(n) if n <= 40 => "25 – 40".into(),
+                Some(_) => "41+".into(),
+            },
+            TFacet::Source => if crate::content::ac_content::is_kunos_track(&c.track) { "Kunos" } else { "Mod" }.into(),
+        }
+    }
+}
+
+#[derive(Default)]
+pub(crate) struct TrackFilters {
+    sel: [BTreeSet<String>; 5],
+}
+
+impl TrackFilters {
+    fn idx(f: TFacet) -> usize {
+        TFacet::ALL.iter().position(|x| *x == f).unwrap()
+    }
+
+    /// Voldoet de baan aan alle filters, behalve `skip` (voor de aantallen in dat filter).
+    fn matches(&self, c: &TrackCard, skip: Option<TFacet>) -> bool {
+        TFacet::ALL.iter().all(|&f| {
+            let s = &self.sel[Self::idx(f)];
+            Some(f) == skip || s.is_empty() || s.contains(&f.value(c))
+        })
+    }
+}
+
+fn track_facets(ui: &mut egui::Ui, filters: &mut TrackFilters, all: &[TrackCard], base: &[&TrackCard]) {
+    for f in TFacet::ALL {
+        let universe: BTreeSet<String> = all.iter().map(|c| f.value(c)).collect();
+        let mut counts: BTreeMap<String, usize> = BTreeMap::new();
+        for c in base.iter().filter(|c| filters.matches(c, Some(f))) {
+            *counts.entry(f.value(c)).or_default() += 1;
+        }
+        let sel = &mut filters.sel[TrackFilters::idx(f)];
+        let mut vals = facets::ordered(&universe, &counts, sel);
+        if f == TFacet::Pits {
+            // Bereiken op volgorde van klein naar groot, onbekend achteraan.
+            const ORDER: [&str; 4] = ["1 – 12", "13 – 24", "25 – 40", "41+"];
+            vals.sort_by_key(|(v, _)| ORDER.iter().position(|o| o == v).unwrap_or(ORDER.len()));
+        }
+        facets::facet_group(ui, f.label(), f.id(), None, &vals, sel);
+    }
+}
+
+fn track_chips(ui: &mut egui::Ui, filters: &mut TrackFilters) {
+    let items: Vec<(TFacet, String)> =
+        TFacet::ALL.iter().flat_map(|&f| filters.sel[TrackFilters::idx(f)].iter().map(move |v| (f, v.clone()))).collect();
+    let labels: Vec<String> = items.iter().map(|(f, v)| format!("{}: {v}", f.label())).collect();
+    match facets::filter_chips(ui, &labels) {
+        facets::ChipAction::Remove(i) => {
+            let (f, v) = &items[i];
+            filters.sel[TrackFilters::idx(*f)].remove(v);
+        }
+        facets::ChipAction::ClearAll => filters.sel.iter_mut().for_each(|s| s.clear()),
+        facets::ChipAction::None => {}
+    }
+}
 
 /// Eén tegel in de trackkiezer.
 fn track_card(
@@ -61,38 +174,29 @@ impl WrapperApp {
         egui::Window::new(t!("track.title"))
             .id(egui::Id::new("track_picker"))
             .open(&mut open)
-            .default_size([1100.0, 820.0])
+            .default_size([1200.0, 820.0])
+            .min_width(1000.0)
+            .min_height(600.0)
             .collapsible(false)
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(t!("track.search"));
                     let search = ui.add(egui::TextEdit::singleline(&mut self.picker_filter).desired_width(240.0).hint_text(t!("track.search_hint")));
                     crate::app::demo::mark_resp("track_search", &search);
-                    ui.checkbox(&mut self.picker_only_ai, t!("track.only_ai"));
+                    ui.checkbox(&mut self.show_map, t!("track.show_globe"));
                 });
-                ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new(t!("track.legend")).weak());
-                    pill(ui, "AI ✔", GOOD);
-                    ui.label(RichText::new(t!("track.legend_ai")).weak());
-                    pill(ui, "Params ✔", GOOD);
-                    ui.label(RichText::new(t!("track.legend_geotags")).weak());
-                    pill(ui, "Params ~", WARN);
-                    ui.label(RichText::new(t!("track.legend_country")).weak());
-                    pill(ui, "✖", BAD);
-                    ui.label(RichText::new(t!("track.legend_missing")).weak());
-                });
-                ui.separator();
+                ui.add_space(8.0);
 
                 let needle = self.picker_filter.to_lowercase();
-                let only_ai = self.picker_only_ai;
-                let matches = |c: &TrackCard| {
-                    (!only_ai || c.spline == SplineStatus::Ok)
-                        && (needle.is_empty()
-                            || c.title.to_lowercase().contains(&needle)
-                            || c.track.to_lowercase().contains(&needle)
-                            || c.layout.to_lowercase().contains(&needle)
-                            || c.country.as_deref().unwrap_or("").to_lowercase().contains(&needle))
+                let text_ok = |c: &TrackCard| {
+                    needle.is_empty()
+                        || c.title.to_lowercase().contains(&needle)
+                        || c.track.to_lowercase().contains(&needle)
+                        || c.layout.to_lowercase().contains(&needle)
+                        || c.country.as_deref().unwrap_or("").to_lowercase().contains(&needle)
                 };
+                let tf = &self.track_filters;
+                let matches = |c: &TrackCard| text_ok(c) && tf.matches(c, None);
 
                 // Pins: één per locatie (tracks met dezelfde coördinaten samen).
                 let mut groups: std::collections::BTreeMap<(i32, i32), Vec<&TrackCard>> = Default::default();
@@ -144,17 +248,28 @@ impl WrapperApp {
                     }
                 }
 
-                ui.horizontal(|ui| {
-                    ui.checkbox(&mut self.show_map, t!("track.show_globe"));
-                    if let Some(tracks) = &self.map_tracks {
-                        ui.separator();
-                        ui.label(theme::muted(t!("track.map_filter", tracks = tracks.join(", "))));
+                let base: Vec<&TrackCard> = self.ac.cards.iter().filter(|c| text_ok(c)).collect();
+                let filters = &mut self.track_filters;
+                let all = &self.ac.cards;
+                ui.horizontal_top(|ui| {
+                let h = ui.available_height();
+                ui.allocate_ui_with_layout(egui::vec2(facets::FACET_W, h), egui::Layout::top_down(egui::Align::Min), |ui| {
+                        egui::ScrollArea::vertical().id_source("track_facet_scroll").auto_shrink([false, false]).show(ui, |ui| {
+                            track_facets(ui, filters, all, &base);
+                        });
+                });
+                ui.separator();
+                ui.vertical(|ui| {
+                track_chips(ui, filters);
+                if let Some(tracks) = self.map_tracks.clone() {
+                    ui.horizontal(|ui| {
                         if ui.add(theme::outline_button(t!("track.clear_map_filter")).small()).clicked() {
                             self.map_tracks = None;
                             self.map_pick = None;
                         }
-                    }
-                });
+                        ui.add(egui::Label::new(theme::muted(t!("track.map_filter", tracks = tracks.join(", ")))).truncate(true));
+                    });
+                }
                 if self.show_map {
                     ui.horizontal(|ui| {
                         let side = 380.0_f32.min(ui.available_width() * 0.55);
@@ -190,11 +305,11 @@ impl WrapperApp {
                 }
 
                 let map_filter = self.map_tracks.clone();
-                let cards: Vec<&TrackCard> = self
-                    .ac
-                    .cards
+                let tf = &*filters;
+                let cards: Vec<&TrackCard> = base
                     .iter()
-                    .filter(|c| matches(c))
+                    .copied()
+                    .filter(|c| tf.matches(c, None))
                     .filter(|c| map_filter.as_ref().map(|t| t.contains(&c.track)).unwrap_or(true))
                     .collect();
                 ui.label(theme::muted(t!("track.n_layouts", n = cards.len())).size(12.0));
@@ -219,6 +334,8 @@ impl WrapperApp {
                             });
                         }
                     });
+                });
+                });
             });
 
         if let Some((track, layout)) = chosen {

@@ -20,6 +20,16 @@ pub(crate) fn log_tab(ui: &mut egui::Ui, log: &SharedLog, f: &ServerFiles, ac: &
             }
         }
     });
+    // Uitleg als de Rubberband-AI meldt dat hij niets doet (anders lijkt de baan zonder reden leeg).
+    let hint = log.lock().ok().and_then(|l| crate::server::join_doctor::rubberband_hint(&l));
+    if let Some(h) = hint {
+        use crate::server::join_doctor::AiHint;
+        let text = match h {
+            AiHint::AiOff => t!("log.hint_ai_off"),
+            AiHint::NoActiveAi => t!("log.hint_no_ai"),
+        };
+        ui.colored_label(Color32::from_rgb(230, 180, 60), text);
+    }
     ui.separator();
     let total = log.lock().map(|l| l.len()).unwrap_or(0);
     let row_h = ui.text_style_height(&egui::TextStyle::Monospace);
@@ -240,6 +250,10 @@ fn player_needs_text(f: &ServerFiles, ac: &AcContent) -> String {
         let kind = if n.track { t!("jd.needs_track") } else { t!("jd.needs_car") };
         let ai = if n.ai_only { format!(" · {}", t!("jd.needs_ai")) } else { String::new() };
         s += &format!("- {kind}: {} ({}) · {}{ai}\n", n.name, n.id, n.source);
+    }
+    // Een te oude CSP geeft bij joinen geen duidelijke foutmelding; zeg het daarom vooraf.
+    if let (Some(min), _) = crate::app::helpers::split_csp(&f.settings.track) {
+        s += &format!("- {}\n", t!("jd.needs_csp", min = min));
     }
     s += t!("jd.needs_foot");
     s

@@ -27,6 +27,7 @@ pub(crate) enum Fix {
     MaxClientsToSlots,
     EditTrackParams,
     InstallPlugins,
+    TurnOnAi,
 }
 
 impl Fix {
@@ -37,6 +38,7 @@ impl Fix {
             Fix::IgnoreCarChecksums => t!("val.fix.ignore_checksums"),
             Fix::MaxClientsToSlots => t!("val.fix.max_clients"),
             Fix::EditTrackParams => t!("val.fix.edit_params"),
+            Fix::TurnOnAi => t!("val.fix.turn_on_ai"),
         }
     }
 
@@ -48,6 +50,7 @@ impl Fix {
             Fix::IgnoreCarChecksums => "Checksums negeren",
             Fix::MaxClientsToSlots => "MAX_CLIENTS = aantal slots",
             Fix::EditTrackParams => "Params invullen",
+            Fix::TurnOnAi => "AI aanzetten",
         }
     }
 }
@@ -124,6 +127,12 @@ fn validate_server(
         if folder.canonicalize().map(|p| p == ac_root).unwrap_or(false) {
             e(t!("val.folder_is_ac_root").into());
         }
+    }
+    // Rubberband AI zonder AI of zonder AI-plekken: de server start, maar de baan blijft leeg.
+    let ai_slots = f.entries.iter().filter(|s| s.ai != AiMode::None).count();
+    let rubberband_empty = crate::server::plugins::is_enabled(f, crate::server::plugins::RUBBERBAND) && (!f.ai.enable_ai || ai_slots == 0);
+    if rubberband_empty {
+        fixable.push(Issue { level: Level::Error, msg: t!("val.rubberband_no_ai").into(), fix: Some(Fix::TurnOnAi) });
     }
     if f.ai.enable_ai && !f.settings.track.is_empty() && (!f.has_ai_spline() || f.ai_spline_stale()) {
         let layout_has = ac
@@ -210,8 +219,7 @@ fn validate_server(
     if !f.settings.track.is_empty() && !f.track_content_dir().is_dir() && !f.ai.enable_ai {
         w(t!("val.track_content_missing").into());
     }
-    let ai_slots = f.entries.iter().filter(|s| s.ai != AiMode::None).count();
-    if f.ai.enable_ai && ai_slots == 0 {
+    if f.ai.enable_ai && ai_slots == 0 && !rubberband_empty {
         w(t!("val.ai_no_slots").into());
     }
     if !f.ai.enable_ai && ai_slots > 0 {
@@ -222,6 +230,13 @@ fn validate_server(
     }
     if f.ai.enable_ai && f.ai.min_ai_safety_distance < 12.0 {
         w(t!("val.ai_safety_distance").into());
+    }
+    // Minder AI-plekken dan één speler wil: bij meer spelers blijft de AI bij één speler hangen.
+    if f.ai.enable_ai && ai_slots > 0 && (ai_slots as u32) < f.ai.ai_per_player_target_count {
+        w(t!("val.ai_few_slots", slots = ai_slots, per = f.ai.ai_per_player_target_count));
+    }
+    if f.ai.enable_ai && f.ai.traffic_density > 1.0 {
+        w(t!("val.ai_density_high", d = f.ai.traffic_density));
     }
     if f.settings.locked_entry_list && f.settings.pickup_mode {
         w(t!("val.locked_pickup").into());
@@ -326,6 +341,8 @@ mod tests {
         )
         .unwrap();
         let mut f = ServerFiles::new_default(&folder, "Test", "t", "");
+        // Eén AI per speler, zodat de waarschuwing over te weinig AI-plekken alleen in zijn eigen test opduikt.
+        f.ai.ai_per_player_target_count = 1;
         f.entries.push(EntrySlot::new("car", "", AiMode::None));
         let mut ac = AcContent::default();
         ac.root = ac_root.clone();
@@ -458,7 +475,7 @@ mod tests {
         // Geen spline in de server en de AC-tegel kent er ook geen.
         assert_eq!(
             msgs(&run(&fx)),
-            vec!["E: AI staat aan, maar deze track/layout heeft geen fast_lane.ai(p). Kies een layout met 'AI ✔' of zet AI uit."]
+            vec![crate::theme::iconize("E: AI staat aan, maar deze track/layout heeft geen fast_lane.ai(p). Kies een layout met 'AI ✔' of zet AI uit.")]
         );
         // De layout heeft wel een spline in AC: synchroniseren lost het op.
         fx.ac.cards.push(card("T", "", SplineStatus::Ok, ParamsSource::None, None));
@@ -564,6 +581,16 @@ mod tests {
             msgs(&run(&fx)),
             vec!["W: Slots met AI=auto zonder MaxPlayerCount: spelers kunnen dan alle AI-plekken innemen."]
         );
+        fx.f.ai.max_player_count = 1;
+        fx.f.ai.ai_per_player_target_count = 10;
+        fx.f.ai.traffic_density = 1.5;
+        assert_eq!(
+            msgs(&run(&fx)),
+            vec![
+                "W: Maar 1 AI-plekken, terwijl AiPerPlayerTargetCount 10 AI per speler vraagt. Met meerdere spelers blijft de AI dan bij één speler. Voeg AI-plekken toe of verlaag AiPerPlayerTargetCount.",
+                "W: TrafficDensity is 1.5. Boven 1 wordt afgeraden: AssettoServer wil dan meer AI dan de plekken aankunnen, waardoor auto's verschijnen en verdwijnen."
+            ]
+        );
 
         // Locked entry list + pickup mode.
         let mut fx = healthy();
@@ -575,6 +602,25 @@ mod tests {
         fx.f.entries.push(EntrySlot::new("car", "", AiMode::None));
         fx.ac.cards.push(card("t", "", SplineStatus::Missing, ParamsSource::None, Some(1)));
         assert!(only(&run(&fx)).msg.starts_with("2 slots, maar deze layout heeft 1 pitboxen"));
+    }
+
+    #[test]
+    fn validate_rubberband_without_ai() {
+        let has = |fx: &Fx| run(fx).iter().any(|i| matches!(i.fix, Some(Fix::TurnOnAi)) && i.level == Level::Error);
+        // Plugin aan, AI uit: fout met de knop AI aanzetten.
+        let mut fx = healthy();
+        crate::server::plugins::set_enabled(&mut fx.f, crate::server::plugins::RUBBERBAND, true);
+        assert!(has(&fx));
+        // AI aan maar geen AI-plekken: ook.
+        fx.f.ai.enable_ai = true;
+        assert!(has(&fx));
+        // Met de knop: AI aan en een AI-plek, de fout is weg.
+        crate::server::ai_switch::turn_on(&mut fx.f);
+        assert!(fx.f.ai.enable_ai && crate::server::ai_switch::ai_count(&fx.f) > 0);
+        assert!(!has(&fx));
+        // Plugin uit: geen fout.
+        let fx = healthy();
+        assert!(!has(&fx));
     }
 
     #[test]

@@ -13,7 +13,7 @@ impl WrapperApp {
             .frame(egui::Frame::none().fill(p.card).inner_margin(egui::Margin::same(14.0)).stroke(egui::Stroke::new(1.0_f32, p.border)))
             .show(ctx, |ui| {
             ui.horizontal(|ui| {
-                ui.label(RichText::new("🏁").size(20.0));
+                ui.label(RichText::new("\u{EB15}").size(20.0));
                 ui.vertical(|ui| {
                     ui.label(RichText::new("AC Server Wrapper").font(theme::semibold(16.0)));
                     ui.label(theme::muted(t!("sidebar.subtitle")).size(12.0));
@@ -61,7 +61,7 @@ impl WrapperApp {
                                 });
                                 if let Some(link) = &s.invite {
                                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                        if ui.small_button("🔗").on_hover_text(t!("sidebar.copy_invite")).clicked() {
+                                        if ui.small_button("\u{EBC2}").on_hover_text(t!("sidebar.copy_invite")).clicked() {
                                             ui.output_mut(|o| o.copied_text = link.clone());
                                             copied = true;
                                         }

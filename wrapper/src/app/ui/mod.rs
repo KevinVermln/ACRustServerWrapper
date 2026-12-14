@@ -2,6 +2,8 @@
 
 pub(crate) mod ai_tab;
 pub(crate) mod car_picker;
+pub(crate) mod facets;
+pub(crate) mod track3d;
 mod central;
 pub(crate) mod entry_tab;
 pub(crate) mod log_tab;

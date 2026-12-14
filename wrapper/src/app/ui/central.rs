@@ -1,7 +1,6 @@
 //! Middenpaneel met de tabbladen van de geselecteerde server, plus het bevestigvenster.
 
 use crate::app::{Action, CarPickTarget, PickTarget, ServerSlot, Tab, WrapperApp};
-use crate::app::ui::ai_tab::ai_tab;
 use crate::app::ui::entry_tab::{entry_tab, EntryCtx};
 use crate::app::ui::log_tab::log_tab;
 use crate::app::ui::server_tab::{server_tab, ServerTabCtx};
@@ -25,7 +24,7 @@ impl WrapperApp {
             let Some(i) = self.selected.filter(|&i| i < self.servers.len()) else {
                 ui.add_space(40.0);
                 ui.vertical_centered(|ui| {
-                    ui.label(RichText::new("🏁").size(40.0));
+                    ui.label(RichText::new("\u{EB15}").size(40.0));
                     ui.heading("Assetto Corsa Server Wrapper");
                     ui.label(theme::muted(t!("central.empty_hint")));
                 });
@@ -48,16 +47,15 @@ impl WrapperApp {
                 .as_ref()
                 .map(|f| crate::server::plugins::is_enabled(f, crate::server::plugins::RUBBERBAND))
                 .unwrap_or(false);
-            let rb_label = if rb_on { "🏁 Rubberband AI ●" } else { "🏁 Rubberband AI" };
-            theme::tabs(
+            let ai_label = if rb_on { format!("{} \u{EB15}", t!("central.tab.ai")) } else { t!("central.tab.ai").to_string() };
+            theme::nav_tabs(
                 ui,
                 &mut self.tab,
                 &[
                     (Tab::Server, "Server".to_string()),
                     (Tab::EntryList, "Entry list".to_string()),
-                    (Tab::Ai, t!("central.tab.ai").to_string()),
+                    (Tab::Ai, ai_label),
                     (Tab::Plugins, "Plugins".to_string()),
-                    (Tab::Rubberband, rb_label.to_string()),
                     (Tab::Advanced, t!("central.tab.advanced").to_string()),
                     (Tab::Players, t!("central.tab.players").to_string()),
                     (Tab::Log, "Console".to_string()),
@@ -77,19 +75,23 @@ impl WrapperApp {
             let ai_character = &mut self.settings.ai_character;
             let server_sub = &mut self.server_sub;
             let slot = &mut self.servers[i];
-            let changed = match tab {
+            // Formulieren niet breder dan 1200: op brede schermen blijven velden en schuiven bij hun label.
+            // Eigen kolom: set_max_width werkt niet als de waarschuwingen erboven al de volle breedte innamen.
+            let w = if matches!(tab, Tab::Server | Tab::Ai | Tab::Plugins | Tab::Players) { ui.available_width().min(1200.0) } else { ui.available_width() };
+            let changed = ui.allocate_ui_with_layout(egui::vec2(w, ui.available_height()), egui::Layout::top_down(egui::Align::Min), |ui| match tab {
                 Tab::Plugins => {
                     let r = crate::server::plugins::plugins_tab(ui, slot.files.as_mut().unwrap(), &template);
                     if r.open_tab == Some(crate::server::plugins::RUBBERBAND) {
-                        switch_tab = Some(Tab::Rubberband);
+                        super::ai_tab::show_rubberband_advanced(ui.ctx());
+                        switch_tab = Some(Tab::Ai);
                     }
                     if r.message.is_some() {
                         plugin_msg = r.message;
                     }
                     r.changed
                 }
-                Tab::Rubberband => {
-                    let r = crate::ai::rubberband::rubberband_tab(ui, slot.files.as_mut().unwrap(), ac, &template, ai_character);
+                Tab::Ai => {
+                    let r = super::ai_tab::ai_main(ui, slot.files.as_mut().unwrap(), ac, &template, ai_character);
                     if r.message.is_some() {
                         plugin_msg = r.message;
                     }
@@ -108,6 +110,7 @@ impl WrapperApp {
                         share: &mut slot.share,
                         share_cfg: &share_cfg,
                         server_name: &slot.name,
+                        goto: &mut switch_tab,
                     },
                 ),
                 Tab::EntryList => entry_tab(
@@ -117,7 +120,6 @@ impl WrapperApp {
                     entry_tiles,
                     EntryCtx { ac, thumbs, server_idx: i, pick: &mut car_pick, sel: slot_sel },
                 ),
-                Tab::Ai => ai_tab(ui, slot.files.as_mut().unwrap(), ac),
                 Tab::Advanced => crate::server::advanced::advanced_tab(ui, slot.files.as_mut().unwrap(), advanced),
                 Tab::Players => {
                     let running = slot.process.is_some();
@@ -127,16 +129,13 @@ impl WrapperApp {
                     log_tab(ui, &slot.log, slot.files.as_ref().unwrap(), ac);
                     false
                 }
-            };
+            }).inner;
             if changed {
                 slot.dirty = true;
             }
         });
         if let Some(msg) = action_msg {
             self.ok(msg);
-        }
-        if ctx.data_mut(|d| d.remove_temp::<bool>(super::ai_tab::open_rubberband_request_id())).is_some() {
-            self.tab = Tab::Rubberband;
         }
         let share_port_req = ctx.data_mut(|d| d.remove_temp::<u16>(super::server_tab::share_port_request_id()));
         if let Some(port) = share_port_req {
@@ -209,7 +208,7 @@ fn server_header(
 ) {
     let p = theme::palette();
     ui.horizontal(|ui| {
-        ui.heading(&slot.name);
+        ui.heading(slot.name.to_uppercase());
         if let Some(proc) = &slot.process {
             let secs = proc.started.elapsed().as_secs();
             theme::badge(ui, &t!("central.online", min = secs / 60, sec = secs % 60), p.success);
@@ -249,24 +248,33 @@ fn server_header(
         if ui.add_enabled(slot.files.is_some(), egui::Button::new(save_label)).on_hover_text(t!("central.save_hover")).clicked() {
             *action = Some((i, Action::Save));
         }
-        if ui.button(t!("central.reload")).on_hover_text(t!("central.reload_hover")).clicked() {
-            *action = Some((i, Action::Reload));
-        }
-        if ui.add_enabled(slot.files.is_some(), egui::Button::new(t!("central.sync"))).on_hover_text(t!("central.sync_hover")).clicked() {
-            *action = Some((i, Action::Sync));
-        }
-        if ui.add_enabled(!running, egui::Button::new(t!("central.install_exe"))).on_hover_text(t!("central.install_exe_hover")).clicked() {
-            *action = Some((i, Action::InstallBinaries));
-        }
-        if ui.button(t!("central.open_folder")).clicked() {
-            *action = Some((i, Action::OpenFolder));
-        }
-        if ui.add_enabled(slot.files.is_some(), egui::Button::new(t!("central.duplicate_btn"))).on_hover_text(t!("central.duplicate_hover")).clicked() {
-            *action = Some((i, Action::Duplicate));
-        }
-        if ui.add_enabled(!running, egui::Button::new(t!("central.remove_btn"))).clicked() {
-            *action = Some((i, Action::Remove));
-        }
+        let more = format!("{} {}", theme::ph::DOTS_THREE, t!("central.more"));
+        ui.menu_button(more, |ui| {
+            if ui.button(t!("central.reload")).on_hover_text(t!("central.reload_hover")).clicked() {
+                *action = Some((i, Action::Reload));
+                ui.close_menu();
+            }
+            if ui.add_enabled(slot.files.is_some(), egui::Button::new(t!("central.sync"))).on_hover_text(t!("central.sync_hover")).clicked() {
+                *action = Some((i, Action::Sync));
+                ui.close_menu();
+            }
+            if ui.add_enabled(!running, egui::Button::new(t!("central.install_exe"))).on_hover_text(t!("central.install_exe_hover")).clicked() {
+                *action = Some((i, Action::InstallBinaries));
+                ui.close_menu();
+            }
+            if ui.button(t!("central.open_folder")).clicked() {
+                *action = Some((i, Action::OpenFolder));
+                ui.close_menu();
+            }
+            if ui.add_enabled(slot.files.is_some(), egui::Button::new(t!("central.duplicate_btn"))).on_hover_text(t!("central.duplicate_hover")).clicked() {
+                *action = Some((i, Action::Duplicate));
+                ui.close_menu();
+            }
+            if ui.add_enabled(!running, egui::Button::new(t!("central.remove_btn"))).clicked() {
+                *action = Some((i, Action::Remove));
+                ui.close_menu();
+            }
+        });
     });
     if slot.process.is_some() {
         ui.add_space(6.0);
@@ -294,6 +302,9 @@ fn server_header(
                         }
                     }
                 });
+                if slot.invite.is_some() {
+                    ui.label(theme::muted(t!("central.invite_loopback")).size(12.0));
+                }
             });
     }
 }
@@ -316,8 +327,8 @@ fn issues_panel(ui: &mut egui::Ui, issues: &[Issue], i: usize, action: &mut Opti
             ui.set_width(ui.available_width());
             for is in issues {
                 let (icon, color) = match is.level {
-                    Level::Error => ("✖", p.destructive),
-                    Level::Warning => ("⚠", p.warning),
+                    Level::Error => ("\u{EDDB}", p.destructive),
+                    Level::Warning => ("\u{EDBF}", p.warning),
                 };
                 ui.horizontal_wrapped(|ui| {
                     ui.label(RichText::new(icon).color(color));
@@ -357,7 +368,7 @@ impl WrapperApp {
                 ui.label(t!("dup.parent"));
                 ui.horizontal(|ui| {
                     ui.add(egui::TextEdit::singleline(&mut form.parent).desired_width(300.0));
-                    if ui.small_button("📁").clicked() {
+                    if ui.small_button("\u{EB21}").clicked() {
                         if let Some(p) = rfd::FileDialog::new().set_directory(&form.parent).pick_folder() {
                             form.parent = p.to_string_lossy().to_string();
                         }
